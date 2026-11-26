@@ -71,6 +71,7 @@ export function ActingAppointmentDialog({
   const [seatOptions, setSeatOptions] = useState<{ id: string; name: string }[]>([]);
   const [seatOfficeId, setSeatOfficeId] = useState<string | null>(null);
   const [candidatesLoading, setCandidatesLoading] = useState(false);
+  const [candidatesFailed, setCandidatesFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [touched, setTouched] = useState(UNTOUCHED);
 
@@ -81,6 +82,7 @@ export function ActingAppointmentDialog({
   const reset = () => {
     setOfficeId(""); setPrincipalId(""); setActingUserId("");
     setStartsAt(""); setEndsAt(""); setReason(""); setCandidates([]);
+    setCandidatesFailed(false);
     setSeatOptions([]); setSeatOfficeId(null); setTouched(UNTOUCHED);
   };
   const close = () => {
@@ -137,16 +139,21 @@ export function ActingAppointmentDialog({
     if (!open || !officeId || (isAdmin && !principalId)) {
       setCandidates([]);
       setCandidatesLoading(false);
+      setCandidatesFailed(false);
       return;
     }
     const principal = isAdmin && principalId !== VACANT_PRINCIPAL ? principalId : undefined;
     let ignore = false;
     setCandidatesLoading(true);
+    setCandidatesFailed(false);
     void getEligibleActingCandidates({ office: officeId, principal }).then((eligible) => {
       if (!ignore) setCandidates(eligible);
     }).catch((error: unknown) => {
       logError("Failed to load eligible acting candidates", error);
-      if (!ignore) setCandidates([]);
+      if (!ignore) {
+        setCandidates([]);
+        setCandidatesFailed(true);
+      }
     }).finally(() => {
       if (!ignore) setCandidatesLoading(false);
     });
@@ -161,6 +168,7 @@ export function ActingAppointmentDialog({
   const formValid =
     Boolean(officeId) &&
     seatReady &&
+    !candidatesFailed &&
     Boolean(actingUserId) &&
     reason.trim().length > 0 &&
     !dateRangeInvalid;
@@ -264,7 +272,7 @@ export function ActingAppointmentDialog({
               value={actingUserId}
               onValueChange={setActingUserId}
               onOpenChange={(next) => { if (!next) touch("actingUser"); }}
-              disabled={!officeId || seatPending || candidatesLoading}
+              disabled={!officeId || seatPending || candidatesLoading || candidatesFailed}
             >
               <SelectTrigger
                 aria-label="Acting officer"
@@ -277,7 +285,11 @@ export function ActingAppointmentDialog({
                 {candidates.map((candidate) => <SelectItem key={candidate.id} value={candidate.id}>{candidate.name}{candidate.gradeLevel ? ` · ${candidate.gradeLevel}` : ""}{candidate.officeName ? ` — ${candidate.officeName}` : ""}</SelectItem>)}
               </SelectContent>
             </Select>
-            {officeId && !candidatesLoading && candidates.length === 0 ? (
+            {officeId && !candidatesLoading && candidatesFailed ? (
+              <p className={fieldError} role="alert">
+                Couldn&apos;t load eligible officers. Select the office again to retry.
+              </p>
+            ) : officeId && !candidatesLoading && candidates.length === 0 ? (
               <p className={fieldCaption}>No eligible officers found in this office hierarchy.</p>
             ) : touched.actingUser && !actingUserId ? (
               <p className={fieldError} role="alert">Choose an acting officer.</p>

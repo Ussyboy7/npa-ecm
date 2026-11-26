@@ -258,6 +258,20 @@ describe("ActingAppointmentDialog admin mode", () => {
     expect(screen.queryByRole("option", { name: "Staff Two" })).toBeNull();
   });
 
+  it("reports a failed officer load instead of an empty hierarchy and keeps Appoint disabled", async () => {
+    const user = userEvent.setup();
+    api.getEligibleActingCandidates.mockRejectedValue(new Error("network down"));
+    render(<ActingAppointmentDialog {...baseProps} mode="admin" currentUser={admin} />);
+
+    await user.click(screen.getByRole("combobox", { name: "Office" }));
+    await user.click(await screen.findByRole("option", { name: "ICT Office" }));
+
+    expect(await screen.findByText(/Couldn't load eligible officers/)).toBeTruthy();
+    expect(screen.queryByText("No eligible officers found in this office hierarchy.")).toBeNull();
+    expect((screen.getByRole("combobox", { name: "Acting officer" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Appoint" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("keeps Appoint disabled and validates fields inline until the appointment is complete", async () => {
     const user = userEvent.setup();
     render(<ActingAppointmentDialog {...baseProps} mode="admin" currentUser={admin} />);
