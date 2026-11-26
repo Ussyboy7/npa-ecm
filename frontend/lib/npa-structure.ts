@@ -116,6 +116,8 @@ export type Correspondence = {
   departmentName?: string;
   directorateId?: string;
   currentApproverId?: string;
+  /** The open parallel branch addressed to the signed-in user, if any. */
+  myParallelBranch?: ParallelBranch | null;
   canTakeInitialAction?: boolean;
   createdById?: string;
   direction: 'upward' | 'downward' | 'lateral';
@@ -216,6 +218,8 @@ export type ParallelBranch = {
   completedAction: string | null;
   deadline: string | null;
   branchOriginatorId: string | null;
+  /** Owner/supervising seat and Super Admin may remind or force-complete. */
+  canManage: boolean;
 };
 
 export type MinuteSignaturePayload = {

@@ -563,7 +563,10 @@ const CorrespondenceDetailContent = () => {
     Boolean(
       correspondence?.currentApproverId === activeUser?.id ||
       isDelegateeAndPrincipalTurn ||
-      correspondence?.canTakeInitialAction
+      correspondence?.canTakeInitialAction ||
+      // A parallel branch addressed to this user's office is their turn: their
+      // response (minute or treatment) is what completes that branch.
+      correspondence?.myParallelBranch
     );
 
   // Check if last minute was recalled and routing was reverted

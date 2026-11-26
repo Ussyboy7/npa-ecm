@@ -80,6 +80,7 @@ from .services import (
     CompletionPackageService,
     CorrespondenceDocumentService,
     CaseService,
+    ParallelBranchService,
     route_back_to_origin,
 )
 
@@ -1486,16 +1487,7 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         office_id = request.data.get("office_id")
         user_id = request.data.get("user_id")
 
-        can_remind = correspondence.created_by_id == user.id or user.is_superuser
-        if not can_remind and correspondence.owning_office_id:
-            can_remind = OfficeMembership.objects.filter(
-                user=user, office_id=correspondence.owning_office_id, is_active=True
-            ).exists()
-        if not can_remind and correspondence.current_office_id:
-            can_remind = OfficeMembership.objects.filter(
-                user=user, office_id=correspondence.current_office_id, is_active=True
-            ).exists()
-        if not can_remind:
+        if not ParallelBranchService.can_supervise_branches(user, correspondence):
             raise PermissionDenied({"detail": "Not authorized to remind this branch."})
 
         branch_minute = None
@@ -1578,15 +1570,7 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         office_id = request.data.get("office_id")
         user_id = request.data.get("user_id")
 
-        can_force = user.is_superuser or correspondence.created_by_id == user.id
-        if not can_force and correspondence.owning_office_id:
-            can_force = OfficeMembership.objects.filter(
-                user=user, office_id=correspondence.owning_office_id, is_active=True
-            ).exists()
-        if not can_force and correspondence.current_office_id:
-            can_force = OfficeMembership.objects.filter(
-                user=user, office_id=correspondence.current_office_id, is_active=True
-            ).exists()
+        can_force = ParallelBranchService.can_supervise_branches(user, correspondence)
         if not can_force:
             raise PermissionDenied({"detail": "Not authorized to force-complete this branch."})
 

@@ -220,6 +220,114 @@ class SeatAddressedAccessTests(TestCase):
         self.assertEqual(self._detail_status(gm), status.HTTP_200_OK)
         self.assertEqual(self._detail_status(other_gm), status.HTTP_404_NOT_FOUND)
 
+    def _branches(self, user):
+        self.client.force_authenticate(user=user)
+        response = self.client.get(
+            reverse("api_v1:correspondence-parallel_branches", args=[self.correspondence.id])
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
+        return response.data
+
+    def test_supervisor_sees_every_branch_but_recipient_sees_only_theirs(self):
+        self._parallel_route([self.office_a, self.office_b])
+        owner_seat = User.objects.create_user(
+            username="seat_owner_secretariat", password="x", system_role=self.role
+        )
+        OfficeMembership.objects.create(
+            user=owner_seat,
+            office=self.owner_office,
+            is_active=True,
+            assignment_role=OfficeMembership.AssignmentRole.SECRETARIAT,
+        )
+
+        for supervisor in (self.md, owner_seat):
+            branches = self._branches(supervisor)
+            self.assertEqual(len(branches), 2)
+            self.assertTrue(all(branch["can_manage"] for branch in branches))
+
+        mine = self._branches(self.principal_a)
+        self.assertEqual([branch["target_id"] for branch in mine], [self.office_a.id])
+        self.assertFalse(mine[0]["can_manage"])
+
+    def test_cc_viewer_without_a_branch_sees_no_assignments(self):
+        self._parallel_route([self.office_a, self.office_b])
+        cc_office = Office.objects.create(name="Registry", code="REG-CC")
+        cc_seat = User.objects.create_user(
+            username="seat_cc_principal", password="x", system_role=self.role
+        )
+        OfficeMembership.objects.create(
+            user=cc_seat,
+            office=cc_office,
+            is_active=True,
+            assignment_role=OfficeMembership.AssignmentRole.PRINCIPAL,
+        )
+        CorrespondenceDistribution.objects.create(
+            correspondence=self.correspondence,
+            recipient_type=CorrespondenceDistribution.RecipientType.OFFICE,
+            office=cc_office,
+            purpose=CorrespondenceDistribution.Purpose.INFORMATION,
+            added_by=self.md,
+        )
+
+        self.assertEqual(self._branches(cc_seat), [])
+
+    def test_branch_recipient_detail_offers_only_their_open_branch(self):
+        self._parallel_route([self.office_a, self.office_b])
+
+        self.client.force_authenticate(user=self.principal_a)
+        detail = self.client.get(reverse(DETAIL, args=[self.correspondence.id]))
+        self.assertEqual(detail.status_code, status.HTTP_200_OK, detail.content)
+        self.assertEqual(len(detail.data["parallel_branches"]), 1)
+        self.assertEqual(detail.data["my_parallel_branch"]["target_id"], self.office_a.id)
+        self.assertFalse(detail.data["my_parallel_branch"]["can_manage"])
+
+        self.client.force_authenticate(user=self.md)
+        supervisor_detail = self.client.get(reverse(DETAIL, args=[self.correspondence.id]))
+        self.assertEqual(len(supervisor_detail.data["parallel_branches"]), 2)
+        self.assertIsNone(supervisor_detail.data["my_parallel_branch"])
+
+    def test_branch_recipient_can_record_the_response_their_branch_expects(self):
+        self._parallel_route([self.office_a, self.office_b])
+
+        self.client.force_authenticate(user=self.principal_a)
+        response = self.client.post(
+            reverse("api_v1:minute-list"),
+            {
+                "correspondence": str(self.correspondence.id),
+                "action_type": "minute",
+                "minute_text": "Reviewed; assessment attached.",
+                "user_id": str(self.principal_a.id),
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.content)
+
+        branches = self._branches(self.principal_a)
+        self.assertEqual(branches[0]["status"], "completed")
+        detail = self.client.get(reverse(DETAIL, args=[self.correspondence.id]))
+        self.assertIsNone(detail.data["my_parallel_branch"])
+
+    def test_branch_recipient_cannot_remind_or_force_complete(self):
+        self._parallel_route([self.office_a, self.office_b])
+        branch_a = Minute.objects.get(
+            correspondence=self.correspondence, to_office=self.office_a, is_parallel_branch=True
+        )
+
+        self.client.force_authenticate(user=self.principal_a)
+        remind = self.client.post(
+            reverse("api_v1:correspondence-remind_branch", args=[self.correspondence.id]),
+            {"minute_id": str(branch_a.id)},
+            format="json",
+        )
+        force = self.client.post(
+            reverse("api_v1:correspondence-force_complete_branch", args=[self.correspondence.id]),
+            {"minute_id": str(branch_a.id)},
+            format="json",
+        )
+
+        self.assertEqual(remind.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(force.status_code, status.HTTP_403_FORBIDDEN)
+
     def test_parallel_route_notifies_only_office_seat_holders(self):
         from notifications.models import Notification
 

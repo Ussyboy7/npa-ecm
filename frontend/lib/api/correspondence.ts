@@ -66,6 +66,7 @@ export interface ApiCorrespondence {
   workflow_template_details?: unknown;
   active_parallel_branches?: unknown;
   completed_parallel_branches?: unknown;
+  my_parallel_branch?: unknown;
   flow_type?: unknown;
   is_inward?: unknown;
   is_outward?: unknown;

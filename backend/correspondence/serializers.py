@@ -647,6 +647,7 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
     is_external = serializers.SerializerMethodField()
     routing_metadata = serializers.SerializerMethodField()
     parallel_branches = serializers.SerializerMethodField()
+    my_parallel_branch = serializers.SerializerMethodField()
     related_responses = serializers.SerializerMethodField()
     can_take_initial_action = serializers.SerializerMethodField()
     is_read = serializers.BooleanField(read_only=True)
@@ -801,6 +802,7 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
             "active_parallel_branches",
             "completed_parallel_branches",
             "parallel_branches",
+            "my_parallel_branch",
             "related_responses",
             "parent_correspondence",
             "parent_correspondence_id",
@@ -1182,7 +1184,71 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
                     else None,
                 }
             )
-        return branches
+        return self._branches_for_viewer(obj, branches)
+
+    def _branches_for_viewer(self, obj, branches):
+        """Every branch for a supervisor; only the viewer's own branch otherwise.
+
+        The thread already hides sibling branch minutes from a branch recipient,
+        so the assignment panel must not list them either. A viewer with record
+        access but no branch (for example a CC) sees no assignment panel.
+        """
+        from organization.office_access import get_office_queue_office_ids
+        from correspondence.services import ParallelBranchService
+
+        user = getattr(self.context.get("request"), "user", None)
+        if not user or not getattr(user, "is_authenticated", False):
+            return []
+
+        supervises = ParallelBranchService.can_supervise_branches(user, obj)
+        if supervises:
+            visible = branches
+        else:
+            seat_ids = set(get_office_queue_office_ids(user))
+            visible = [
+                branch
+                for branch in branches
+                if (
+                    branch["target_kind"] == "user"
+                    and str(branch["target_id"]) == str(user.id)
+                )
+                or (
+                    branch["target_kind"] == "office"
+                    and branch["target_id"] in seat_ids
+                )
+            ]
+        for branch in visible:
+            branch["can_manage"] = supervises
+
+        cache = getattr(self, "_parallel_branch_cache", None)
+        if cache is None:
+            cache = self._parallel_branch_cache = {}
+        cache[obj.pk] = (supervises, visible)
+        return visible
+
+    def get_my_parallel_branch(self, obj):
+        """The open branch addressed to this viewer, so their turn can include it."""
+        view = self.context.get("view")
+        if getattr(view, "action", None) not in (
+            "retrieve",
+            "parallel_branches",
+            "list_parallel_branches",
+        ):
+            return None
+
+        cached = getattr(self, "_parallel_branch_cache", {}).get(obj.pk)
+        if cached is None:
+            self.get_parallel_branches(obj)
+            cached = getattr(self, "_parallel_branch_cache", {}).get(obj.pk)
+        if cached is None:
+            return None
+        supervises, branches = cached
+        if supervises:
+            return None
+        for branch in branches:
+            if branch["status"] in ("pending", "overdue"):
+                return branch
+        return None
 
 
 

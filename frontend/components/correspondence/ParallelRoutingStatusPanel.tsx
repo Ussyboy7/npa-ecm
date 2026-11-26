@@ -43,6 +43,111 @@ const statusBadgeVariant = (status: ParallelBranch["status"]) => {
   return "secondary";
 };
 
+function useParallelBranches(
+  correspondenceId: string,
+  onBranchCountChange?: (count: number) => void,
+) {
+  const [branches, setBranches] = useState<ParallelBranch[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const branchData = await fetchParallelBranches(correspondenceId);
+      setBranches(branchData);
+      setLoadError(false);
+      onBranchCountChange?.(branchData.length);
+    } catch {
+      // Keep whatever is on screen; a failed refresh must not read as "no assignments".
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [correspondenceId, onBranchCountChange]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return { branches, loading, loadError, load };
+}
+
+const branchSummary = (branches: ParallelBranch[]) => {
+  const total = branches.length;
+  const complete = branches.filter(
+    (branch) => branch.status === "completed" || branch.status === "force_completed",
+  ).length;
+  const overdue = branches.filter((branch) => branch.status === "overdue").length;
+  return { total, complete, overdue, progress: total > 0 ? Math.round((complete / total) * 100) : 0 };
+};
+
+interface ParallelRoutingSummaryProps {
+  correspondenceId: string;
+  /** Switches to the tab that holds the full tracker. */
+  onViewAssignments?: () => void;
+}
+
+/**
+ * The Action tab's state line: a muted strip, never a card. A branch recipient
+ * gets their own assignment; anyone who supervises gets the progress line and a
+ * link to the full tracker in Info.
+ */
+export function ParallelRoutingSummary({
+  correspondenceId,
+  onViewAssignments,
+}: ParallelRoutingSummaryProps) {
+  // Loading stays quiet: the strip appears with data instead of flashing.
+  const { branches } = useParallelBranches(correspondenceId);
+
+  if (branches.length === 0) return null;
+
+  const canManage = branches.some((branch) => branch.canManage);
+
+  if (!canManage) {
+    const branch = branches[0];
+    return (
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl bg-muted/30 px-3 py-2 text-[13px] leading-snug">
+        <span className="font-medium">Routed to your office</span>
+        <span className="text-muted-foreground" aria-hidden="true">·</span>
+        <span className="text-muted-foreground">Expects: {OUTCOME_LABELS[branch.expectedOutcome]}</span>
+        {branch.deadline ? (
+          <>
+            <span className="text-muted-foreground" aria-hidden="true">·</span>
+            <span className="whitespace-nowrap text-muted-foreground">
+              Due {formatRoutingDateTime(branch.deadline)}
+            </span>
+          </>
+        ) : null}
+      </div>
+    );
+  }
+
+  const summary = branchSummary(branches);
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/30 px-3 py-2 text-[13px] leading-snug">
+      <span className="min-w-0 truncate">
+        <span className="font-medium">Assigned separately</span>
+        <span className="text-muted-foreground">
+          {" · "}
+          {summary.complete} of {summary.total} handled
+          {summary.overdue > 0 ? ` · ${summary.overdue} overdue` : ""}
+        </span>
+      </span>
+      {onViewAssignments ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 shrink-0 px-2 text-[12px] text-muted-foreground"
+          onClick={onViewAssignments}
+        >
+          View
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 interface ParallelRoutingStatusPanelProps {
   correspondenceId: string;
   onRefresh?: () => Promise<unknown> | void;
@@ -58,45 +163,15 @@ export function ParallelRoutingStatusPanel({
   onBranchCountChange,
   readOnly = false,
 }: ParallelRoutingStatusPanelProps) {
-  const [branches, setBranches] = useState<ParallelBranch[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
   const [busyBranchId, setBusyBranchId] = useState<string | null>(null);
   const [forceTarget, setForceTarget] = useState<ParallelBranch | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const branchData = await fetchParallelBranches(correspondenceId);
-      setBranches(branchData);
-      setLoadError(false);
-      onBranchCountChange?.(branchData.length);
-    } catch {
-      // Keep any branches already on screen; do not report 0, which would read as
-      // "this record has no assignments" to the parent.
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [correspondenceId, onBranchCountChange]);
+  const { branches, loading, loadError, load } = useParallelBranches(
+    correspondenceId,
+    onBranchCountChange,
+  );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const summary = useMemo(() => {
-    const total = branches.length;
-    const complete = branches.filter(
-      (b) => b.status === "completed" || b.status === "force_completed",
-    ).length;
-    const overdue = branches.filter((b) => b.status === "overdue").length;
-    return {
-      total,
-      complete,
-      overdue,
-      progress: total > 0 ? Math.round((complete / total) * 100) : 0,
-    };
-  }, [branches]);
+  const summary = useMemo(() => branchSummary(branches), [branches]);
 
   const refreshAfterAction = async () => {
     await load();
@@ -165,15 +240,23 @@ export function ParallelRoutingStatusPanel({
 
   if (branches.length === 0) return null;
 
+  // The API returns every branch to the owner/supervising seat and Super Admin,
+  // and only the viewer's own branch to a branch recipient.
+  const canManage = branches.some((branch) => branch.canManage);
+
   return (
     <>
     <div className="rounded-xl border border-border/60">
       <div className="border-b border-border/60 px-4 py-3 pb-2">
         <p className="text-sm font-semibold flex items-center gap-2">
           <GitBranch className="h-4 w-4" />
-          Assigned separately
+          {canManage ? "Assigned separately" : "Your assignment"}
         </p>
-        <p className="text-xs text-muted-foreground mt-0.5">Each recipient has their own instruction and expected outcome.</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          {canManage
+            ? "Each recipient has their own instruction and expected outcome."
+            : "This record was routed to your office in parallel. Complete it with the actions above."}
+        </p>
       </div>
       <div className="space-y-3 p-4">
         {loadError && (
@@ -193,20 +276,22 @@ export function ParallelRoutingStatusPanel({
             </Button>
           </div>
         )}
-        <div className="space-y-2 rounded-md border border-border/70 p-3">
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="font-medium">
-              {summary.complete} of {summary.total} assignments handled
-            </span>
-            {summary.overdue > 0 && (
-              <Badge variant="destructive" className="gap-1">
-                <AlertTriangle className="h-3 w-3" />
-                {summary.overdue} overdue
-              </Badge>
-            )}
+        {canManage && (
+          <div className="space-y-2 rounded-md border border-border/70 p-3">
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className="font-medium">
+                {summary.complete} of {summary.total} assignments handled
+              </span>
+              {summary.overdue > 0 && (
+                <Badge variant="destructive" className="gap-1">
+                  <AlertTriangle className="h-3 w-3" />
+                  {summary.overdue} overdue
+                </Badge>
+              )}
+            </div>
+            <Progress value={summary.progress} className="h-2 bg-muted" />
           </div>
-          <Progress value={summary.progress} className="h-2 bg-muted" />
-        </div>
+        )}
 
         <div className="space-y-2">
           {branches.map((branch) => {
@@ -243,7 +328,7 @@ export function ParallelRoutingStatusPanel({
                   </div>
                 </div>
 
-                {!isClosed && !readOnly && (
+                {!isClosed && !readOnly && branch.canManage && (
                   <div className="mt-2 flex justify-end gap-1">
                     <Button
                       variant="outline"

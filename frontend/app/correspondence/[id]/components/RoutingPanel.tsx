@@ -7,7 +7,10 @@ import type { Correspondence, Minute, OfficeMembership, User } from '@/lib/npa-s
 import { ActionsPanel } from './ActionsPanel';
 import { MinuteThreadPanel } from './MinuteThreadPanel';
 import { CorrespondenceInfoPanel } from './CorrespondenceInfoPanel';
-import { ParallelRoutingStatusPanel } from '@/components/correspondence/ParallelRoutingStatusPanel';
+import {
+  ParallelRoutingStatusPanel,
+  ParallelRoutingSummary,
+} from '@/components/correspondence/ParallelRoutingStatusPanel';
 import { RelatedResponsesPanel } from '@/components/correspondence/RelatedResponsesPanel';
 import { getDocumentAccessLogs } from '@/lib/dms-logs';
 import { cn } from '@/lib/utils';
@@ -250,9 +253,9 @@ export function RoutingPanel({
               onSyncFromApi={onSyncFromApi}
             />
             {hasParallelRouting && (
-              <ParallelRoutingStatusPanel
+              <ParallelRoutingSummary
                 correspondenceId={correspondence.id}
-                onRefresh={onSyncFromApi}
+                onViewAssignments={() => setActiveTab('info')}
               />
             )}
           </div>
@@ -280,6 +283,16 @@ export function RoutingPanel({
               onViewThread={() => setActiveTab('thread')}
               isCompleted={isCompleted}
             />
+            {/* Full tracker lives with the record detail, not in the action
+                surface. A branch recipient's strip already covers their branch. */}
+            {hasParallelRouting && !correspondence.myParallelBranch && (
+              <div className="mt-3">
+                <ParallelRoutingStatusPanel
+                  correspondenceId={correspondence.id}
+                  onRefresh={onSyncFromApi}
+                />
+              </div>
+            )}
           </div>
         </ScrollArea>
       )}

@@ -1,7 +1,7 @@
 import { apiFetch } from './api-client';
 import type { ParallelBranch } from './npa-structure';
 
-const mapBranch = (item: Record<string, unknown>): ParallelBranch => ({
+export const mapParallelBranch = (item: Record<string, unknown>): ParallelBranch => ({
   minuteId: String(item.minute_id ?? item.minuteId ?? ''),
   groupId: item.group_id || item.groupId ? String(item.group_id ?? item.groupId) : null,
   targetKind: (item.target_kind ?? item.targetKind) === 'user' ? 'user' : 'office',
@@ -25,6 +25,7 @@ const mapBranch = (item: Record<string, unknown>): ParallelBranch => ({
     item.branch_originator_id || item.branchOriginatorId
       ? String(item.branch_originator_id ?? item.branchOriginatorId)
       : null,
+  canManage: item.can_manage === true || item.canManage === true,
 });
 
 export const fetchParallelBranches = async (
@@ -34,7 +35,7 @@ export const fetchParallelBranches = async (
     `/correspondence/items/${correspondenceId}/parallel-branches/`,
   );
   return Array.isArray(data)
-    ? (data as Record<string, unknown>[]).map(mapBranch)
+    ? (data as Record<string, unknown>[]).map(mapParallelBranch)
     : [];
 };
 

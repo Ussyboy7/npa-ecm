@@ -4426,6 +4426,27 @@ class ParallelBranchService:
         return parallel_group, created_minutes
 
     @classmethod
+    def can_supervise_branches(cls, user, correspondence) -> bool:
+        """Who may see and manage every branch.
+
+        The record's creator, a Super Admin, and the seat that owns or currently
+        holds the record. A branch recipient manages only their own branch.
+        """
+        if not user or not getattr(user, "is_authenticated", False):
+            return False
+        if getattr(user, "is_superuser", False):
+            return True
+        if correspondence.created_by_id == user.id:
+            return True
+
+        from organization.office_access import get_office_queue_office_ids
+
+        seats = set(get_office_queue_office_ids(user))
+        return bool(
+            seats & {correspondence.owning_office_id, correspondence.current_office_id} - {None}
+        )
+
+    @classmethod
     def user_can_view_all_branches(cls, user, correspondence):
         """Originators, parallel-group creators, and org-wide viewers see every branch."""
         from organization.org_scope import user_can_view_all_correspondence

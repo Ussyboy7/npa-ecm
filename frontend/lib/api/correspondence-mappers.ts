@@ -1,6 +1,7 @@
 import { Correspondence, Minute, MinuteSignaturePayload } from '@/lib/npa-structure';
 import type { ApiCorrespondence, ApiMinute } from '@/lib/api/correspondence';
 import type { Delegation } from '@/lib/api/delegations';
+import { mapParallelBranch } from '@/lib/correspondence-parallel';
 import { isRecord, asString } from '@/lib/type-utils';
 
 const asStringOptional = (value: unknown): string | undefined => {
@@ -327,6 +328,9 @@ export const mapApiCorrespondence = (item: ApiCorrespondence): Correspondence =>
     workflowState,
     activeParallelBranches: asNumberOptional(item.active_parallel_branches),
     completedParallelBranches: asNumberOptional(item.completed_parallel_branches),
+    myParallelBranch: isRecord(item.my_parallel_branch)
+      ? mapParallelBranch(item.my_parallel_branch)
+      : null,
     flowType,
     isInward: typeof item.is_inward === 'boolean' ? item.is_inward : undefined,
     isOutward: typeof item.is_outward === 'boolean' ? item.is_outward : undefined,
