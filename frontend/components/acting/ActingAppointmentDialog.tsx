@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Building2 } from "lucide-react";
+import { Building2, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ActingOfficerCombobox } from "@/components/acting/ActingOfficerCombobox";
 import { OfficeCombobox } from "@/components/correspondence/OfficeCombobox";
+import { ChoiceCombobox } from "@/components/shared/search-combobox";
+import {
+  sheetCaptionClass, sheetErrorClass, sheetFieldClass, sheetFooterButtonClass, sheetLabelClass,
+} from "@/components/shared/sheet-chrome";
 import { toast } from "@/components/ui/sonner";
 import { logError } from "@/lib/client-logger";
 import { cn } from "@/lib/utils";
@@ -22,14 +26,6 @@ export type ActingMode = "self-service" | "admin";
 
 /** Sentinel for appointing acting for an office that has no seated principal. */
 const VACANT_PRINCIPAL = "__vacant__";
-
-/** 36px Apple-density control chrome shared by every field in this sheet. */
-const fieldControl = "h-9 rounded-xl text-[13px]";
-const fieldLabel = "text-[13px] font-medium";
-const fieldCaption = "text-[11px] leading-snug text-muted-foreground";
-const fieldError = "text-[11px] leading-snug text-destructive";
-/** 36px footer pill with a 44px pointer target that adds no layout height. */
-const footerButton = "relative h-9 after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']";
 
 interface ActingAppointmentDialogProps {
   mode: ActingMode;
@@ -219,24 +215,24 @@ export function ActingAppointmentDialog({
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
           <div className="space-y-2">
-            <Label className={fieldLabel}>{isAdmin ? "Office" : "Your office"} {requiredMark}</Label>
+            <Label className={sheetLabelClass}>{isAdmin ? "Office" : "Your office"} {requiredMark}</Label>
             <OfficeCombobox
               offices={availableOffices}
               value={officeId}
               onSelect={(value) => { setOfficeId(value); setPrincipalId(""); setActingUserId(""); }}
               placeholder="Select office"
               ariaLabel={isAdmin ? "Office" : "Your office"}
-              className={fieldControl}
+              className={sheetFieldClass}
             />
           </div>
 
           {isAdmin ? (
             <div className="space-y-2">
-              <Label className={fieldLabel}>Seat {requiredMark}</Label>
+              <Label className={sheetLabelClass}>Seat {requiredMark}</Label>
               {seatPending ? (
-                <p className={fieldCaption}>Checking the seat…</p>
+                <p className={sheetCaptionClass}>Checking the seat…</p>
               ) : seatsUnavailable ? (
-                <p className={fieldError} role="alert">
+                <p className={sheetErrorClass} role="alert">
                   Couldn&apos;t load this office&apos;s seat. Select the office again to retry.
                 </p>
               ) : vacantSeat ? (
@@ -250,81 +246,78 @@ export function ActingAppointmentDialog({
                   </div>
                 </div>
               ) : (
-                <Select
+                <ChoiceCombobox
+                  options={seatOptions.map((seat) => ({ id: seat.id, name: seat.name, keywords: [seat.name] }))}
                   value={principalId}
-                  onValueChange={setPrincipalId}
+                  onSelect={setPrincipalId}
+                  placeholder="Select principal"
+                  searchPlaceholder="Search principals..."
+                  emptyMessage="No seated principal found"
+                  icon={<UserIcon className="h-4 w-4" />}
+                  ariaLabel="Seat"
+                  className={sheetFieldClass}
                   disabled={!officeId}
-                >
-                  <SelectTrigger aria-label="Principal (absent)" className={fieldControl}>
-                    <SelectValue placeholder="Select principal" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {seatOptions.map((seat) => <SelectItem key={seat.id} value={seat.id}>{seat.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                />
               )}
+              {!seatPending && !seatsUnavailable && !vacantSeat ? (
+                <p className={sheetCaptionClass}>The absent principal whose seat the acting officer covers.</p>
+              ) : null}
             </div>
           ) : null}
 
           <div className="space-y-2">
-            <Label className={fieldLabel}>Acting officer {requiredMark}</Label>
-            <Select
+            <Label className={sheetLabelClass}>Acting officer {requiredMark}</Label>
+            <ActingOfficerCombobox
+              candidates={candidates}
               value={actingUserId}
-              onValueChange={setActingUserId}
+              onSelect={setActingUserId}
               onOpenChange={(next) => { if (!next) touch("actingUser"); }}
+              placeholder={candidatesLoading ? "Loading colleagues…" : "Select colleague"}
+              ariaLabel="Acting officer"
+              ariaInvalid={touched.actingUser && !actingUserId}
+              className={sheetFieldClass}
               disabled={!officeId || seatPending || candidatesLoading || candidatesFailed}
-            >
-              <SelectTrigger
-                aria-label="Acting officer"
-                className={fieldControl}
-                aria-invalid={(touched.actingUser && !actingUserId) || undefined}
-              >
-                <SelectValue placeholder={candidatesLoading ? "Loading colleagues…" : "Select colleague"} />
-              </SelectTrigger>
-              <SelectContent>
-                {candidates.map((candidate) => <SelectItem key={candidate.id} value={candidate.id}>{candidate.name}{candidate.gradeLevel ? ` · ${candidate.gradeLevel}` : ""}{candidate.officeName ? ` — ${candidate.officeName}` : ""}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            />
             {officeId && !candidatesLoading && candidatesFailed ? (
-              <p className={fieldError} role="alert">
+              <p className={sheetErrorClass} role="alert">
                 Couldn&apos;t load eligible officers. Select the office again to retry.
               </p>
             ) : officeId && !candidatesLoading && candidates.length === 0 ? (
-              <p className={fieldCaption}>No eligible officers found in this office hierarchy.</p>
+              <p className={sheetCaptionClass}>No eligible officers found in this office hierarchy.</p>
             ) : touched.actingUser && !actingUserId ? (
-              <p className={fieldError} role="alert">Choose an acting officer.</p>
+              <p className={sheetErrorClass} role="alert">Choose an acting officer.</p>
             ) : null}
           </div>
 
           {isAdmin ? (
             <div className="space-y-2">
-              <Label htmlFor="acting-admin-ends" className={fieldLabel}>
+              <Label htmlFor="acting-admin-ends" className={sheetLabelClass}>
                 Ends on <span className="font-normal text-muted-foreground">(optional)</span>
               </Label>
-              <Input id="acting-admin-ends" type="date" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} className={fieldControl} />
+              <Input id="acting-admin-ends" type="date" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} className={sheetFieldClass} />
             </div>
           ) : (
             <div className="space-y-2">
-              <Label className={fieldLabel}>Period</Label>
+              <Label className={sheetLabelClass}>Period</Label>
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1.5">
                   <Label htmlFor="acting-starts" className="text-[11px] text-muted-foreground">Starts</Label>
-                  <Input id="acting-starts" type="date" value={startsAt} min={today} onChange={(event) => setStartsAt(event.target.value)} aria-invalid={dateRangeInvalid || undefined} className={fieldControl} />
+                  <Input id="acting-starts" type="date" value={startsAt} min={today} onChange={(event) => setStartsAt(event.target.value)} aria-invalid={dateRangeInvalid || undefined} className={sheetFieldClass} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="acting-ends" className="text-[11px] text-muted-foreground">Ends</Label>
-                  <Input id="acting-ends" type="date" value={endsAt} min={startsAt || today} onChange={(event) => setEndsAt(event.target.value)} aria-invalid={dateRangeInvalid || undefined} className={fieldControl} />
+                  <Input id="acting-ends" type="date" value={endsAt} min={startsAt || today} onChange={(event) => setEndsAt(event.target.value)} aria-invalid={dateRangeInvalid || undefined} className={sheetFieldClass} />
                 </div>
               </div>
               {dateRangeInvalid ? (
-                <p className={fieldError} role="alert">End date must be on or after the start date.</p>
+                <p className={sheetErrorClass} role="alert">End date must be on or after the start date.</p>
               ) : null}
-              <p className={fieldCaption}>Starts now if left empty; no end date means open-ended.</p>
+              <p className={sheetCaptionClass}>Starts now if left empty; no end date means open-ended.</p>
             </div>
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="acting-reason" className={fieldLabel}>Reason {requiredMark}</Label>
+            <Label htmlFor="acting-reason" className={sheetLabelClass}>Reason {requiredMark}</Label>
             <Textarea
               id="acting-reason"
               value={reason}
@@ -337,17 +330,17 @@ export function ActingAppointmentDialog({
               className="min-h-[72px] resize-none rounded-xl text-[13px]"
             />
             {touched.reason && !reason.trim() ? (
-              <p className={fieldError} role="alert">Add a reason for the appointment.</p>
+              <p className={sheetErrorClass} role="alert">Add a reason for the appointment.</p>
             ) : null}
           </div>
         </div>
 
         <DialogFooter className="shrink-0 border-t border-border/60 bg-background/70 px-5 py-3 backdrop-blur-xl">
-          <Button variant="ghost" className={cn(footerButton, "px-3 text-[13px] text-muted-foreground")} onClick={close}>
+          <Button variant="ghost" className={cn(sheetFooterButtonClass, "px-3 text-[13px] text-muted-foreground")} onClick={close}>
             Cancel
           </Button>
           <Button
-            className={cn(footerButton, "rounded-full px-4 text-[13px]")}
+            className={cn(sheetFooterButtonClass, "rounded-full px-4 text-[13px]")}
             onClick={() => void submit()}
             disabled={submitting || !formValid}
           >

@@ -176,18 +176,14 @@ describe("ActingAppointmentDialog admin mode", () => {
     await user.click(screen.getByRole("combobox", { name: "Office" }));
     await user.click(await screen.findByRole("option", { name: "ICT Office" }));
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "Principal (absent)" }).textContent).toContain(
-        "User One",
-      );
+      expect(screen.getByRole("combobox", { name: "Seat" }).textContent).toContain("User One");
     });
 
     await user.click(screen.getByRole("combobox", { name: "Office" }));
     await user.click(await screen.findByRole("option", { name: "Finance Office" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "Principal (absent)" }).textContent).toContain(
-        "User Two",
-      );
+      expect(screen.getByRole("combobox", { name: "Seat" }).textContent).toContain("User Two");
     });
   });
 
@@ -210,7 +206,7 @@ describe("ActingAppointmentDialog admin mode", () => {
     await user.click(await screen.findByRole("option", { name: "ICT Office" }));
 
     expect(await screen.findByText("Office vacant")).toBeTruthy();
-    expect(screen.queryByRole("combobox", { name: "Principal (absent)" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Seat" })).toBeNull();
 
     await user.click(await screen.findByRole("combobox", { name: "Acting officer" }));
     await user.click(await screen.findByRole("option", { name: /Candidate One/ }));
@@ -252,10 +248,37 @@ describe("ActingAppointmentDialog admin mode", () => {
     await waitFor(() => {
       expect(api.listOfficeMembershipsForOffice).toHaveBeenCalledWith("office-1");
     });
-    await user.click(await screen.findByRole("combobox", { name: "Principal (absent)" }));
+    await user.click(await screen.findByRole("combobox", { name: "Seat" }));
 
     expect(await screen.findByRole("option", { name: "User One" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Staff Two" })).toBeNull();
+  });
+
+  it("searches the seat list and keeps the chosen principal on the trigger", async () => {
+    const user = userEvent.setup();
+    api.listOfficeMembershipsForOffice.mockResolvedValue([
+      principalMembership,
+      {
+        ...principalMembership,
+        id: "membership-3",
+        userId: "user-2",
+        userName: "User Two",
+        userUsername: "user.two",
+      },
+    ]);
+
+    render(<ActingAppointmentDialog {...baseProps} mode="admin" currentUser={admin} />);
+
+    await user.click(screen.getByRole("combobox", { name: "Office" }));
+    await user.click(await screen.findByRole("option", { name: "ICT Office" }));
+
+    await user.click(await screen.findByRole("combobox", { name: "Seat" }));
+    await user.type(screen.getByPlaceholderText("Search principals..."), "Two");
+
+    expect(screen.queryByRole("option", { name: /User One/ })).toBeNull();
+    await user.click(await screen.findByRole("option", { name: /User Two/ }));
+
+    expect(screen.getByRole("combobox", { name: "Seat" }).textContent).toContain("User Two");
   });
 
   it("reports a failed officer load instead of an empty hierarchy and keeps Appoint disabled", async () => {
@@ -281,7 +304,7 @@ describe("ActingAppointmentDialog admin mode", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Office" }));
     await user.click(await screen.findByRole("option", { name: "ICT Office" }));
-    await screen.findByRole("combobox", { name: "Principal (absent)" });
+    await screen.findByRole("combobox", { name: "Seat" });
     expect(appointButton().disabled).toBe(true);
     await waitFor(() => {
       expect((screen.getByRole("combobox", { name: "Acting officer" }) as HTMLButtonElement).disabled).toBe(false);

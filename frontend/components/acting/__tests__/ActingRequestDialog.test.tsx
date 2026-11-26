@@ -20,6 +20,15 @@ vi.mock("@/components/ui/sonner", () => ({ toast: vi.fn() }));
 
 import { ActingRequestDialog } from "../ActingRequestDialog";
 
+// cmdk (used by the office picker) measures its list with ResizeObserver.
+if (!("ResizeObserver" in globalThis)) {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+}
+
 const offices = [
   { id: "office-1", name: "ICT Office", isActive: true },
   { id: "office-2", name: "Finance Office", isActive: true },
@@ -112,12 +121,12 @@ describe("ActingRequestDialog", () => {
     await user.click(await screen.findByRole("option", { name: "ICT Office" }));
 
     await user.click(
-      await screen.findByRole("combobox", { name: "Suggested acting officer (optional)" }),
+      await screen.findByRole("combobox", { name: "Suggested acting officer" }),
     );
     await user.click(await screen.findByRole("option", { name: /Candidate One/ }));
 
     await user.type(
-      screen.getByLabelText("Reason"),
+      screen.getByLabelText(/Reason/),
       "  Seat holder unreachable  ",
     );
     await user.click(screen.getByRole("button", { name: "Send to Super Admin" }));
@@ -130,22 +139,44 @@ describe("ActingRequestDialog", () => {
     expect(onCompleted).toHaveBeenCalledTimes(1);
   });
 
+  it("names the search term when a picker has no match", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(screen.getByRole("combobox", { name: "Office" }));
+    await user.type(screen.getByPlaceholderText("Search offices..."), "zzz");
+
+    expect(await screen.findByText("No matches for “zzz”")).toBeTruthy();
+    expect(screen.queryByText("No offices found")).toBeNull();
+  });
+
   it("clears the form when the dialog is cancelled", async () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.type(screen.getByLabelText("Reason"), "Temporary coverage");
+    await user.type(screen.getByLabelText(/Reason/), "Temporary coverage");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-    expect((screen.getByLabelText("Reason") as HTMLTextAreaElement).value).toBe("");
+    expect((screen.getByLabelText(/Reason/) as HTMLTextAreaElement).value).toBe("");
   });
 
-  it("does not submit a request without an office and reason", async () => {
+  it("keeps send disabled and validates the reason inline until the request is complete", async () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByRole("button", { name: "Send to Super Admin" }));
+    const sendButton = () => screen.getByRole("button", { name: "Send to Super Admin" }) as HTMLButtonElement;
+    expect(sendButton().disabled).toBe(true);
 
-    expect(api.createActingRequest).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText(/Reason/), "Temporary coverage");
+    expect(sendButton().disabled).toBe(true);
+
+    await user.click(screen.getByRole("combobox", { name: "Office" }));
+    await user.click(await screen.findByRole("option", { name: "ICT Office" }));
+    expect(sendButton().disabled).toBe(false);
+
+    await user.clear(screen.getByLabelText(/Reason/));
+    await user.tab();
+    expect(screen.getByText("Add a reason for the request.")).toBeTruthy();
+    expect(sendButton().disabled).toBe(true);
   });
 });
