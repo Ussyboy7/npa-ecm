@@ -232,6 +232,7 @@ export const mapApiCorrespondence = (item: ApiCorrespondence): Correspondence =>
     isActingSeat: item.is_acting_seat === true,
     actingAppointmentId: normalizeId(item.acting_appointment_id ?? item.acting_appointment),
     actingOriginalApproverId: normalizeId(item.acting_original_approver_id ?? item.acting_original_approver),
+    actingUserId: normalizeId(item.acting_user_id) ?? undefined,
     actingPrincipalName: asStringOptional(item.acting_principal_name),
     owningOfficeId: normalizeId(item.owning_office ?? item.owning_office_id),
     owningOfficeName: asStringOptional(item.owning_office_name) ?? (owningOffice ? asStringOptional(owningOffice.name) : undefined),

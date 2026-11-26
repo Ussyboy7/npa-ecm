@@ -10,6 +10,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.handover import deactivation_blockers, release_deactivated_references
 from integrations.connector_http import build_auth_headers, get_json
 from integrations.models import HRMSConnector, IntegrationLog
 
@@ -143,7 +144,7 @@ class HRMSSyncService:
 
         staff_rows = cls._extract_list(payload, "staff", "employees", "items", "results")
         mappings = connector.field_mappings or {}
-        created = updated = deactivated = 0
+        created = updated = deactivated = deactivation_blocked = 0
 
         from organization.models import Department, Division
 
@@ -202,8 +203,15 @@ class HRMSSyncService:
                 if department:
                     user.department = department
                 if connector.deactivate_exited_staff and status in EXIT_STATUSES:
-                    user.is_active = False
-                    deactivated += 1
+                    blockers = deactivation_blockers(user)
+                    if blockers:
+                        # Hand over queue items and seats first; leave the
+                        # account as it is so nothing is orphaned.
+                        deactivation_blocked += 1
+                    else:
+                        user.is_active = False
+                        release_deactivated_references(user)
+                        deactivated += 1
                 else:
                     user.is_active = True
                 user.save()
@@ -217,6 +225,7 @@ class HRMSSyncService:
             "staff_created": created,
             "staff_updated": updated,
             "staff_deactivated": deactivated,
+            "staff_deactivation_blocked": deactivation_blocked,
             "org": org_counts,
         }
         IntegrationLog.objects.create(

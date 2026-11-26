@@ -124,6 +124,8 @@ export type Correspondence = {
   isActingSeat?: boolean;
   actingAppointmentId?: string;
   actingOriginalApproverId?: string;
+  /** The officer holding the seat while the acting appointment runs. */
+  actingUserId?: string;
   actingPrincipalName?: string;
   owningOfficeId?: string;
   owningOfficeName?: string;

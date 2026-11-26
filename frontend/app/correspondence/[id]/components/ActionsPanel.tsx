@@ -247,6 +247,11 @@ export function ActionsPanel({
     setMarkedAsRead(initialMarkedAsRead);
   }, [initialMarkedAsRead]);
 
+  // A vacant seat has no principal to return to, so the same action releases
+  // the item to the office tray. Either way the acting officer may do it.
+  const returnDestination = correspondence?.actingPrincipalName
+    ? ` ${correspondence.actingPrincipalName}`
+    : " office";
   const canReturnToPrincipal = Boolean(
     correspondence?.isActingSeat &&
       !isCompleted &&
@@ -256,7 +261,8 @@ export function ActionsPanel({
         hasRolePermission(activeUser, "can_manage_org_structure") ||
         hasRolePermission(activeUser, "can_manage_users") ||
         String(activeUser.id) === String(correspondence.currentApproverId) ||
-        String(activeUser.id) === String(correspondence.actingOriginalApproverId)
+        String(activeUser.id) === String(correspondence.actingOriginalApproverId) ||
+        String(activeUser.id) === String(correspondence.actingUserId)
       )
   );
 
@@ -264,8 +270,13 @@ export function ActionsPanel({
     if (!correspondence?.id) return;
     setReturning(true);
     try {
-      await returnCorrespondenceToPrincipal(correspondence.id, "Manual return to principal");
-      toast({ title: "Returned to principal" });
+      await returnCorrespondenceToPrincipal(
+        correspondence.id,
+        correspondence.actingPrincipalName
+          ? "Manual return to principal"
+          : "Manual release to the office tray",
+      );
+      toast({ title: `Returned to${returnDestination}` });
       await _onSyncFromApi?.();
     } catch (err) {
       logError("Failed to return to principal", err);
@@ -277,7 +288,7 @@ export function ActionsPanel({
     } finally {
       setReturning(false);
     }
-  }, [correspondence?.id, _onSyncFromApi]);
+  }, [correspondence?.id, correspondence?.actingPrincipalName, returnDestination, _onSyncFromApi]);
 
   const handleMarkRead = useCallback(async () => {
     if (!distributionEntryId) return;
@@ -705,11 +716,7 @@ export function ActionsPanel({
           disabled={returning || turnRestrictedDisabled}
         >
           <Undo2 className="h-4 w-4 mr-2 opacity-70" />
-          {returning
-            ? "Returning…"
-            : correspondence?.actingPrincipalName
-              ? `Return to ${correspondence.actingPrincipalName}`
-              : "Return to principal"}
+          {returning ? "Returning…" : `Return to${returnDestination}`}
         </Button>
       )}
       {showComplete && (

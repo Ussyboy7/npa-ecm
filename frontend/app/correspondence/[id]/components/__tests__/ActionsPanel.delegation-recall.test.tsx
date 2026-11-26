@@ -19,6 +19,7 @@ vi.mock('@/lib/api/acting-appointments', () => ({
   returnCorrespondenceToPrincipal: vi.fn(),
 }));
 
+import { returnCorrespondenceToPrincipal } from '@/lib/api/acting-appointments';
 import { ActionsPanel } from '../ActionsPanel';
 
 class ResizeObserverMock {
@@ -91,6 +92,40 @@ describe('ActionsPanel delegation recall', () => {
     await user.click(within(dialog).getByRole('button', { name: /^Recall delegation$/i }));
 
     await waitFor(() => expect(onRecallDelegation).toHaveBeenCalledTimes(1));
+  });
+
+  it('offers the acting officer a release to the office tray for a vacant seat', async () => {
+    const user = userEvent.setup();
+    vi.mocked(returnCorrespondenceToPrincipal).mockResolvedValue(undefined);
+
+    render(
+      <ActionsPanel
+        correspondence={{
+          id: 'corr-vacant',
+          referenceNumber: 'NPA/TEST/VAC',
+          subject: 'Vacant seat item',
+          status: 'in-progress',
+          direction: 'upward',
+          distribution: [],
+          isActingSeat: true,
+          actingUserId: 'officer-1',
+          actingPrincipalName: '',
+        } as never}
+        minutes={[]}
+        activeUser={{ id: 'officer-1', name: 'Live Officer', gradeLevel: 'MSS2' } as never}
+        isCurrentUserTurn
+        onRecallDelegation={vi.fn()}
+      />,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /Return to office/i }));
+
+    await waitFor(() =>
+      expect(returnCorrespondenceToPrincipal).toHaveBeenCalledWith(
+        'corr-vacant',
+        'Manual release to the office tray',
+      ),
+    );
   });
 
   it('does not offer recall to the assistant acting on the principal\'s behalf', async () => {

@@ -3,11 +3,12 @@ import uuid
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
 from correspondence.models import Correspondence, Minute, ParallelRoutingGroup
-from organization.models import Office, OfficeMembership, Role
+from organization.models import ActingAppointment, Office, OfficeMembership, Role
 
 
 class ParallelPhasesTests(TestCase):
@@ -102,6 +103,25 @@ class ParallelPhasesTests(TestCase):
         # Phase 4: response deadline assigned per top-level branch.
         self.assertIsNotNone(ma.response_deadline)
         self.assertIsNotNone(mb.response_deadline)
+
+    def test_vacant_office_branch_uses_acting_officer_as_originator(self):
+        vacant_office = Office.objects.create(name="Vacant Office", code="VAC")
+        acting_officer = User.objects.create_user(username="acting_vacant", password="x")
+        ActingAppointment.objects.create(
+            office=vacant_office,
+            principal=None,
+            acting_user=acting_officer,
+            starts_at=timezone.now(),
+            appointed_by=self.md,
+            is_active=True,
+        )
+
+        group_id = uuid.uuid4()
+        response = self._create_branch(vacant_office, group_id)
+        self.assertEqual(response.status_code, 201, response.content)
+
+        branch = Minute.objects.get(to_office=vacant_office, parallel_group_id=group_id)
+        self.assertEqual(branch.branch_originator_id, acting_officer.id)
 
     def test_phase4_force_complete_merges_to_md(self):
         group_id = uuid.uuid4()

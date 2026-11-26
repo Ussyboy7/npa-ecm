@@ -594,6 +594,7 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
     acting_original_approver_id = serializers.PrimaryKeyRelatedField(
         source="acting_original_approver", read_only=True
     )
+    acting_user_id = serializers.SerializerMethodField()
     acting_principal_name = serializers.SerializerMethodField()
     is_acting_seat = serializers.SerializerMethodField()
     parent_correspondence = serializers.SerializerMethodField()
@@ -771,6 +772,7 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
             "can_take_initial_action",
             "acting_appointment_id",
             "acting_original_approver_id",
+            "acting_user_id",
             "acting_principal_name",
             "is_acting_seat",
             "linked_document_ids",
@@ -825,6 +827,7 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
             "current_approver",
             "acting_appointment_id",
             "acting_original_approver_id",
+            "acting_user_id",
             "acting_principal_name",
             "is_acting_seat",
             "attachments",
@@ -882,6 +885,12 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
                 for step in template.steps.all()
             ],
         }
+
+    def get_acting_user_id(self, obj) -> str | None:
+        appointment = getattr(obj, "acting_appointment", None)
+        if not appointment:
+            return None
+        return str(appointment.acting_user_id)
 
     def get_acting_principal_name(self, obj) -> str:
         principal = getattr(obj, "acting_original_approver", None)

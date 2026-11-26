@@ -343,7 +343,7 @@ const CorrespondenceInboxContent = () => {
           >
             <UserCheck className="h-4 w-4 text-sky-700 dark:text-sky-400" />
             <span className="flex-1 text-sky-900 dark:text-sky-200">
-              You are acting for <span className="font-semibold">{appt.principalName}</span>
+              You are acting for <span className="font-semibold">{appt.principalName || "the vacant office"}</span>
               {appt.officeName ? ` — ${appt.officeName}` : ''} · {formatDateShort(appt.startsAt)} — {appt.endsAt ? formatDateShort(appt.endsAt) : 'until further notice'}
             </span>
           </div>

@@ -4046,6 +4046,19 @@ class ParallelBranchService:
                 if principal:
                     minute.branch_originator = principal.user
                     minute.save(update_fields=["branch_originator"])
+                else:
+                    # A vacant office covered by an acting officer still has a
+                    # person to route the branch back to.
+                    from organization.acting_services import (
+                        get_active_appointment_for_office,
+                    )
+
+                    appointment = get_active_appointment_for_office(
+                        minute.to_office_id
+                    )
+                    if appointment and appointment.acting_user_id:
+                        minute.branch_originator = appointment.acting_user
+                        minute.save(update_fields=["branch_originator"])
 
     @classmethod
     def set_response_deadline(cls, minute, correspondence):

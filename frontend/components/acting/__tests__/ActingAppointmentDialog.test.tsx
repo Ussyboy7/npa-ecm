@@ -181,6 +181,46 @@ describe("ActingAppointmentDialog admin mode", () => {
     });
   });
 
+  it("offers the vacancy when the office has no seated principal", async () => {
+    const user = userEvent.setup();
+    api.listOfficeMembershipsForOffice.mockResolvedValue([
+      {
+        ...principalMembership,
+        id: "membership-2",
+        userId: "staff-2",
+        userName: "Staff Two",
+        userUsername: "staff.two",
+        assignmentRole: "staff",
+      },
+    ]);
+
+    render(<ActingAppointmentDialog {...baseProps} mode="admin" currentUser={admin} />);
+
+    await user.click(screen.getByRole("combobox", { name: "Office" }));
+    await user.click(await screen.findByRole("option", { name: "ICT Office" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "Principal (absent)" }).textContent).toContain(
+        "Office vacant",
+      );
+    });
+
+    await user.click(await screen.findByRole("combobox", { name: "Acting officer" }));
+    await user.click(await screen.findByRole("option", { name: /Candidate One/ }));
+    await user.type(screen.getByLabelText("Reason"), "Seat vacant");
+    await user.click(screen.getByRole("button", { name: "Appoint" }));
+
+    expect(api.appointActing).toHaveBeenCalledWith({
+      office: "office-1",
+      principal: undefined,
+      vacant: true,
+      actingUser: "candidate-1",
+      startsAt: undefined,
+      endsAt: undefined,
+      reason: "Seat vacant",
+    });
+  });
+
   it("offers only members of the selected office as the absent principal", async () => {
     const user = userEvent.setup();
     api.listOfficeMembershipsForOffice.mockResolvedValue([

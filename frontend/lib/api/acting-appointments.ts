@@ -6,7 +6,8 @@ export interface ActingAppointment {
   office: string;
   officeName: string;
   officeCode: string;
-  principal: string;
+  /** Null when the office is vacant and the acting appointment covers the seat. */
+  principal: string | null;
   principalName: string;
   actingUser: string;
   actingUserName: string;
@@ -62,7 +63,7 @@ function mapAppointment(raw: Record<string, unknown>): ActingAppointment {
     office: String(raw.office ?? ''),
     officeName: String(raw.office_name ?? ''),
     officeCode: String(raw.office_code ?? ''),
-    principal: String(raw.principal ?? ''),
+    principal: raw.principal ? String(raw.principal) : null,
     principalName: String(raw.principal_name ?? ''),
     actingUser: String(raw.acting_user ?? ''),
     actingUserName: String(raw.acting_user_name ?? ''),
@@ -160,16 +161,19 @@ export async function getEligibleActingCandidates(params: {
 export async function appointActing(payload: {
   office: string;
   principal?: string;
+  /** True when the office has no seated principal; the seat itself is covered. */
+  vacant?: boolean;
   actingUser: string;
   startsAt?: string;
   endsAt?: string;
   reason?: string;
 }): Promise<ActingAppointment> {
-  const body: Record<string, string> = {
+  const body: Record<string, string | boolean> = {
     office: payload.office,
     acting_user: payload.actingUser,
   };
   if (payload.principal) body.principal = payload.principal;
+  if (payload.vacant) body.vacant = true;
   if (payload.startsAt) body.starts_at = payload.startsAt;
   if (payload.endsAt) body.ends_at = payload.endsAt;
   if (payload.reason) body.reason = payload.reason;

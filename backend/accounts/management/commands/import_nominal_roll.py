@@ -26,6 +26,7 @@ from django.utils.http import urlsafe_base64_encode
 
 from common.grade_utils import grade_is_management, normalise_grade_code
 
+from accounts.handover import deactivation_blockers, release_deactivated_references
 from accounts.models import User
 
 
@@ -476,6 +477,7 @@ class Command(BaseCommand):
                     )
 
             deactivated = 0
+            deactivation_blocked = []
             if options["deactivate_missing"]:
                 missing = (
                     User.objects.filter(
@@ -486,9 +488,23 @@ class Command(BaseCommand):
                     .exclude(pk__in=matched_user_ids)
                     .exclude(username__in=PROTECTED_USERNAMES)
                 )
-                deactivated = missing.count()
-                if apply:
-                    missing.update(is_active=False)
+                blockers = {}
+                for candidate in missing.only("id", "username"):
+                    reasons = deactivation_blockers(candidate)
+                    if reasons:
+                        blockers[candidate.pk] = reasons
+                        deactivation_blocked.append(
+                            f"{candidate.username}: {', '.join(reasons)}"
+                        )
+                eligible = (
+                    missing.exclude(pk__in=list(blockers)) if blockers else missing
+                )
+                deactivated = eligible.count()
+                if apply and deactivated:
+                    eligible_ids = list(eligible.values_list("pk", flat=True))
+                    eligible.update(is_active=False)
+                    for user in User.objects.filter(pk__in=eligible_ids):
+                        release_deactivated_references(user)
 
         setup_count = len(first_login_rows)
         if apply and first_login_rows:
@@ -531,3 +547,12 @@ class Command(BaseCommand):
                 "Missing accounts would be deactivated; rerun with --apply "
                 "--deactivate-missing to apply."
             )
+        if deactivation_blocked:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"{len(deactivation_blocked)} account(s) kept active because "
+                    "they still hold open work or seats; hand them over first:"
+                )
+            )
+            for entry in deactivation_blocked:
+                self.stdout.write(f"  {entry}")
