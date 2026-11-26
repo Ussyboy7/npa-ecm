@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 from accounts.models import User
 from audit.services import AuditService
+from organization.office_access import seat_holder_users
 from common.plain_text import to_plain_text
 from correspondence.archive_policy import archive_org_units
 from correspondence.models import (
@@ -4356,16 +4357,12 @@ class ParallelBranchService:
             cls.set_branch_originator(minute)
             cls.set_response_deadline(minute, correspondence)
 
+            # Only the seats that can act for the office are told about the
+            # branch, matching who can open the record.
             notification_recipients = (
                 [recipient_user]
                 if recipient_user
-                else list(
-                    User.objects.filter(
-                        office_memberships__office=office,
-                        office_memberships__is_active=True,
-                        is_active=True,
-                    ).distinct()
-                )
+                else list(seat_holder_users([office.id]))
             )
             for notification_recipient in notification_recipients:
                 target_label = (

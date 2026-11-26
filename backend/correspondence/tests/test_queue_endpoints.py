@@ -178,11 +178,13 @@ class SidebarCountsOfficeLookupTests(TestCase):
             directorate=directorate,
             division=division,
         )
+        # Division CC belongs to the division's seats; the office metadata is
+        # what ties this seat to the division, since the user has no HR unit.
         OfficeMembership.objects.create(
             user=user,
             office=office,
             is_active=True,
-            assignment_role=OfficeMembership.AssignmentRole.STAFF,
+            assignment_role=OfficeMembership.AssignmentRole.PRINCIPAL,
         )
         correspondence = Correspondence.objects.create(
             reference_number=f"NPA/DIST/{uuid.uuid4().hex[:8].upper()}",

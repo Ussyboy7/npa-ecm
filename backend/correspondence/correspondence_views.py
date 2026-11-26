@@ -35,7 +35,7 @@ from common.pagination import StandardPageNumberPagination
 from notifications.models import Notification
 from notifications.services import NotificationService
 from organization.models import Office, OfficeMembership
-from organization.office_access import OFFICE_QUEUE_ROLES, get_office_queue_office_ids
+from organization.office_access import OFFICE_QUEUE_ROLES, get_office_queue_office_ids, seat_holder_users
 from dms.models import DocumentVersion, Document
 
 from .archive_policy import (
@@ -1514,11 +1514,11 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
             raise ValidationError({"detail": "Parallel branch not found."})
 
         if branch_minute.to_office_id:
-            recipient_ids = list(
-                OfficeMembership.objects.filter(
-                    office_id=branch_minute.to_office_id, is_active=True
-                ).values_list("user_id", flat=True)
-            )
+            # A branch reminder goes to the seats that can act for the office,
+            # never to members who cannot open the record.
+            recipient_ids = [
+                str(holder.id) for holder in seat_holder_users([branch_minute.to_office_id])
+            ]
         elif branch_minute.to_user_id:
             recipient_ids = [branch_minute.to_user_id]
         else:
@@ -2306,32 +2306,12 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         if cached_result is not None:
             return Response(cached_result)
 
-        office_memberships = list(
-            OfficeMembership.objects.filter(user=user, is_active=True)
-            .order_by()
-            .values_list(
-                "office_id",
-                "assignment_role",
-                "office__division_id",
-                "office__department_id",
-                "office__directorate_id",
-            )
-        )
-        office_ids = {
-            office_id
-            for office_id, assignment_role, *_ in office_memberships
-            if assignment_role in OFFICE_QUEUE_ROLES
-        }
-        my_user_office_id_list = {membership[0] for membership in office_memberships}
-        my_user_division_ids = {
-            membership[2] for membership in office_memberships if membership[2]
-        }
-        my_user_department_ids = {
-            membership[3] for membership in office_memberships if membership[3]
-        }
-        my_user_directorate_ids = {
-            membership[4] for membership in office_memberships if membership[4]
-        }
+        from organization.org_scope import correspondence_seat_addressed_q, seat_memberships
+
+        # One seat lookup carries both the office IDs and the unit metadata the
+        # addressed-record rule needs.
+        seat_rows = seat_memberships(user)
+        office_ids = {row.office_id for row in seat_rows}
 
         base_filter = Q(is_deleted=False) & ~Q(status__in=OFFICE_TRAY_EXCLUDED_STATUSES)
 
@@ -2354,42 +2334,20 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
                 base_filter & office_filter
             ).exclude(inbox_exclude_sent).count()
 
-        my_parallel_subquery = Minute.objects.filter(
-            to_user=user,
-            is_parallel_branch=True,
-            correspondence__workflow_state__in=['parallel', 'waiting_merge'],
-            correspondence__status__in=['pending', 'in-progress'],
-            correspondence_id=OuterRef('id'),
-            is_recalled=False
-        )
-
-        if hasattr(user, 'division_id') and user.division_id:
-            my_user_division_ids.add(user.division_id)
-        if hasattr(user, 'department_id') and user.department_id:
-            my_user_department_ids.add(user.department_id)
-        if hasattr(user, 'directorate_id') and user.directorate_id:
-            my_user_directorate_ids.add(user.directorate_id)
-
-        my_distribution_filter = Q()
-        if my_user_division_ids:
-            my_distribution_filter |= Q(division_id__in=my_user_division_ids)
-        if my_user_department_ids:
-            my_distribution_filter |= Q(department_id__in=my_user_department_ids)
-        if my_user_directorate_ids:
-            my_distribution_filter |= Q(directorate_id__in=my_user_directorate_ids)
-        if my_user_office_id_list:
-            my_distribution_filter |= Q(office_id__in=my_user_office_id_list)
-        my_distribution_filter |= Q(user=user, recipient_type='user')
-
-        my_distribution_subquery = CorrespondenceDistribution.objects.filter(
-            my_distribution_filter,
-            correspondence_id=OuterRef('id'),
-            is_active=True
-        )
-
+        # The badge must count exactly what the record list and detail view
+        # allow: your approvals, plus anything addressed to a seat you hold or
+        # CC'd to your office/division/department/directorate.
         my_inbox_count = Correspondence.objects.filter(
-            Q(is_deleted=False) &
-            (Q(current_approver=user) | Exists(my_parallel_subquery) | Exists(my_distribution_subquery))
+            Q(is_deleted=False)
+            & (
+                Q(current_approver=user)
+                | correspondence_seat_addressed_q(user, seat_rows)
+                | Q(
+                    id__in=CorrespondenceDistribution.objects.filter(
+                        user=user, recipient_type='user', is_active=True
+                    ).values('correspondence_id')
+                )
+            )
         ).exclude(status=Correspondence.Status.COMPLETED).count()
 
         delegated_count = CorrespondenceDelegation.objects.filter(
@@ -2666,57 +2624,30 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         require_page_access(request.user, "my_inbox")
         user = request.user
 
+        from organization.org_scope import correspondence_seat_addressed_q, seat_memberships
+
+        seat_rows = seat_memberships(user)
+        seat_ids = tuple(row.office_id for row in seat_rows)
+
         parallel_correspondence_ids = Minute.objects.filter(
-            to_user=user,
+            Q(to_user=user) | Q(to_office_id__in=seat_ids),
             is_parallel_branch=True,
             correspondence__workflow_state__in=['parallel', 'waiting_merge'],
             correspondence__status__in=['pending', 'in-progress'],
             is_recalled=False
         ).values_list('correspondence_id', flat=True).distinct()
 
-        user_offices = OfficeMembership.objects.filter(
-            user=user, is_active=True
-        ).select_related('office').values_list('office', flat=True)
+        personal_distribution_ids = CorrespondenceDistribution.objects.filter(
+            user=user, recipient_type='user', is_active=True
+        ).values_list('correspondence_id', flat=True)
 
-        user_office_objs = Office.objects.filter(id__in=user_offices)
-        user_division_ids = set(user_office_objs.values_list('division_id', flat=True))
-        user_department_ids = set(user_office_objs.values_list('department_id', flat=True))
-        user_directorate_ids = set(user_office_objs.values_list('directorate_id', flat=True))
-
-        if hasattr(user, 'division_id') and user.division_id:
-            user_division_ids.add(user.division_id)
-        if hasattr(user, 'department_id') and user.department_id:
-            user_department_ids.add(user.department_id)
-        if hasattr(user, 'directorate_id') and user.directorate_id:
-            user_directorate_ids.add(user.directorate_id)
-
-        user_division_ids.discard(None)
-        user_department_ids.discard(None)
-        user_directorate_ids.discard(None)
-
-        distribution_filter = Q()
-        if user_division_ids:
-            distribution_filter |= Q(division_id__in=user_division_ids)
-        if user_department_ids:
-            distribution_filter |= Q(department_id__in=user_department_ids)
-        if user_directorate_ids:
-            distribution_filter |= Q(directorate_id__in=user_directorate_ids)
-        user_office_id_list = list(user_offices)
-        if user_office_id_list:
-            distribution_filter |= Q(office_id__in=user_office_id_list)
-        distribution_filter |= Q(user=user, recipient_type='user')
-
-        distribution_correspondence_ids = []
-        if distribution_filter:
-            distribution_correspondence_ids = CorrespondenceDistribution.objects.filter(
-                distribution_filter,
-                is_active=True
-            ).values_list('correspondence_id', flat=True).distinct()
-
+        # Seat-addressed routing and CC rows are the same rule the detail view
+        # uses, so an item in My Inbox is always an item that opens.
         queryset = self.base_queryset.filter(is_deleted=False).filter(
             Q(current_approver=user) |
             Q(id__in=parallel_correspondence_ids) |
-            Q(id__in=distribution_correspondence_ids)
+            Q(id__in=personal_distribution_ids) |
+            correspondence_seat_addressed_q(user, seat_rows)
         ).exclude(status=Correspondence.Status.COMPLETED).exclude(
             # Office-seat items under acting are handled only in Office Inbox,
             # not in personal My Inbox — keeps My=person, Office=seat.

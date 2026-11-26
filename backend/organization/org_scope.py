@@ -198,6 +198,86 @@ def correspondence_org_boundary_q(scope: UserOrgScope) -> Q | None:
     return Q()
 
 
+def seat_memberships(user) -> list:
+    """Active memberships where the user can act for the office, with the office.
+
+    One query, so callers that need both the seat IDs and their unit metadata
+    do not repeat the lookup.
+    """
+    from organization.office_access import OFFICE_QUEUE_ROLES
+
+    if not user or not getattr(user, "is_authenticated", False):
+        return []
+    return list(
+        OfficeMembership.objects.filter(
+            user=user,
+            is_active=True,
+            assignment_role__in=OFFICE_QUEUE_ROLES,
+        ).select_related("office")
+    )
+
+
+def seat_office_ids(user) -> tuple:
+    """Office IDs where the user holds a seat that may act for the office."""
+    return tuple(membership.office_id for membership in seat_memberships(user))
+
+
+def correspondence_seat_addressed_q(user, memberships=None) -> Q:
+    """Correspondence addressed to the user's office seats or their CC'd unit.
+
+    Routing to an office (a parallel branch, or a minute with no named person)
+    and office/division/department/directorate distribution are addressed to
+    seats, not to a person. They must open for the seat holders. Staff
+    memberships deliberately do not qualify: a record addressed to an office
+    belongs to whoever can act for it.
+    """
+    from correspondence.models import CorrespondenceDistribution, Minute
+
+    seats = seat_memberships(user) if memberships is None else memberships
+    seat_ids = tuple(membership.office_id for membership in seats)
+
+    addressed = Q(pk__in=[])
+    if seat_ids:
+        addressed |= Q(
+            id__in=Minute.objects.filter(
+                to_office_id__in=seat_ids, is_recalled=False
+            ).values("correspondence_id")
+        )
+        addressed |= Q(
+            id__in=CorrespondenceDistribution.objects.filter(
+                office_id__in=seat_ids, is_active=True
+            ).values("correspondence_id")
+        )
+
+    division_ids = {getattr(user, "division_id", None)}
+    department_ids = {getattr(user, "department_id", None)}
+    directorate_ids = {getattr(user, "directorate_id", None)}
+    for membership in seats:
+        office = membership.office
+        division_ids.add(office.division_id)
+        department_ids.add(office.department_id)
+        directorate_ids.add(office.directorate_id)
+    division_ids.discard(None)
+    department_ids.discard(None)
+    directorate_ids.discard(None)
+
+    unit_filter = Q()
+    if division_ids:
+        unit_filter |= Q(division_id__in=division_ids)
+    if department_ids:
+        unit_filter |= Q(department_id__in=department_ids)
+    if directorate_ids:
+        unit_filter |= Q(directorate_id__in=directorate_ids)
+    if unit_filter:
+        addressed |= Q(
+            id__in=CorrespondenceDistribution.objects.filter(
+                unit_filter, is_active=True
+            ).values("correspondence_id")
+        )
+
+    return addressed
+
+
 def correspondence_participation_q(user, office_ids: tuple = ()) -> Q:
     """Return correspondence created, routed, authored, delegated, or shared with the user."""
     from correspondence.models import CorrespondenceDelegation, CorrespondenceDistribution, Minute
@@ -227,6 +307,7 @@ def correspondence_participation_q(user, office_ids: tuple = ()) -> Q:
         | Q(id__in=distribution_ids)
         | Q(id__in=delegated_ids)
     )
+    participation |= correspondence_seat_addressed_q(user)
     return participation
 
 
