@@ -60,6 +60,21 @@ describe('AdvancedSearch compact filters', () => {
     expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
   });
 
+  it('keeps the filter panel within the available viewport height while preserving its footer', async () => {
+    const user = userEvent.setup();
+    render(<AdvancedSearch context="correspondence" />);
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+
+    const panel = await screen.findByRole('dialog');
+    const fields = panel.querySelector('.overflow-y-auto');
+    const footer = screen.getByRole('button', { name: 'Apply filters' }).parentElement;
+
+    expect(panel.className).toContain('max-h-[var(--radix-popover-content-available-height)]');
+    expect(fields?.className).toContain('min-h-0');
+    expect(footer).not.toBe(fields);
+  });
+
   it('applies a filter from the popover and reports it on the control', async () => {
     const user = userEvent.setup();
     render(<AdvancedSearch context="all" />);

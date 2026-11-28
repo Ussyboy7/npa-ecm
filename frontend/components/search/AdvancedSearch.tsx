@@ -625,7 +625,10 @@ export const AdvancedSearch = ({ onResultSelect, context, scope }: AdvancedSearc
                   )}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-[calc(100vw-2rem)] max-w-md rounded-xl p-0 shadow-lg">
+              <PopoverContent
+                align="end"
+                className="flex max-h-[var(--radix-popover-content-available-height)] w-[calc(100vw-2rem)] max-w-md flex-col rounded-xl p-0 shadow-lg"
+              >
                 <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
                   <p className="text-[13px] font-semibold">Filters</p>
                   <Button
@@ -641,7 +644,7 @@ export const AdvancedSearch = ({ onResultSelect, context, scope }: AdvancedSearc
                   </Button>
                 </div>
 
-                <div className="max-h-[min(70vh,32rem)] space-y-3 overflow-y-auto p-3">
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {showDocumentFilters && (
                       <FilterField label="Document type">
