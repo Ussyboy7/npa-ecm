@@ -50,7 +50,7 @@ export const DocumentCommentsCard = ({
     <div className="rounded-xl bg-muted/30 px-3 py-2.5 space-y-2 min-w-0 overflow-hidden">
       <div className="flex items-center justify-between gap-2 min-w-0">
         <p className="text-[13px] font-semibold tracking-tight flex items-center gap-1.5 min-w-0 truncate">
-          <MessageSquare className="h-3.5 w-3.5 text-primary shrink-0" />
+          <MessageSquare className="h-3.5 w-3.5 text-primary-text shrink-0" />
           Comments
         </p>
         <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">

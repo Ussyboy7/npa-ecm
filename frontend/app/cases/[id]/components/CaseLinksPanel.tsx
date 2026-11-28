@@ -100,7 +100,7 @@ function LinkRowActions({
 function LeadingIcon({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-lg bg-primary/10 p-1.5 shrink-0">
-      <div className="[&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-primary">{children}</div>
+      <div className="[&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-primary-text">{children}</div>
     </div>
   );
 }

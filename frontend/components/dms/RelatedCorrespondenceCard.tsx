@@ -36,7 +36,7 @@ export const RelatedCorrespondenceCard = ({
               >
                 <div className="min-w-0 flex-1 overflow-hidden space-y-0.5">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-[12px] font-semibold text-primary truncate">
+                    <span className="text-[12px] font-semibold text-primary-text truncate">
                       {correspondence.referenceNumber || "N/A"}
                     </span>
                     <Badge variant="outline" className="text-[10px] h-4 shrink-0 capitalize">

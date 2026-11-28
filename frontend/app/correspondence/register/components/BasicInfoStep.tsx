@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import {
   Popover,
   PopoverContent,
@@ -82,8 +83,8 @@ export const BasicInfoStep = memo(function BasicInfoStep({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2 sm:col-span-2">
+      <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+        <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="subject">
             Subject <span className="text-destructive">*</span>
           </Label>
@@ -106,59 +107,7 @@ export const BasicInfoStep = memo(function BasicInfoStep({
           )}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="referenceNumber">
-            {flowType === 'inward' ? 'Incoming Reference' : 'Outgoing Reference Number'}
-          </Label>
-          <Input
-            id="referenceNumber"
-            value={formData.referenceNumber}
-            readOnly
-            aria-readonly="true"
-            placeholder="Allocated on submission"
-            className="flex-1 bg-muted font-mono"
-          />
-          <p className="text-xs text-muted-foreground">
-            {usingIncomingReference
-              ? 'Using the reference from the incoming document. Clear that field below to allocate a local incoming reference instead.'
-              : flowType === 'inward'
-                ? 'Allocated for this office when the item is registered. To use the document’s own reference, enter it below instead.'
-                : 'Allocated when dispatched. This reference travels with the document and remains the shared reference when another office receives it.'}
-          </p>
-          {referenceWarning && (
-            <p className="text-xs text-destructive" role="alert">
-              {referenceWarning}
-            </p>
-          )}
-        </div>
-
-        {referenceClassifications.length > 0 && !usingIncomingReference ? (
-          <div className="space-y-2">
-            <Label htmlFor="referenceClassification">Reference classification</Label>
-            <Select
-              value={formData.referenceClassificationCode || ""}
-              onValueChange={(value) =>
-                onFormDataChange({ referenceClassificationCode: value })
-              }
-            >
-              <SelectTrigger id="referenceClassification">
-                <SelectValue placeholder="Select classification" />
-              </SelectTrigger>
-              <SelectContent>
-                {referenceClassifications.map((item) => (
-                  <SelectItem key={item.code} value={item.code}>
-                    {item.code} — {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              Sets the classification segment of the reference number.
-            </p>
-          </div>
-        ) : null}
-
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
             <Label htmlFor="priority">Priority</Label>
             <Popover>
@@ -235,7 +184,7 @@ export const BasicInfoStep = memo(function BasicInfoStep({
           </Select>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
             <Label htmlFor="documentType">Document Type</Label>
             <Popover>
@@ -265,7 +214,7 @@ export const BasicInfoStep = memo(function BasicInfoStep({
                 </ul>
                 <Link
                   href="/cases"
-                  className="mt-3 inline-flex items-center text-xs font-medium text-primary hover:underline"
+                  className="mt-3 inline-flex items-center text-xs font-medium text-primary-text hover:underline"
                 >
                   View Cases →
                 </Link>
@@ -289,43 +238,55 @@ export const BasicInfoStep = memo(function BasicInfoStep({
           </Select>
         </div>
 
-        <div className="flex items-center space-x-2 pt-2">
-          <Checkbox
-            id="hasPhysicalCopy"
-            checked={formData.hasPhysicalCopy}
-            onCheckedChange={(checked) => onFormDataChange({ hasPhysicalCopy: checked === true })}
-          />
-          <Label htmlFor="hasPhysicalCopy" className="text-sm font-normal cursor-pointer">
-            Physical original exists — track paper copy alongside this record
-          </Label>
-        </div>
-
-        {formData.hasPhysicalCopy ? (
-          <div className="rounded-lg border bg-muted/20 p-3">
-            <p className="text-xs text-muted-foreground">
-              The registering office is recorded as the paper copy&apos;s custodian. A later handover can move custody.
-            </p>
-          </div>
-        ) : null}
-
         {flowType === 'inward' ? (
           <>
-            <div className="space-y-2">
-              <Label htmlFor="senderReference">Reference on Incoming Document</Label>
+            <div
+              className={cn(
+                'space-y-1.5',
+                referenceClassifications.length > 0 && !usingIncomingReference
+                  ? ''
+                  : 'sm:col-span-2',
+              )}
+            >
+              <Label htmlFor="senderReference">Reference on the document</Label>
               <Input
                 id="senderReference"
                 maxLength={100}
-                placeholder="Reference printed on the letter, if any"
+                placeholder="As printed, e.g. FME/HQ/AD/014"
                 value={formData.senderReference}
                 onChange={(e) => onFormDataChange({ senderReference: e.target.value })}
               />
-              <p className="text-xs text-muted-foreground">
-                Optional. When present, this becomes the incoming reference for the record. Copy it exactly.
-                If the document has no reference, leave this blank and a local incoming reference is allocated.
-                Internal NPA mail already registered in ECM should be forwarded as the existing record so its outgoing reference stays the same.
+              <p className="text-[11px] text-muted-foreground">
+                {usingIncomingReference
+                  ? 'Used as this record’s reference.'
+                  : 'Optional. Left blank, this office allocates its next reference.'}
               </p>
             </div>
-            <div className="space-y-2">
+
+            {referenceClassifications.length > 0 && !usingIncomingReference ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="referenceClassification">Reference classification</Label>
+                <Select
+                  value={formData.referenceClassificationCode || ""}
+                  onValueChange={(value) =>
+                    onFormDataChange({ referenceClassificationCode: value })
+                  }
+                >
+                  <SelectTrigger id="referenceClassification">
+                    <SelectValue placeholder="Select classification" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {referenceClassifications.map((item) => (
+                      <SelectItem key={item.code} value={item.code}>
+                        {item.code} — {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
+
+            <div className="space-y-1.5">
               <Label htmlFor="letterDate">Date of Letter</Label>
               <Input
                 id="letterDate"
@@ -334,7 +295,7 @@ export const BasicInfoStep = memo(function BasicInfoStep({
                 onChange={(e) => onFormDataChange({ letterDate: e.target.value })}
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="receivedDate">
                 Date Received <span className="text-destructive">*</span>
               </Label>
@@ -359,7 +320,7 @@ export const BasicInfoStep = memo(function BasicInfoStep({
           </>
         ) : (
           <>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="letterDate">
                 Date of Letter <span className="text-destructive">*</span>
               </Label>
@@ -381,7 +342,7 @@ export const BasicInfoStep = memo(function BasicInfoStep({
                 </p>
               )}
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="dispatchDate">
                 Date of Dispatch <span className="text-destructive">*</span>
               </Label>
@@ -405,11 +366,37 @@ export const BasicInfoStep = memo(function BasicInfoStep({
             </div>
           </>
         )}
+
+        <div className="sm:col-span-2">
+          <label
+            htmlFor="hasPhysicalCopy"
+            className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border/60 px-3 py-2.5 transition-colors hover:bg-muted/30"
+          >
+            <Checkbox
+              id="hasPhysicalCopy"
+              checked={formData.hasPhysicalCopy}
+              onCheckedChange={(checked) => onFormDataChange({ hasPhysicalCopy: checked === true })}
+              className="mt-0.5"
+            />
+            <span className="space-y-0.5">
+              <span className="block text-sm font-medium text-foreground">Paper original exists</span>
+              <span className="block text-[11px] text-muted-foreground">
+                The paper copy stays with the registering office.
+              </span>
+            </span>
+          </label>
+        </div>
       </div>
 
-      <div className="flex justify-end pt-4">
+      {referenceWarning && (
+        <p className="text-xs text-destructive" role="alert">
+          {referenceWarning}
+        </p>
+      )}
+
+      <div className="-mx-4 -mb-4 mt-4 flex justify-end border-t border-border/60 px-4 py-2.5 sm:-mx-5 sm:-mb-5 sm:px-5">
         <Button type="button" size="compact" onClick={onNext}>
-          Next: Parties
+          Continue
           <ArrowRight className="h-4 w-4 ml-2" />
         </Button>
       </div>

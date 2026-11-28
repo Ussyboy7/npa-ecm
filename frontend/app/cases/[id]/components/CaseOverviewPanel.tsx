@@ -93,17 +93,17 @@ export function CaseOverviewPanel({
 
           <section className="grid grid-cols-3 gap-2">
             <StatPill
-              icon={<Mail className="h-3.5 w-3.5 text-primary" />}
+              icon={<Mail className="h-3.5 w-3.5 text-primary-text" />}
               label="Correspondence"
               count={corrCount}
             />
             <StatPill
-              icon={<FileText className="h-3.5 w-3.5 text-primary" />}
+              icon={<FileText className="h-3.5 w-3.5 text-primary-text" />}
               label="Documents"
               count={docCount}
             />
             <StatPill
-              icon={<FileCheck className="h-3.5 w-3.5 text-primary" />}
+              icon={<FileCheck className="h-3.5 w-3.5 text-primary-text" />}
               label="Forms"
               count={formCount}
             />
@@ -128,7 +128,7 @@ export function CaseOverviewPanel({
             <section className="rounded-xl bg-muted/30 border border-border/40 px-4 py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <div className={cn(correspondenceQueueLeadingBoxClass, "bg-primary/10")}>
-                  <Package className={cn(correspondenceQueueLeadingIconClass, "text-primary")} />
+                  <Package className={cn(correspondenceQueueLeadingIconClass, "text-primary-text")} />
                 </div>
                 <div className="min-w-0">
                   <p className={detailType.panelTitle}>Completion package</p>

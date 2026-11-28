@@ -90,6 +90,7 @@ describe('AdvancedSearch author filter', () => {
     const user = userEvent.setup();
     render(<AdvancedSearch context="all" />);
 
+    await user.click(screen.getByRole('button', { name: /^Filters/ }));
     const trigger = await screen.findByRole('combobox', { name: 'Filter by author' });
     expect(fetchUsersMock).not.toHaveBeenCalled();
     await user.click(trigger);

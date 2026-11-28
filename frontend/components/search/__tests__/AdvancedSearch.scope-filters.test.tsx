@@ -57,6 +57,11 @@ afterEach(() => {
   delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
 });
 
+const openFilters = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: /^Filters/ }));
+  await screen.findByRole('combobox', { name: 'Filter by status' });
+};
+
 describe('AdvancedSearch unit filters', () => {
   it('offers only the divisions and departments inside the search scope', async () => {
     const user = userEvent.setup();
@@ -72,6 +77,7 @@ describe('AdvancedSearch unit filters', () => {
       />,
     );
 
+    await openFilters(user);
     await user.click(screen.getByRole('combobox', { name: 'Filter by division' }));
     const divisionList = await screen.findByRole('listbox');
     expect(within(divisionList).getByRole('option', { name: 'Finance' })).toBeDefined();
@@ -88,6 +94,7 @@ describe('AdvancedSearch unit filters', () => {
     const user = userEvent.setup();
     render(<AdvancedSearch context="all" />);
 
+    await openFilters(user);
     await user.click(screen.getByRole('combobox', { name: 'Filter by division' }));
     const divisionList = await screen.findByRole('listbox');
     expect(within(divisionList).getByRole('option', { name: 'Finance' })).toBeDefined();

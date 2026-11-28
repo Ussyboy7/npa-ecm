@@ -271,6 +271,8 @@ export type Minute = {
   isRecalled?: boolean;
   recalledAt?: string;
   recallReason?: string;
+  /** Actor from the recall audit entry; recall is sender-only, so fall back to the author. */
+  recalledByName?: string;
   canBeRecalled?: boolean;
   // Per-minute dispatch/acknowledge lifecycle
   isDispatched?: boolean;
@@ -318,6 +320,8 @@ export type Minute = {
     officeTitle: string;
     sealedAt: string;
     isValid: boolean;
+    invalidatedAt?: string | null;
+    invalidatedReason?: string | null;
   };
 };
 

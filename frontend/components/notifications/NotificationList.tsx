@@ -249,7 +249,10 @@ export const NotificationList = ({ onClose, isOpen = false }: NotificationListPr
                 <div className="flex items-start gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <Badge variant={getPriorityColor(notification.priority)} className="text-xs">
+                      <Badge
+                        variant={getPriorityColor(notification.priority)}
+                        className="text-xs capitalize"
+                      >
                         {notification.priority}
                       </Badge>
                       {notification.status === 'unread' && (
@@ -262,7 +265,7 @@ export const NotificationList = ({ onClose, isOpen = false }: NotificationListPr
                     <h4 className="font-medium text-sm mb-1">{sanitizeContent(notification.title)}</h4>
                     <p className="text-sm text-muted-foreground line-clamp-2">{sanitizeContent(notification.message)}</p>
                     {notification.actionUrl && (
-                      <div className="flex items-center gap-1 mt-2 text-xs text-primary">
+                      <div className="flex items-center gap-1 mt-2 text-xs text-primary-text">
                         <ExternalLink className="h-3 w-3" />
                         <span>View details</span>
                       </div>

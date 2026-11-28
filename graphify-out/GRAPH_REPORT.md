@@ -1,16 +1,16 @@
-# Graph Report - npa-ecm  (2026-11-25)
+# Graph Report - npa-ecm  (2026-11-28)
 
 ## Corpus Check
-- 1275 files · ~823,942 words
+- 1314 files · ~1,848,389 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 13959 nodes · 37133 edges · 716 communities (439 shown, 277 thin omitted)
-- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 5640 edges (avg confidence: 0.55)
+- 14400 nodes · 37826 edges · 784 communities (452 shown, 332 thin omitted)
+- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 5706 edges (avg confidence: 0.55)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a7526baa`
+- Built from commit: `dc4650b8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -588,29 +588,48 @@
 - .requires_signatures
 - .get_case_links
 - class-variance-authority
+- .get_queryset
 - 0004_workflowstep_required_approval_level.py
 - 0005_workflowtemplate_requires_departmental_endorsement.py
 - .get_queryset
 - .list
+- UserBatchLookupTests
 - @tiptap/extension-placeholder
+- .process_ocr
 - cmdk
+- Command
 - .get_related_forms
 - .is_external
+- Command
+- Command
 - @tiptap/extension-text-style
+- 0077_correspondencedelegation_assistant_type_and_more.py
 - ._log
 - .get_validators
 - .is_acknowledged
 - .is_routing_outward
+- .deliver_webhook
+- RoleDeletionTests
+- Cases
+- LinkDocumentDialog.load-error.test.tsx
 - .can_be_edited
 - ensure_audit_workflow_rules
 - @tiptap/extension-placeholder
+- editor-page-breaks.ts
 - @tiptap/extension-text-style
+- Command
+- Rich text editor
 - .is_dispatched
 - 0066_correspondence_pre_archive_status.py
+- Budget Allocation: ₦35,000,000
+- UserAdmin
 - .is_routing_outward
+- 0080_acknowledge_legacy_notes.py
 - .get_document_id
 - .get_document_id
+- SECTION 12 — EXPECTED OUTCOMES & BENEFITS
 - .get_document_title
+- Troubleshooting
 - @radix-ui/react-collapsible
 - @radix-ui/react-dialog
 - 0002_retentionschedule_department.py
@@ -619,7 +638,10 @@
 - 0019_encrypt_existing_signature_files.py
 - 0015_optional_reference_unit_segment.py
 - 0016_use_sa_dm_reference_segment.py
+- ResizeObserverMock
+- ResizeObserverMock
 - .generate_serial_number
+- ResizeObserverMock
 - 0014_user_personnel_fields.py
 - .consume_token
 - .perform_create
@@ -627,18 +649,46 @@
 - .my_preferences
 - 0020_documentseal_seal_image_sha256.py
 - .signature_image
+- ResizeObserverMock
+- HuffmanTable
+- 0078_link_delegation_assignments.py
 - 0068_correspondence_reference_classification.py
 - @radix-ui/react-popover
 - 0070_add_assignment_outcome.py
 - 0071_alter_minute_merge_strategy_and_more.py
 - 0073_approval_snapshot_fields.py
+- .display_role
+- 0079_merge_0076_0078.py
+- 0081_approvalsnapshot_void_fields.py
+- .get_all_activities
+- .get_related_correspondence
+- .get_related_documents
+- .get_related_forms
 - @dnd-kit/utilities
 - calendar-api.ts
 - @radix-ui/react-avatar
+- .is_external
+- .is_acknowledged
+- .is_dispatched
 - @tiptap/extension-font-family
+- .is_routing_inward
+- .is_routing_outward
+- .routes_correspondence
+- .get_document_id
+- .get_document_title
+- .get_document_id
+- .get_form_document_id
 - .mark_as_read
+- .get_form_title
+- .get_activities_count
 - ArithmeticDecoder
+- .get_completion_package
+- .get_correspondence_count
+- .get_documents_count
 - class-variance-authority
+- .get_forms_count
+- .get_correspondence
+- .get_is_active
 - emf-converter
 - @radix-ui/react-accordion
 - @radix-ui/react-checkbox
@@ -663,14 +713,32 @@
 - @tiptap/extension-table-row
 - @tiptap/pm
 - @tiptap/starter-kit
+- .complete
+- .get_next_pending_signature
+- .is_complete
+- 0018_acting_appointment_vacant_principal.py
+- @dnd-kit/utilities
+- dompurify
+- lucide-react
+- mammoth
+- @radix-ui/react-dialog
+- @radix-ui/react-radio-group
+- @radix-ui/react-select
+- @radix-ui/react-separator
+- sonner
+- @tiptap/extension-link
+- @tiptap/extension-table-header
+- @tiptap/extension-text-style
+- @tiptap/react
+- @types/qrcode
 
 ## God Nodes (most connected - your core abstractions)
-1. `react` - 347 edges
-2. `apiFetch()` - 274 edges
-3. `logError()` - 246 edges
-4. `cn()` - 223 edges
-5. `User` - 210 edges
-6. `Button` - 201 edges
+1. `react` - 356 edges
+2. `apiFetch()` - 272 edges
+3. `logError()` - 244 edges
+4. `cn()` - 241 edges
+5. `User` - 223 edges
+6. `Button` - 198 edges
 7. `WorkerTask` - 182 edges
 8. `warn()` - 157 edges
 9. `UserSerializer` - 154 edges
@@ -685,27 +753,27 @@
   backend/forms/serializers.py → backend/accounts/serializers.py
 - `classify_required_level()` --calls--> `Decimal`  [EXTRACTED]
   backend/correspondence/services/classification.py → frontend/public/pdf.worker.min.mjs
-- `Command` --uses--> `User`  [INFERRED]
-  backend/accounts/management/commands/assign_nominal_roll_roles.py → backend/accounts/models.py
+- `UserAdmin` --uses--> `User`  [INFERRED]
+  backend/accounts/admin.py → backend/accounts/models.py
 
 ## Import Cycles
 - 1-file cycle: `backend/ecm_backend/celery.py -> backend/ecm_backend/celery.py`
-- 2-file cycle: `frontend/lib/npa-structure.ts -> frontend/lib/organization-types.ts -> frontend/lib/npa-structure.ts`
 - 2-file cycle: `frontend/lib/npa-structure.ts -> frontend/lib/organization-cache.ts -> frontend/lib/npa-structure.ts`
+- 2-file cycle: `frontend/lib/npa-structure.ts -> frontend/lib/organization-types.ts -> frontend/lib/npa-structure.ts`
 
-## Communities (716 total, 277 thin omitted)
+## Communities (784 total, 332 thin omitted)
 
 ### Community 0 - "cn"
 Cohesion: 0.04
-Nodes (154): emptyForm, ENTITY_TYPES, AuditField, AuditSection, TableFieldColumn, TableFieldConfig, CaseCommentsDialogProps, CaseFormPreviewDialogProps (+146 more)
+Nodes (144): defaultForm, CaseCommentsDialogProps, CaseFormPreviewDialogProps, caseTypeOptions, DOCUMENT_TYPE_HELP, LinkedDoc, DistributionOption, FOIADocument (+136 more)
 
 ### Community 1 - "react"
-Cohesion: 0.02
-Nodes (51): addHex(), Ascii85Stream, AsciiHexStream, BinaryCMapReader, BinaryCMapStream, bytesToString(), CCITTFaxDecoder, CCITTFaxStream (+43 more)
+Cohesion: 0.04
+Nodes (33): addHex(), BinaryCMapReader, BinaryCMapStream, CMapFactory, Cmd, createBuiltInCMap(), decrypt(), expectInt() (+25 more)
 
 ### Community 2 - "DocumentRecord"
 Cohesion: 0.02
-Nodes (50): addLocallyCachedImageOps(), adjustMapping(), Annotation, AnnotationFactory, assert(), ButtonWidgetAnnotation, ChoiceWidgetAnnotation, CMapFactory (+42 more)
+Nodes (40): adjustMapping(), amendFallbackToUnicode(), AnnotationFactory, AppearanceStreamEvaluator, ButtonWidgetAnnotation, Catalog, ChoiceWidgetAnnotation, clearGlobalCaches() (+32 more)
 
 ### Community 3 - "page.tsx"
 Cohesion: 0.07
@@ -716,128 +784,128 @@ Cohesion: 0.07
 Nodes (33): makeEditor(), mount(), base, mount(), Commands, getSelectedImageAttrs(), IMAGE_WIDTH_PRESETS, ImageAlign (+25 more)
 
 ### Community 5 - "useCurrentUser"
-Cohesion: 0.29
-Nodes (9): ActivityLog, asBoolean(), asOneOf(), asStringOptional(), ComplianceExportParams, downloadComplianceExport(), getActivityLogs(), mapApiLog() (+1 more)
+Cohesion: 0.05
+Nodes (53): ASSIGNMENT_OUTCOME_LABELS, branchHeaderLabel(), isTopLevelParallelBranch(), MinuteThreadPanel(), MinuteThreadPanelProps, RoutingPanelProps, minute(), ReportedBranch (+45 more)
 
 ### Community 7 - "CatalogPageNumberPagination"
 Cohesion: 0.08
-Nodes (137): AnonRateThrottle, DocumentSeal, ExecutiveSignature, Securely stores executive digital signatures for document approval seals.      S, Template for signature formatting in correspondence minutes and approvals., User preferences for signature templates and auto-apply settings., Records of digital seals applied to documents.     Used for verification and aud, Temporary OTP codes for seal 2FA verification via email.     Codes expire after (+129 more)
+Nodes (141): AbstractUser, AnonRateThrottle, DocumentSeal, ExecutiveSignature, Securely stores executive digital signatures for document approval seals.      S, User model augmented with NPA-specific metadata., Template for signature formatting in correspondence minutes and approvals., User preferences for signature templates and auto-apply settings. (+133 more)
 
 ### Community 8 - "UUIDModel"
-Cohesion: 0.02
-Nodes (28): a, AppearanceStreamEvaluator, Button, Catalog, clearGlobalCaches(), createValidAbsoluteUrl(), DecodingContext, EquateRange (+20 more)
+Cohesion: 0.09
+Nodes (8): Binder, createDataNode(), createText(), In, parseExpression(), searchNode(), Template, XFAFactory
 
 ### Community 9 - "views.py"
 Cohesion: 0.14
 Nodes (14): DisposalRequest, DispositionAction, LegalHold, Meta, Records retention, legal hold, and disposal models., Defines how long records are kept before review or disposal., Approval workflow before records are disposed., Litigation or audit hold that blocks disposal. (+6 more)
 
 ### Community 10 - "FormSignatureWorkflow"
-Cohesion: 0.06
-Nodes (55): FormTemplateEditorPage(), FORM_CATEGORY_FILTERS, HubTab, scopeOptions, TemplatesHubForm(), WORKFLOW_GROUP_LABELS, WORKFLOW_GROUP_ORDER, WorkflowGroupKey (+47 more)
+Cohesion: 0.12
+Nodes (26): WorkflowTemplateEditorPageContent(), WorkflowStepCard(), WorkflowStepCardProps, WorkflowStepForm(), WorkflowStepFormProps, WorkflowStepsBuilder(), WorkflowStepsBuilderProps, WorkflowTemplateForm() (+18 more)
 
 ### Community 11 - "SLAConfiguration"
 Cohesion: 0.16
-Nodes (72): DivisionPerformanceSnapshotAdmin, EscalationAdmin, EscalationRuleAdmin, Admin registrations for analytics models., ReportSnapshotAdmin, SLAConfigurationAdmin, StaffPerformanceSnapshotAdmin, UsageMetricAdmin (+64 more)
+Nodes (73): DivisionPerformanceSnapshotAdmin, EscalationAdmin, EscalationRuleAdmin, Admin registrations for analytics models., ReportSnapshotAdmin, SLAConfigurationAdmin, StaffPerformanceSnapshotAdmin, UsageMetricAdmin (+65 more)
 
 ### Community 12 - "DocumentPreviewPanel.tsx"
 Cohesion: 0.04
-Nodes (19): CorrespondenceSerializer, Get human-readable description of flow type., Detail-only: per-branch status for parallel routing + non-response handling., Skip uniqueness validation for reference_number during creation.         The vie, Require the guarded completion action for status transitions to completed., Cross-field validation for correspondence and declared physical custody., Return lifecycle progress stages for the frontend progress bar., Get the primary DMS document for this correspondence. Uses annotated value on li (+11 more)
+Nodes (25): CorrespondenceSerializer, Return case reference if exists., Get the flow type based on routing concept.         Returns: 'inward-internal',, Check if correspondence is INWARD (coming INTO office)., Check if correspondence is OUTWARD (going OUT OF office)., Check if correspondence is INTERNAL (within NPA)., Check if correspondence is EXTERNAL (outside NPA)., Get routing metadata for the correspondence.         Includes flow type, locatio (+17 more)
 
 ### Community 13 - "dms-storage.ts"
 Cohesion: 0.05
-Nodes (108): useDocumentDetail(), DocumentCommentsCardProps, DocumentCommentsDialog(), initialsForName(), relativeTime(), isRecord(), ShareDocumentDialogContent(), hasTokens() (+100 more)
+Nodes (105): DocumentCommentsCardProps, DocumentCommentsDialog(), initialsForName(), relativeTime(), hasTokens(), addDocumentComment(), addDocumentDiscussion(), createDocumentEditorWebSocket() (+97 more)
 
 ### Community 14 - "Dict"
 Cohesion: 0.29
 Nodes (7): 5-year TCO — NPA-ECM vs commercial (fixed vs scaling), Annual subscription run-rate (why per-seat hurts at scale), Decision, Investment requested — **same price at any scale**, NPA-ECM — CFO Executive Summary (One Page), Recommendation, What ₦350M buys (all staff, not 840 only)
 
 ### Community 15 - "Document"
-Cohesion: 0.03
-Nodes (16): AstNode, BaseLocalCache, BasePdfManager, BaseShading, BaseStream, CFFFDSelect, ColorSpace, Commands (+8 more)
+Cohesion: 0.05
+Nodes (9): AstNode, BasePdfManager, BaseShading, BaseStream, ColorSpace, Pattern, PatternCS, RadialAxialShading (+1 more)
 
 ### Community 16 - "acting_services.py"
-Cohesion: 0.06
-Nodes (54): ActingAppointment, ActingRequest, get_grade_level(), Return the numeric rank of a grade; unknown grades rank last., find_office_recipient(), Find the appropriate recipient for an office.      Relaxed behaviour (per produc, activate_due_transfers(), apply_acting_markers_if_needed() (+46 more)
+Cohesion: 0.04
+Nodes (61): ActingAppointment, ActingRequest, activate_due_transfers(), active_vacancy_appointment_for_office(), apply_acting_markers_if_needed(), appoint_acting(), create_acting_request(), dismiss_acting_request() (+53 more)
 
 ### Community 17 - "UserViewSet"
-Cohesion: 0.07
-Nodes (14): grade_catalog(), The grade hierarchy plus the leadership tiers each grade carries.      ``rank``, Add backend filtering for date ranges and additional filters., Add backend filtering for additional filters., Administrative permission grants and revocations are superuser-only., Toggle one permission atomically so concurrent edits do not clobber peers., Merge a batch of permission changes under one row lock., Clone an existing role with a new name. (+6 more)
+Cohesion: 0.05
+Nodes (41): grade_catalog(), The grade hierarchy plus the leadership tiers each grade carries.      ``rank``, apply_case_org_scope(), apply_correspondence_org_scope(), case_org_boundary_q(), correspondence_org_boundary_q(), correspondence_participation_q(), correspondence_seat_addressed_q() (+33 more)
 
 ### Community 18 - "AnalyticsService"
-Cohesion: 0.11
-Nodes (19): AnalyticsService, compute_report_metrics(), DivisionMetric, Any, Correspondence, datetime, Office, QuerySet (+11 more)
+Cohesion: 0.10
+Nodes (23): AnalyticsService, compute_executive_metrics(), compute_report_metrics(), DivisionMetric, Any, Correspondence, datetime, Office (+15 more)
 
 ### Community 19 - "views.py"
 Cohesion: 0.01
-Nodes (134): createTiptapEditor(), addHTML(), AppearanceFilter, applyAssist(), Arc, Area, ariaLabel(), BatchOutput (+126 more)
+Nodes (141): createTiptapEditor(), addHTML(), AppearanceFilter, applyAssist(), Arc, Area, ariaLabel(), Barcode (+133 more)
 
 ### Community 20 - "pdf.worker.min.mjs"
 Cohesion: 0.00
-Nodes (403): Aa, AbortException, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences (+395 more)
+Nodes (398): a, Aa, AbortException, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint (+390 more)
 
 ### Community 21 - "CorrespondenceSerializer"
-Cohesion: 0.03
-Nodes (43): adjustWidths(), amendFallbackToUnicode(), applyStandardFontGlyphMap(), Builder, buildToFontChar(), CFF, ci, convertCidString() (+35 more)
+Cohesion: 0.02
+Nodes (54): adjustWidths(), applyStandardFontGlyphMap(), Ascii85Stream, AsciiHexStream, buildToFontChar(), bytesToString(), CCITTFaxStream, ci (+46 more)
 
 ### Community 22 - "Office"
-Cohesion: 0.10
-Nodes (68): Abstract base model providing created/updated timestamps., TimeStampedModel, CanAccessAdministration, Allow only users whose role grants administration access., Validate signature assignments., ActingAppointmentAdmin, ActingRequestAdmin, DepartmentAdmin (+60 more)
+Cohesion: 0.09
+Nodes (73): CanAccessAdministration, Allow only users whose role grants administration access., Validate signature assignments., ActingAppointmentAdmin, ActingRequestAdmin, DepartmentAdmin, DirectorateAdmin, DivisionAdmin (+65 more)
 
 ### Community 23 - "CorrespondenceViewSet"
-Cohesion: 0.03
-Nodes (44): Return a dict of priority -> target hours for the defaults., Log correspondence-related activity., Operational lists — default 50 rows, max 100 per request., StandardPageNumberPagination, _normalize_mime(), Utilities for validating uploaded files., Validate extension, mime-type, size and run AV scan on uploaded bytes., _scan_with_clamav() (+36 more)
+Cohesion: 0.04
+Nodes (33): Log correspondence-related activity., _normalize_mime(), Utilities for validating uploaded files., Validate extension, mime-type, size and run AV scan on uploaded bytes., _scan_with_clamav(), validate_file_upload(), archive_org_units(), assert_correspondence_writable() (+25 more)
 
 ### Community 24 - "FOIARequest"
 Cohesion: 0.12
 Nodes (15): Command, BaseCommand, User, Merge org-chart seed shell users into canonical login usernames., Reassign all User FKs/M2Ms from source → target, then delete source., CanonicalUsernameTests, SimpleTestCase, canonical_email() (+7 more)
 
 ### Community 25 - "page.tsx"
-Cohesion: 0.07
-Nodes (49): CalendarEvent, createCalendarEvent(), fetchCalendarEvents(), mapEvent(), asNumber(), fetchDocumentVersionDiff(), mapDiff(), getNested() (+41 more)
+Cohesion: 0.05
+Nodes (61): DivisionAnalyticsTab(), divisionKey(), itemCountLabel(), allSectionsLoading, AnalyticsSection, AttentionRow, ExecutiveDashboardTab(), itemCountLabel() (+53 more)
 
 ### Community 26 - "page.tsx"
 Cohesion: 0.02
-Nodes (42): B, Barcode, BehaviorOverride, Border, br, CMap, codePointIter(), computeIDs() (+34 more)
+Nodes (37): B, BehaviorOverride, Border, br, CMap, computeIDs(), DatasetReader, DatasetXMLParser (+29 more)
 
 ### Community 27 - "index.tsx"
-Cohesion: 0.19
-Nodes (14): useClassificationPolicy(), buildClassificationPolicy(), ClassificationPolicy, ClassificationRule, fetchClassificationPolicy(), getCachedClassificationPolicy(), gradeReachesSensitivity(), isSensitivity() (+6 more)
+Cohesion: 0.24
+Nodes (11): useClassificationPolicy(), buildClassificationPolicy(), ClassificationPolicy, ClassificationRule, fetchClassificationPolicy(), getCachedClassificationPolicy(), gradeReachesSensitivity(), isSensitivity() (+3 more)
 
 ### Community 28 - "getStringOption"
-Cohesion: 0.05
-Nodes (39): SearchContext, SearchForm(), AdvancedSearch(), AdvancedSearchProps, isUnifiedSearchResult(), SearchFilters, SearchOverrides, SearchType (+31 more)
+Cohesion: 0.08
+Nodes (38): SearchContext, SearchForm(), AdvancedSearch(), AdvancedSearchProps, authorText(), countActiveFilters(), DATE_PRESETS, dateText() (+30 more)
 
 ### Community 29 - "DocumentMetadataEditDialog.tsx"
 Cohesion: 0.04
-Nodes (32): Compute SHA-256 hash of file content., Generate a token, store it in cache, and return it., Replace all existing codes with a new set and return the plaintext., process_signature_background(), Change the user's password., CRUD endpoints for managing users within the demo environment., Get the current user's signature., Upload or update signature. (+24 more)
+Nodes (39): Disable seats and clear leadership links left on a deactivated account.      Off, release_deactivated_references(), Compute SHA-256 hash of file content., Generate a token, store it in cache, and return it., Replace all existing codes with a new set and return the plaintext., SimpleTestCase, TotpProvisioningServiceTests, process_signature_background() (+31 more)
 
 ### Community 30 - "UUID"
-Cohesion: 0.02
-Nodes (76): Migration, Migration, Migration, Migration, Migration, Migration, encrypt_existing_secrets(), Migration (+68 more)
+Cohesion: 0.01
+Nodes (106): Migration, Migration, Migration, Migration, Migration, Migration, encrypt_existing_secrets(), Migration (+98 more)
 
 ### Community 31 - "serializers.py"
-Cohesion: 0.11
-Nodes (6): convertBlackAndWhiteToRGBA(), convertToRGBA(), decodeAndClamp(), ImageResizer, PDFImage, resizeImageMask()
+Cohesion: 0.07
+Nodes (11): assert(), convertBlackAndWhiteToRGBA(), convertToRGBA(), decodeAndClamp(), DefaultAppearanceEvaluator, ImageResizer, PDFImage, PDFWorkerStream (+3 more)
 
 ### Community 32 - "CorrespondenceDelegationViewSet"
-Cohesion: 0.12
-Nodes (76): DocumentAccessLogAdmin, DocumentAdmin, DocumentCommentAdmin, DocumentDiscussionMessageAdmin, DocumentEditorSessionAdmin, DocumentPermissionAdmin, DocumentPermissionInline, DocumentVersionAdmin (+68 more)
+Cohesion: 0.11
+Nodes (78): DocumentAccessLogAdmin, DocumentAdmin, DocumentCommentAdmin, DocumentDiscussionMessageAdmin, DocumentEditorSessionAdmin, DocumentPermissionAdmin, DocumentPermissionInline, DocumentVersionAdmin (+70 more)
 
 ### Community 33 - "models.py"
 Cohesion: 0.05
-Nodes (66): ActionType, Meta, Audit trail models for comprehensive activity logging., Severity, Audit trail service for logging system activities., Seed the NPA organisation structure and user accounts.  User accounts come from, ExternalEntitySerializer, Meta (+58 more)
+Nodes (60): Audit trail service for logging system activities., ExternalEntitySerializer, Meta, Serializers for external entity directory., API endpoints for the external entity directory., FOIANote, FOIARequest, FOIARequestDocument (+52 more)
 
 ### Community 34 - "Command"
-Cohesion: 0.21
-Nodes (27): ApprovalTaskAdmin, Admin registrations for workflow models., TaskActionAdmin, TaskActionInline, WorkflowStepAdmin, WorkflowStepInline, WorkflowTemplateAdmin, ApprovalTask (+19 more)
+Cohesion: 0.14
+Nodes (35): IsExecutiveGrade, Shared DRF permission classes., Allow read access to all authenticated users, but write access only to     users, ApprovalTaskAdmin, Admin registrations for workflow models., TaskActionAdmin, TaskActionInline, WorkflowStepAdmin (+27 more)
 
 ### Community 35 - "devDependencies"
 Cohesion: 0.04
 Nodes (51): autoprefixer, eslint, eslint-config-next, @eslint/js, eslint-plugin-react-hooks, eslint-plugin-react-refresh, devDependencies, autoprefixer (+43 more)
 
 ### Community 36 - "storage.ts"
-Cohesion: 0.06
-Nodes (29): Return normalized role permissions from the backend (single source of truth)., explain_access_context(), explain_permission_denial(), get_role_permissions(), Any, User, Permission resolution and explainability helpers., Pass if the user has any of the listed permissions. (+21 more)
+Cohesion: 0.04
+Nodes (32): Return normalized role permissions from the backend (single source of truth)., Command, BaseCommand, Seed canonical role permissions for all NPA system roles., user_can_view_all_correspondence(), explain_access_context(), explain_permission_denial(), get_role_permissions() (+24 more)
 
 ### Community 37 - "Code Quality Guide"
 Cohesion: 0.04
@@ -845,11 +913,11 @@ Nodes (44): 1. Console Statement Cleanup ✅, 1. Console Statement Replacer, 2. 
 
 ### Community 38 - "permission_utils.py"
 Cohesion: 0.03
-Nodes (127): AdminHelpdeskPage(), RecordsGovernanceContent(), statusBadge(), routeState, CaseCommentsDialog(), CaseMobileStickyBar(), CaseMobileStickyBarProps, CaseStatusStrip (+119 more)
+Nodes (120): AdminHelpdeskPage(), DrmPoliciesPage(), CaseCommentsDialog(), CaseHeader(), CaseMobileStickyBar(), CaseMobileStickyBarProps, CaseMobileTabBar(), CaseDetailPage() (+112 more)
 
 ### Community 39 - "PhysicalDocumentSerializer"
-Cohesion: 0.10
-Nodes (29): IntegrationHubPage(), LegacyImportPage(), PlatformIndexPage(), ApprovalsPage(), CapturePage(), CasesHub(), InboxPage(), api (+21 more)
+Cohesion: 0.07
+Nodes (42): IntegrationHubPage(), LegacyImportPage(), PlatformIndexPage(), router, supportApi, visibility, AnalyticsPage(), ApprovalsPage() (+34 more)
 
 ### Community 40 - ".success"
 Cohesion: 0.08
@@ -861,19 +929,19 @@ Nodes (41): 10. Next Steps, 11. Resources, 1.1 Integration Patterns, 1. Integrat
 
 ### Community 42 - "XmlObject"
 Cohesion: 0.06
-Nodes (67): membership(), session, workspace, AssistantAssignmentModalProps, DepartmentFormModalProps, DirectorateFormModalProps, DirectorateLeadershipDialogProps, DivisionFormModalProps (+59 more)
+Nodes (66): membership(), session, workspace, AssistantAssignmentModalProps, DepartmentFormModalProps, DivisionFormModalProps, RoleFormModalProps, DocumentMetadataEditDialogProps (+58 more)
 
 ### Community 43 - "CaseViewSet"
-Cohesion: 0.04
-Nodes (80): ActingAppointmentsPage(), AdminActingWorkspace, api, session, DeactivateTarget, EntityType, OfficesView, ORGANIZATION_TABS (+72 more)
+Cohesion: 0.02
+Nodes (135): FormTemplateEditorPage(), DeactivateTarget, EntityType, OfficesView, ORGANIZATION_TABS, OrganizationStructureAdminContent(), OrganizationStructureContent(), OrganizationTab (+127 more)
 
 ### Community 44 - "SecurityHeadersMiddleware"
 Cohesion: 0.16
 Nodes (5): FakeWebSocket, restoreAuthCookies, user, useNotificationWebSocket(), WebSocketManager
 
 ### Community 45 - "CompletionPackageService"
-Cohesion: 0.07
-Nodes (46): AppearanceSection, NotificationsSection, PasswordDialog, ProfileSection, SecuritySection, SettingsPage(), convertBackendToFrontend(), convertFrontendToBackend() (+38 more)
+Cohesion: 0.04
+Nodes (85): NotificationsPage(), STATUS_FILTERS, StatusFilter, AppearanceSection, NotificationsSection, PasswordDialog, ProfileSection, SecuritySection (+77 more)
 
 ### Community 46 - "ClientLogEntry"
 Cohesion: 0.17
@@ -881,11 +949,11 @@ Nodes (32): ClientLogEntryAdmin, FaqEntryAdmin, HelpGuideAdmin, Admin registrati
 
 ### Community 47 - "PROJECT_PROPOSAL_AND_COST_BREAKDOWN.md"
 Cohesion: 0.08
-Nodes (24): 10.1 Technology Stack (As Implemented), 10.2 Application Modules (Backend), 10.3 Security Architecture, 12.1 Quantifiable Benefits, 12.2 Strategic Benefits, 12.3 Competitive Positioning Summary, 3.1 Budget Summary Table, 3.2 Implementation Phasing Strategy (+16 more)
+Nodes (24): 10.1 Technology Stack (As Implemented), 10.2 Application Modules (Backend), 10.3 Security Architecture, 6.1 Budget Summary Table, 6.2 Project Management Structure, 6.3 Contingency Allocation | ₦10,000,000, 7.1 Master Implementation Schedule, 7.2 Key Milestones (+16 more)
 
 ### Community 48 - "views_auth.py"
-Cohesion: 0.16
-Nodes (22): _add_field_to_pdf(), _ensure_unicode_fonts(), format_currency(), generate_audit_query_pdf(), generate_generic_form_pdf(), generate_project_monitoring_report_pdf(), generate_witnessing_deliveries_pdf(), _money_parts() (+14 more)
+Cohesion: 0.04
+Nodes (60): Override create to handle document creation., Generate PDF for a form document. Can be called when signatures are complete or, Create a new draft form document cloned from an existing one., Share a form with users/division/department and notify recipients.          Sign, allocate_serial(), ensure_form_serial(), _max_existing_serial(), _parse_serial_int() (+52 more)
 
 ### Community 49 - "serializers.py"
 Cohesion: 0.12
@@ -896,8 +964,8 @@ Cohesion: 0.05
 Nodes (38): 📂 Abuja Liaison Office, 📂 Administration, 📂 Audit, 📂 Corporate & Strategic Communications, 📂 Corporate & Strategic Planning, Data Flow, 📂 Engineering & Technical Services, 📁 Executive Director, Engineering & Technical Services (+30 more)
 
 ### Community 51 - "XFAObject"
-Cohesion: 0.04
-Nodes (66): DocumentMobileStickyBar(), DocumentMobileStickyBarProps, DocumentPreviewPanel(), DocumentPreviewPanelProps, fileTypeLabel(), VersionsManageProps, DocumentVersionsPanel(), DocumentVersionsPanelProps (+58 more)
+Cohesion: 0.11
+Nodes (22): acting_officer_blocker(), apply_handover(), _audit(), build_handover_plan(), HandoverPlan, _office_org(), _open_correspondence(), Hand a departing office holder's open work to their successor.  The handover mov (+14 more)
 
 ### Community 52 - "sla-client.ts"
 Cohesion: 0.08
@@ -909,7 +977,7 @@ Nodes (26): _decode_header_value(), _extract_body(), IMAPIngestionService, Any, 
 
 ### Community 54 - "dependencies"
 Cohesion: 0.04
-Nodes (45): clsx, cmdk, @dnd-kit/core, @dnd-kit/utilities, dependencies, clsx, cmdk, @dnd-kit/core (+37 more)
+Nodes (45): clsx, cmdk, @dnd-kit/core, emf-converter, dependencies, clsx, cmdk, @dnd-kit/core (+37 more)
 
 ### Community 55 - "page.tsx"
 Cohesion: 0.12
@@ -920,16 +988,16 @@ Cohesion: 0.05
 Nodes (38): author, bugs, url, description, devDependencies, @types/node, typescript, engines (+30 more)
 
 ### Community 57 - ".log_document_activity"
-Cohesion: 0.17
-Nodes (17): DocumentUploadDialog(), fileToDataUrl(), clearDraft(), ComposeDraft, ComposeField, ComposeFieldInput, DraftStorage, firstInvalidField() (+9 more)
+Cohesion: 0.09
+Nodes (32): DocumentUploadDialog(), fileToDataUrl(), FileUploadZone(), fileToDataUrl(), isDocxVersion(), isOfficeBinaryVersion(), ReplaceVersionDialog(), clearDraft() (+24 more)
 
 ### Community 58 - ".getObj"
 Cohesion: 0.12
-Nodes (24): apply_case_org_scope(), apply_correspondence_org_scope(), case_org_boundary_q(), correspondence_org_boundary_q(), correspondence_participation_q(), office_within_people_admin_boundary(), Q, Org-boundary visibility for search and archives. (+16 more)
+Nodes (8): Verify a token. Returns True if valid and not expired.         Deletes the token, A seal 2FA failure with a machine-readable reason and recovery steps., Return the user's ability to start and complete a seal request., Enforce seal 2FA, including method availability, before sealing., SealTwoFactorError, make_signature(), APITestCase, SealTwoFactorPolicyTests
 
 ### Community 59 - "ReferenceSchemesPanel.tsx"
-Cohesion: 0.11
-Nodes (14): WebSocket URL routing for DMS., ASGI config for the ECM backend project.  It exposes the ASGI callable as a modu, WebSocket consumer for real-time notifications., Helper function to send notification via WebSocket., Helper function to send unread count update via WebSocket., send_notification_to_user(), send_unread_count_update(), get_user_from_token() (+6 more)
+Cohesion: 0.12
+Nodes (12): WebSocket URL routing for DMS., ASGI config for the ECM backend project.  It exposes the ASGI callable as a modu, WebSocket consumer for real-time notifications., Helper function to send notification via WebSocket., send_notification_to_user(), get_user_from_token(), JWTAuthMiddleware, Custom middleware for WebSocket JWT authentication. (+4 more)
 
 ### Community 60 - "compilerOptions"
 Cohesion: 0.05
@@ -957,7 +1025,7 @@ Nodes (38): 10. Alfresco (Hyland) Enterprise, 10-year horizon (optional), 1. Mic
 
 ### Community 66 - "api-client.ts"
 Cohesion: 0.09
-Nodes (31): AdminPage(), getStatusColor(), timeAgo(), ServiceRow(), statusBorderClass(), statusColor(), SystemHealthPage(), router (+23 more)
+Nodes (30): AdminPage(), getStatusColor(), timeAgo(), HealthStatus, ServiceRow(), statusBorderClass(), statusColor(), SystemHealthItem (+22 more)
 
 ### Community 67 - ".get"
 Cohesion: 0.04
@@ -965,7 +1033,7 @@ Nodes (47): 1. Executive Summary, 2.1 Stakeholder Map, 2.2 Elicitation Methods (
 
 ### Community 68 - "logError"
 Cohesion: 0.03
-Nodes (104): CaseFormPreviewDialog(), DocumentSidebar(), RootError(), FormDetailPage(), FormsTemplatesPage(), FaqEntry, faqItems, getCategoryDisplayName() (+96 more)
+Nodes (90): ApprovalsForm(), RECORD_STATUS_OPTIONS, CaseStatusStrip, CaseStatusStripContent(), ActionsPanel(), correspondence, principal, calculateDaysPending() (+82 more)
 
 ### Community 69 - "env-manager.sh"
 Cohesion: 0.12
@@ -973,26 +1041,26 @@ Nodes (34): cmd_backend_status(), cmd_backup(), cmd_collectstatic(), cmd_deploy(
 
 ### Community 70 - "models.py"
 Cohesion: 0.05
-Nodes (33): Command, BaseCommand, Audit and optionally replace legacy fallback correspondence references.  Only re, Command, _exact_scope(), BaseCommand, Audit reference-scheme coverage against the active office hierarchy., _active_scheme() (+25 more)
+Nodes (35): _is_client_generated_reference(), Identify the old browser placeholder so the server can canonicalize it., Command, BaseCommand, Audit and optionally replace legacy fallback correspondence references.  Only re, Command, _exact_scope(), BaseCommand (+27 more)
 
 ### Community 71 - "Command"
-Cohesion: 0.14
-Nodes (13): Command, BaseCommand, Office, User, Seed default case templates., Ensure NPA memo templates match Memo Headers.docx (Verdana 20pt/12pt)., Ensure the three NPA Internal Audit Division form templates., Set up default permissions for all system roles. (+5 more)
+Cohesion: 0.10
+Nodes (12): Command, BaseCommand, Office, Seed the NPA organisation and staff from the nominal roll., Ensure NPA memo templates match Memo Headers.docx (Verdana 20pt/12pt)., Ensure the three NPA Internal Audit Division form templates., Set up default permissions for all system roles., SimpleTestCase (+4 more)
 
 ### Community 72 - "MinuteModal.tsx"
-Cohesion: 0.06
-Nodes (23): Command, BaseCommand, Ensure the superadmin break-glass account exists (idempotent).  Real staff accou, TestCase, Registered correspondence uses the same boundary as search and archives., RegisteredScopeTests, ExecutiveCalendarEventSerializer, Meta (+15 more)
+Cohesion: 0.19
+Nodes (8): ExecutiveCalendarEventSerializer, Meta, Serializers for executive calendar events., ExecutiveCalendarEventViewSet, API views for executive calendar events., user_can_access_executive_calendar(), ExecutiveCalendarEvent, Calendar events for executives and their assistants.
 
 ### Community 73 - "compileGlyf"
-Cohesion: 0.03
-Nodes (25): addState(), compileGlyf(), CompositeGlyph, EvaluatorPreprocessor, FontRendererFactory, getFloat214(), getIndexes(), getInt16() (+17 more)
+Cohesion: 0.02
+Nodes (29): addState(), Builder, CFFFDSelect, Commands, compileCharString(), CompiledFont, compileGlyf(), CompositeGlyph (+21 more)
 
 ### Community 74 - "SearchService"
-Cohesion: 0.05
-Nodes (49): AppSidebar(), AppSidebarProps, AdminNavItem(), AdminNavItemProps, SidebarNavItem(), SidebarNavItemProps, state, SheetContent (+41 more)
+Cohesion: 0.04
+Nodes (54): AppSidebar(), AppSidebarProps, DashboardLayout(), DashboardLayoutProps, AdminNavItem(), AdminNavItemProps, SidebarNavItem(), SidebarNavItemProps (+46 more)
 
 ### Community 75 - "FeatureErrorBoundary.tsx"
-Cohesion: 0.04
+Cohesion: 0.05
 Nodes (29): Log document-related activity., assert_share_allowed(), Gate *internal* ACL share (grant access to NPA users/offices).      allow_extern, Process a base64 data URL: decode, validate, save to disk.          Returns a di, _apply_document_tag_search_postgresql(), _apply_document_text_search(), _document_search_terms(), _may_manage() (+21 more)
 
 ### Community 76 - ".sync_documents"
@@ -1004,20 +1072,20 @@ Cohesion: 0.08
 Nodes (17): AsyncJsonWebsocketConsumer, DocumentEditorConsumer, WebSocket consumers for real-time document collaboration., WebSocket consumer for real-time document editing collaboration.          Handle, Handle user joined event., Handle user left event., Handle cursor position update., Handle content update. (+9 more)
 
 ### Community 79 - "apiFetch"
-Cohesion: 0.12
-Nodes (22): CheckOutEvent, Location, PhysicalDocument, PhysicalHandover, Physical location within NPA buildings for storing physical documents., Tracks physical (paper) documents alongside their digital records., Auditable office-to-office custody transfer for a physical document., Audit trail for physical document check-in/check-out. (+14 more)
+Cohesion: 0.10
+Nodes (26): Abstract model providing ``is_deleted`` flag instead of hard deletes., Restore a soft-deleted instance., SoftDeleteModel, CheckOutEvent, Location, PhysicalDocument, PhysicalHandover, Physical location within NPA buildings for storing physical documents. (+18 more)
 
 ### Community 80 - "NPA ECM Frontend"
 Cohesion: 0.07
 Nodes (28): Administration, 🔗 API Integration, Build Commands, Common Issues, 🔧 Configuration, 🤝 Contributing, Correspondence System, 🚢 Deployment (+20 more)
 
 ### Community 81 - "serializers.py"
-Cohesion: 0.04
-Nodes (56): BatchStatus, BatchUpload, CaptureJob, JobStatus, JobType, Meta, OCRResult, Content capture models for OCR, scanning, and batch processing. (+48 more)
+Cohesion: 0.15
+Nodes (22): BatchUpload, CaptureJob, OCRResult, Represents a document scanning session., Represents a capture job (OCR, scan, or batch processing)., Tracks batch document uploads and processing., Stores OCR extraction results for a document., ScanSession (+14 more)
 
 ### Community 82 - "SoftDeleteQuerySet"
-Cohesion: 0.09
-Nodes (22): AccountsConfig, AppConfig, clear_auth_token_cookies(), clear_impersonation_cookies(), csrf_token_is_valid(), _delete_cookie(), get_access_token_from_cookies(), get_refresh_token_from_cookies() (+14 more)
+Cohesion: 0.05
+Nodes (49): AccountsConfig, AppConfig, clear_auth_token_cookies(), clear_impersonation_cookies(), csrf_token_is_valid(), _delete_cookie(), get_access_token_from_cookies(), get_refresh_token_from_cookies() (+41 more)
 
 ### Community 83 - ".parse"
 Cohesion: 0.21
@@ -1040,56 +1108,60 @@ Cohesion: 0.08
 Nodes (26): 10. Administration & Configuration, 11. Deployment & Operations, 12. User Experience & Adoption, 13. Forms & Templates, 1. Core Content Management, 2. Correspondence & Workflow (NPA-ECM differentiator), 3. Search & Discovery, 4. Capture & OCR (+18 more)
 
 ### Community 88 - "npa-structure.ts"
-Cohesion: 0.18
-Nodes (16): clampMarginMm(), EditorPageRuler(), EditorPageRulerProps, buildComposePrintHtml(), getPageDimensions(), PageSettings, PageSetupDialog(), bodyContentHeightPx() (+8 more)
+Cohesion: 0.28
+Nodes (12): clampMarginMm(), EditorPageRuler(), EditorPageRulerProps, getPageDimensions(), PageSettings, PageSetupDialog(), bodyContentHeightPx(), escapePlainTextForHtml() (+4 more)
 
 ### Community 89 - "use-sidebar-counts.ts"
-Cohesion: 0.07
-Nodes (43): ActingWorkspaceBase(), admin, api, baseProps, candidate, offices, pendingRequest, principalMembership (+35 more)
+Cohesion: 0.08
+Nodes (35): ActingWorkspaceBase(), admin, api, baseProps, candidate, offices, pendingRequest, principalMembership (+27 more)
 
 ### Community 90 - "tasks.py"
 Cohesion: 0.08
-Nodes (24): Get the most specific SLA configuration for given parameters.         Priority o, Return priority -> default target/threshold settings., Return the default warning/critical thresholds for a priority., Get the SLA target in hours for a priority and optional division., check_sla_and_escalate(), _create_escalation(), _execute_escalation_action(), generate_daily_snapshots() (+16 more)
+Nodes (25): Get the most specific SLA configuration for given parameters.         Priority o, Return priority -> default target/threshold settings., Return a dict of priority -> target hours for the defaults., Return the default warning/critical thresholds for a priority., check_sla_and_escalate(), _create_escalation(), _execute_escalation_action(), generate_daily_snapshots() (+17 more)
 
 ### Community 91 - "OrganizationContext.tsx"
-Cohesion: 0.14
-Nodes (23): PartiesStepComponent(), DOCUMENT_TYPE_OPTIONS, FormStep, PRIORITY_OPTIONS, REGISTER_CONSTANTS, createInitialState(), RegisterAction, registerReducer() (+15 more)
+Cohesion: 0.07
+Nodes (48): BasicInfoStepProps, DocumentsStepProps, PartiesStepComponent(), PartiesStepProps, DOCUMENT_TYPE_OPTIONS, FormStep, PRIORITY_OPTIONS, REGISTER_CONSTANTS (+40 more)
 
 ### Community 92 - "shadow"
 Cohesion: 0.02
-Nodes (262): ApprovalsForm(), ExecutiveApproval, CaptureStats, CasesListContent(), CasesListContentProps, caseTypeOptions, getCaseTypeLabel(), getPriorityBadgeVariant() (+254 more)
+Nodes (235): ActingAppointmentsPage(), AdminActingWorkspace, api, session, emptyForm, ENTITY_TYPES, ExternalEntitiesPage(), ConnectorView (+227 more)
 
 ### Community 93 - "Deployment Guide - NPA ECM"
 Cohesion: 0.08
 Nodes (24): 1. Connect to Server, 2. Navigate to Project Directory, 3. Pull Latest Code, 4. Run Deployment Script, 5. Verify Deployment, Access URLs, Alternative Deployment Options, Alternative: Direct Docker Commands (+16 more)
 
+### Community 94 - "page.tsx"
+Cohesion: 0.10
+Nodes (14): URL configuration for content capture module., BatchUploadViewSet, OCRResultViewSet, Views for content capture module., ViewSet for viewing OCR results., Filter results by document access., ViewSet for managing scan sessions., Filter sessions by current user unless admin. (+6 more)
+
 ### Community 95 - "models.py"
-Cohesion: 0.04
-Nodes (108): defaultForm, DrmPoliciesPage(), ActionsPanel(), SidebarTab, TypeFilter, ViewMode, RoleTableSkeleton(), ActiveFilter (+100 more)
+Cohesion: 0.03
+Nodes (119): RecordsGovernanceContent(), statusBadge(), routeState, ExecutiveApproval, SealStatus, MobileStickyActionBar(), MobileStickyActionBarProps, baseProps (+111 more)
 
 ### Community 96 - "models.py"
-Cohesion: 0.08
-Nodes (29): NotificationAdmin, NotificationPreferencesAdmin, Admin configuration for notifications., Notification, NotificationPreferences, In-app notification for users., Mark notification as read., Mark notification as archived. (+21 more)
+Cohesion: 0.07
+Nodes (34): NotificationAdmin, NotificationPreferencesAdmin, Admin configuration for notifications., Meta, Notification, NotificationPreferences, NotificationType, Priority (+26 more)
 
 ### Community 97 - "Digital Signature & Executive Seal – Holistic Review"
 Cohesion: 0.09
 Nodes (22): 10. Implementation Summary, 11. Recommendations, 1. Architecture Overview, 2. Settings → Signature (`SignatureSettingsCard`), 3. Seal Preview page (`/seal-preview`), 4. Minute Modal – Approve, 5. Minute Details, 6. Executive Approvals (`/approvals`) (+14 more)
 
 ### Community 98 - "CaptureJobViewSet"
-Cohesion: 0.07
-Nodes (30): Command, BaseCommand, Map imported roll users to system roles and primary offices., _admin_name_matches(), Command, _email(), _first_login_url(), _header_key() (+22 more)
+Cohesion: 0.19
+Nodes (16): _admin_name_matches(), Command, _email(), _first_login_url(), _header_key(), _is_management_account(), _norm(), BaseCommand (+8 more)
 
 ### Community 99 - "NPA ECM Component Reference"
 Cohesion: 0.08
 Nodes (26): Accessibility, ActionsPanel, AdvancedSearch, API client, CaseWorkspace, Common patterns, CompletionSummaryModal, Component index (+18 more)
 
 ### Community 101 - "User"
-Cohesion: 0.05
-Nodes (20): User, Invalidate a seal (e.g., if document was tampered with).                  Return, Verify a token. Returns True if valid and not expired.         Deletes the token, A seal 2FA failure with a machine-readable reason and recovery steps., Return the user's ability to start and complete a seal request., A security-sensitive change requires a fresh proof of identity., Enforce seal 2FA, including method availability, before sealing., Authorize the record a user is trying to seal.      The seal endpoint accepts a (+12 more)
+Cohesion: 0.06
+Nodes (20): User, Render a seal from persisted, server-controlled fields only.          Callers mu, Return the stored seal PNG only when it matches its recorded hash.          Read, Return a hash-verified seal PNG, regenerating it when necessary.          A cach, Verify a seal by its serial number.                  Returns:             dict w, Invalidate a seal (e.g., if document was tampered with).                  Return, Authorize the record a user is trying to seal.      The seal endpoint accepts a, Service for generating and managing digital seals. (+12 more)
 
 ### Community 102 - "Command"
-Cohesion: 0.31
-Nodes (6): Validate that workflow configuration can satisfy correspondence's required appro, validate_workflow_vs_requirement(), TestCase, Integration: creating a minute on executive corr with departmental-only template, step_levels: list of required_approval_level strings e.g. ["departmental", "exec, WorkflowRequirementValidationTests
+Cohesion: 0.25
+Nodes (7): Validate that workflow configuration can satisfy correspondence's required appro, validate_workflow_vs_requirement(), TestCase, TDD: Workflow step constraint — fail on mismatch, don't silently bypass., Integration: creating a minute on executive corr with departmental-only template, step_levels: list of required_approval_level strings e.g. ["departmental", "exec, WorkflowRequirementValidationTests
 
 ### Community 103 - "Document Access Architecture Decision"
 Cohesion: 0.10
@@ -1104,7 +1176,7 @@ Cohesion: 0.10
 Nodes (20): Current Status, Docker Installation (Alternative), macOS Installation, ✅ Migrations Status, Notes, Option 1: MacPorts (Recommended for macOS 13 Ventura), Option 2: Homebrew (After updating Command Line Tools), Option 3: Manual Installation (+12 more)
 
 ### Community 106 - "logWarn"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (18): user(), _public_app_origin(), Return the externally reachable application origin, if configured., Build the verification URL from the configured public app origin., _verification_url(), approval_record_minutes(), capture_approval_snapshot(), _designation() (+10 more)
 
 ### Community 107 - "NotificationConsumer"
@@ -1112,16 +1184,12 @@ Cohesion: 0.12
 Nodes (12): AsyncWebsocketConsumer, NotificationConsumer, Handle notification created event., Handle notification updated event., Handle unread count changed event., Get unread notification count for user., Mark notification as read. Returns True if a row was updated., WebSocket consumer for real-time notifications. (+4 more)
 
 ### Community 108 - "models.py"
-Cohesion: 0.11
-Nodes (14): Retry failed webhook deliveries that haven't exceeded retry count., Deliver a webhook event.          Args:             webhook_event: WebhookEvent, deliver_webhook(), poll_imap_inboxes(), Celery tasks for integration operations., Deliver a webhook event asynchronously.      Args:         webhook_event_id: UUI, Periodic task to retry failed webhook deliveries., Poll all active IMAP connectors for inbound correspondence. (+6 more)
+Cohesion: 0.10
+Nodes (17): ConnectorType, ERPType, EventStatus, LogStatus, LogType, Meta, Integration models for webhooks, email, and external system connectors., Retry failed webhook deliveries that haven't exceeded retry count. (+9 more)
 
 ### Community 109 - "NPA Electronic Content Management System — Setup Guide"
 Cohesion: 0.10
 Nodes (20): Access control & sensitivity, Accounts, Adding a user (Django admin or API), API endpoints (canonical `/api/v1/`), Development workflow, Divisions (23+), Hierarchy (summary), Key Django apps (+12 more)
-
-### Community 110 - "semantic_service.py"
-Cohesion: 0.09
-Nodes (18): assign(), make_office(), make_user(), Office, OfficeMembership, Path, User, Tests for the deactivate_mock_accounts management command. (+10 more)
 
 ### Community 111 - "AdvancedSearch.tsx"
 Cohesion: 0.11
@@ -1140,40 +1208,40 @@ Cohesion: 0.22
 Nodes (8): Assessment, Materials, Module 1 — Foundation (all users, ½ day), Module 2 — Registry officers (1 day), Module 3 — Management & approvals (½ day), Module 4 — ICT & administration (1 day), Module 5 — Train-the-trainer (port leads, 1 day), Training Curriculum — NPA-ECM
 
 ### Community 115 - ".save"
-Cohesion: 0.09
-Nodes (12): minute_satisfies_assignment_outcome(), Allow only first creation and the archived PDF attachment afterward., Check if parallel routing group should be marked as complete based on merge stra, Revoke this delegation., Mark delegation as completed (usually when correspondence is completed)., Check if delegation is still active., Increment usage count., Mark this comment as resolved. (+4 more)
+Cohesion: 0.06
+Nodes (19): open_office_branch_ids(), Correspondence whose office-addressed branch is still unanswered.      A branch, ApprovalSnapshot, minute_satisfies_assignment_outcome(), Withdraw this snapshot without destroying the frozen record., Allow only first creation, the archived PDF, and a one-way void., Check if parallel routing group should be marked as complete based on merge stra, Revoke this delegation. (+11 more)
 
 ### Community 116 - "HRMSSyncService"
 Cohesion: 0.04
-Nodes (80): HealthStatus, SystemHealthItem, ConnectorView, LoginForm(), readRememberedUsername(), SetPasswordForm(), deliveryPhases, features (+72 more)
+Nodes (79): LoginForm(), readRememberedUsername(), SetPasswordForm(), deliveryPhases, features, moduleBands, stats, validatePassword() (+71 more)
 
 ### Community 117 - "components.json"
 Cohesion: 0.12
 Nodes (16): aliases, components, hooks, lib, ui, utils, rsc, $schema (+8 more)
 
 ### Community 118 - "type-utils.ts"
-Cohesion: 0.03
-Nodes (25): AbstractUser, Admin configuration for the accounts app., UserAdmin, Return a human readable representation of the user's role., User model augmented with NPA-specific metadata., User, CurrentUserProfileTests, make_image() (+17 more)
+Cohesion: 0.17
+Nodes (3): CurrentUserProfileTests, make_image(), APITestCase
 
 ### Community 119 - "SealGenerationService"
-Cohesion: 0.09
-Nodes (10): get_office_queue_office_ids(), Return office IDs where the user holds a queue-visible seat.      Queue roles: p, user_can_view_all_correspondence(), _page_scope_context(), Enforce a page rule and optionally ensure the requested collection scope is allo, Resolve page visibility and its scope using the canonical backend map., require_page_access(), resolve_page_access() (+2 more)
+Cohesion: 0.08
+Nodes (12): OfficeSeatHandoverAccessTests, TestCase, Tests for the account handover command and deactivation guard., A vacant office opens only to the person explicitly given its seat., get_office_queue_office_ids(), Office queue access helpers (Office Inbox / Office Sent).  One definition of "th, Return office IDs where the user holds a queue-visible seat.      Queue roles: p, _page_scope_context() (+4 more)
 
 ### Community 120 - "ActivityLogViewSet"
 Cohesion: 0.17
 Nodes (8): AutoSchema, LenientAutoSchema, OpenAPI fallbacks for APIViews whose response shapes are not serialized., Keep custom views in the schema without guessing undeclared fields., LenientAutoSchemaTests, APIView, SimpleTestCase, UnspecifiedAPIView
 
 ### Community 121 - "build_version_diff"
-Cohesion: 0.05
-Nodes (30): normalize_text_spacing(), Plain text for search, snippets and diffs.  Rich-text memos store their layout a, Return single-line plain text for an HTML or plain-text value., Collapse non-breaking/space runs per line, preserving line structure., to_plain_text(), NormalizeTextSpacingTests, SimpleTestCase, Plain-text extraction must survive the non-breaking spaces memos store. (+22 more)
+Cohesion: 0.04
+Nodes (32): normalize_text_spacing(), Plain text for search, snippets and diffs.  Rich-text memos store their layout a, Return single-line plain text for an HTML or plain-text value., Collapse non-breaking/space runs per line, preserving line structure., to_plain_text(), NormalizeTextSpacingTests, SimpleTestCase, Plain-text extraction must survive the non-breaking spaces memos store. (+24 more)
 
 ### Community 122 - "Quick Installation Guide - System Dependencies"
 Cohesion: 0.12
 Nodes (15): "Command not found" after installation, Homebrew fails on macOS 13, If Homebrew works:, If MacPorts is installed:, 📝 Important Notes, ⚡ One-Line Commands, Option 1: MacPorts (Recommended for macOS 13) ⭐, Option 2: Try Homebrew (May Work After Updates) (+7 more)
 
 ### Community 123 - "admin-search.ts"
-Cohesion: 0.05
-Nodes (14): Binder, createDataNode(), createText(), DatasetReader, decodeString(), In, MetadataParser, parseExpression() (+6 more)
+Cohesion: 0.03
+Nodes (8): buildHuffmanTable(), EvaluatorPreprocessor, MetadataParser, PostScriptEvaluator, PostScriptStack, SimpleDOMNode, XFAObject, XFAObjectArray
 
 ### Community 124 - "scripts"
 Cohesion: 0.12
@@ -1181,7 +1249,7 @@ Nodes (16): name, private, scripts, analyze, build, dev, generate:api-types, lin
 
 ### Community 125 - "views.py"
 Cohesion: 0.16
-Nodes (15): URL routes for common platform endpoints., AdminDashboardOverviewView, BackupLatestDownloadView, health_live(), LiveDashboardView, APIView, Common views and utilities., Admin dashboard: system health summary + online user count. (+7 more)
+Nodes (15): URL routes for common platform endpoints., AdminDashboardOverviewView, BackupLatestDownloadView, health_live(), OnlineUsersView, APIView, Common views and utilities., Admin dashboard: system health summary + online user count. (+7 more)
 
 ### Community 126 - "Component Map"
 Cohesion: 0.13
@@ -1192,12 +1260,12 @@ Cohesion: 0.25
 Nodes (5): build_media_url(), Canonical builder for stored and served media URLs., Return a browser-relative media URL for a storage-relative path., BuildMediaUrlTests, SimpleTestCase
 
 ### Community 128 - "WorkerTask"
-Cohesion: 0.10
-Nodes (32): _approval_certificate(), _dms_paper_html(), _format_date(), _html_segments(), _inline_markup(), _memo_flowables(), _memo_table(), _memo_text_flowables() (+24 more)
+Cohesion: 0.12
+Nodes (26): _approval_certificate(), _format_date(), _html_segments(), _inline_markup(), _memo_flowables(), _memo_table(), _memo_text_flowables(), _minutes_table() (+18 more)
 
 ### Community 129 - "CFFFont"
-Cohesion: 0.12
-Nodes (14): CompletionPackageService, Correspondence, User, Give the current filing level's org unit read access to the package.          Ad, Add the org unit the record is filed under to a read permission., Publish draft primary documents when correspondence formally issues them., Handles generation and distribution of correspondence completion summaries., Create or refresh the completion package for a correspondence. (+6 more)
+Cohesion: 0.10
+Nodes (16): CompletionPackageService, Correspondence, User, Give the current filing level's org unit read access to the package.          Ad, Add the org unit the record is filed under to a read permission., Generate a unique case number., Auto-create a Case from a Correspondence if it matches trigger criteria., Publish draft primary documents when correspondence formally issues them. (+8 more)
 
 ### Community 130 - "System Dependencies Installation Guide"
 Cohesion: 0.14
@@ -1223,10 +1291,6 @@ Nodes (14): Adding a new permission (developer workflow), After (S2 target), API
 Cohesion: 0.19
 Nodes (9): stack-utils.sh script, stack_assert_stag_host(), stack_backend_manage(), stack_compose(), stack_compose_exec(), stack_detect_compose_cmd(), stack_init_env(), stack_is_macos() (+1 more)
 
-### Community 136 - "field_encryption.py"
-Cohesion: 0.16
-Nodes (7): _derive_key(), decrypt_value(), _derive_fernet_key(), encrypt_value(), _get_fernet(), Symmetric encryption for integration credentials at rest., Fernet
-
 ### Community 137 - "views.py"
 Cohesion: 0.13
 Nodes (14): Admin Dashboard Implementation Plan, Global Constraints, Task 10: Frontend — Admin Dashboard Page, Task 11: Sidebar + Navigation Updates, Task 12: Type Check + Lint + Final Verification, Task 1: Backend — Admin Dashboard Overview Endpoint, Task 2: Backend — Users by Role Endpoint, Task 3: Backend — Alerts Endpoint (with backup detection) (+6 more)
@@ -1236,12 +1300,12 @@ Cohesion: 0.14
 Nodes (13): EmailConnectorAdmin, ERPConnectorAdmin, ERPSyncRecordAdmin, HRMSConnectorAdmin, IntegrationLogAdmin, Admin configuration for integrations module., Admin interface for IntegrationLog., Admin interface for Webhook. (+5 more)
 
 ### Community 139 - ".deliver_webhook"
-Cohesion: 0.08
-Nodes (10): AESBaseCipher, Ag, ARCFourCipher, CipherTransform, CipherTransformFactory, eg, isArrayEqual(), NullCipher (+2 more)
+Cohesion: 0.10
+Nodes (9): Ag, ARCFourCipher, CipherTransform, CipherTransformFactory, eg, isArrayEqual(), NullCipher, PDF17 (+1 more)
 
 ### Community 140 - "ActingAppointmentSerializer"
-Cohesion: 0.10
-Nodes (32): VerifyPage(), FAILED_RESULT_VIEW, FailedResultState, SealVerificationResult(), SealVerificationResultProps, baseVerification, mockCheckSealDocument, AdminError (+24 more)
+Cohesion: 0.06
+Nodes (46): VerifyPage(), SealVerificationResultProps, baseVerification, mockCheckSealDocument, AdminError, handleApiError(), ActivityLog, asBoolean() (+38 more)
 
 ### Community 141 - "⚠️ CRITICAL: Preventing Data Loss"
 Cohesion: 0.15
@@ -1249,31 +1313,27 @@ Nodes (12): 1. Never Remove Volumes, 2. Never Run Bootstrap Scripts in Productio
 
 ### Community 142 - "Document Upload and Versioning"
 Cohesion: 0.15
-Nodes (13): Document Upload and Versioning, File Not Opening, File Requirements, New Document Upload, Permission Issues, Size Limits, Step-by-Step Guide, Supported Formats (+5 more)
+Nodes (13): Advanced Features, Bulk Upload, Document Upload and Versioning, Drag and Drop, File Requirements, New Document Upload, Progress Tracking, Size Limits (+5 more)
 
 ### Community 143 - "sidebar.tsx"
-Cohesion: 0.09
-Nodes (41): AttachmentImagePreview(), DmsVersionPreviewContent(), DmsVersionPreviewContentProps, useScrollToSearchHit(), PrintPreviewModalContent(), CanonicalDocumentViewer(), CanonicalDocumentViewerProps, sourceKey() (+33 more)
-
-### Community 144 - "page.tsx"
-Cohesion: 0.18
-Nodes (7): Seed audit workflow rules and backfill Cases(AUDIT) from FormSubmissions., backfill_audit_cases(), ensure_audit_workflow_rules(), For each FormSubmission with audit-query-bills-certification, ensure a Case(AUDI, Seed CaseWorkflowRule entries for each audit state.      One rule per state enco, AuditCaseAggregateTests, TestCase
+Cohesion: 0.07
+Nodes (47): AttachmentImagePreview(), DmsVersionPreviewContent(), DmsVersionPreviewContentProps, useScrollToSearchHit(), MemoCompositionSection(), PrintPreviewModalContent(), CanonicalDocumentViewer(), CanonicalDocumentViewerProps (+39 more)
 
 ### Community 145 - ".log_activity"
 Cohesion: 0.11
 Nodes (9): Command, BaseCommand, Detect configuration drift across deployments (roles, beat tasks, env vars)., Command, BaseCommand, Seed django-celery-beat PeriodicTask rows from canonical schedule definitions., Canonical Celery Beat schedule definitions for NPA-ECM., Django settings for the ECM backend project. (+1 more)
 
 ### Community 146 - ".extract_text"
-Cohesion: 0.09
-Nodes (10): BackupCode, A hashed, single-use recovery code for login MFA., BackupCodeHardeningTests, EmailOtpHardeningTests, LoginMfaHardeningTests, make_png(), APITestCase, raw_column() (+2 more)
+Cohesion: 0.16
+Nodes (12): Admin configuration for audit logs., ActionType, ActivityLog, Meta, Audit trail models for comprehensive activity logging., Comprehensive audit log for all system activities., Severity, ActivityLogSerializer (+4 more)
 
 ### Community 147 - "CorrespondenceContext.tsx"
-Cohesion: 0.09
-Nodes (24): fetchActiveUsersMock, state, userA, userB, clearOrgUsersCache(), fetchAllUsers(), clearers, clearIdentityCaches() (+16 more)
+Cohesion: 0.13
+Nodes (15): fetchActiveUsersMock, state, userA, userB, clearOrgUsersCache(), clearers, IdentityCacheClearer, registerIdentityCacheClearer() (+7 more)
 
 ### Community 148 - "HelpAndGuidePage"
-Cohesion: 0.07
-Nodes (11): CorrespondenceAttachment, Create DMS Documents from a Correspondence.          Creates:           - One PR, Create a DocumentVersion from a CorrespondenceAttachment., Create a DocumentVersion from correspondence body_html., CorrespondenceReferenceGenerationTests, APITestCase, References are generated from the owning office, not the creator., CorrespondenceTreatmentResponseTests (+3 more)
+Cohesion: 0.09
+Nodes (8): CorrespondenceAttachment, Create DMS Documents from a Correspondence.          Creates:           - One PR, Create a DocumentVersion from a CorrespondenceAttachment., Create a DocumentVersion from correspondence body_html., CorrespondenceReferenceGenerationTests, APITestCase, References are generated from the owning office, not the creator., DocumentVersion
 
 ### Community 149 - "Correspondence Management"
 Cohesion: 0.13
@@ -1300,16 +1360,16 @@ Cohesion: 0.24
 Nodes (7): find_retention_schedule(), generate_due_disposals(), Any, Create disposal requests for archived correspondence past retention., TestCase, RetentionScheduleSelectionTests, RetentionSchedule
 
 ### Community 155 - "delegations.ts"
-Cohesion: 0.06
-Nodes (20): MinuteViewSet, MinuteRouterService, Route correspondence back to the origin office after a parallel merge.      Retu, Handles all routing decisions when creating a minute.      Responsibilities:, Map the actor to the approval level/role actually being recorded.          - MD/, Return eligible initial actors for an unassigned inward record.          ``None`, Gate creation by action type with unified approval gate.          For approve: h, Raise ValidationError if user routes to themselves or their own office. (+12 more)
+Cohesion: 0.03
+Nodes (60): Command, BaseCommand, Freeze snapshots for approval minutes that predate approval integrity., API endpoints for minutes and parallel routing., Q, Rows whose delegation is active and has not passed its expiry.          Expiry i, Live rows whose assignment grants ``permission``.          ``permission`` is one, True when this row's assignment grants ``permission`` right now.          Delega (+52 more)
 
 ### Community 156 - "._bindElement"
-Cohesion: 0.17
-Nodes (4): OfficeQueueAccessTests, TestCase, Tests for office queue access (principal/acting/secretariat only)., Archiving is a separate step after completion, so the tray must not         take
+Cohesion: 0.15
+Nodes (5): OfficeQueueAccessTests, TestCase, Tests for office queue access (principal/acting/secretariat only)., Archiving is a separate step after completion, so the tray must not         take, A record held by another office, with a branch assigned to this one.
 
 ### Community 157 - "OCRService"
-Cohesion: 0.14
-Nodes (10): _branch_status(), Command, BaseCommand, Escalate overdue parallel branches (non-response handling).  Flags / notifies br, One audience rule per share target — the canonical document share model.  person, Meta, NotificationType, Priority (+2 more)
+Cohesion: 0.33
+Nodes (4): _branch_status(), Command, BaseCommand, Escalate overdue parallel branches (non-response handling).  Flags / notifies br
 
 ### Community 158 - "FormDocumentSerializer"
 Cohesion: 0.12
@@ -1317,7 +1377,7 @@ Nodes (10): Meta, Common reusable models and mixins., QuerySet with helpers for 
 
 ### Community 159 - ".constructor"
 Cohesion: 0.02
-Nodes (182): ArchiveRecordContent(), retainedFileType(), CorrespondenceDetailModals(), CorrespondenceDetailModalsProps, capitalize(), CorrespondenceInfoPanel(), CorrespondenceInfoPanelProps, DIRECTION_LABEL (+174 more)
+Nodes (161): ArchiveRecordContent(), retainedFileType(), CorrespondenceDetailModals(), CorrespondenceDetailModalsProps, CorrespondenceHeaderProps, CorrespondenceInfoPanelProps, CorrespondenceMobileTabBar(), CorrespondenceWorkspace() (+153 more)
 
 ### Community 160 - "NPA ECM API Reference"
 Cohesion: 0.20
@@ -1336,8 +1396,8 @@ Cohesion: 0.18
 Nodes (10): Architecture, DMS Tabs (`app/dms/`), Document Management System (DMS), Key Components, Key Features, Key Services, Overview, Related Docs (+2 more)
 
 ### Community 164 - "admin-error-handler.ts"
-Cohesion: 0.04
-Nodes (45): Shared business constants used across apps.  Grade-related constants are re-expo, Grade level utilities and constants shared across apps.  NPA grade hierarchy (hi, Combine document ACL access with DRM restrictions for one user., resolve_effective_document_rights(), ClassificationPolicyEndpointTests, APITestCase, The served classification policy must be the gate the server enforces.  The shar, DepartmentDivisionAclInheritanceTests (+37 more)
+Cohesion: 0.05
+Nodes (35): ClassificationPolicyEndpointTests, APITestCase, The served classification policy must be the gate the server enforces.  The shar, DepartmentDivisionAclInheritanceTests, DocumentAPITests, DocumentModelTests, DocumentPermissionViewSetTests, DocumentVersionViewSetTests (+27 more)
 
 ### Community 165 - "✅ Completed Tasks"
 Cohesion: 0.14
@@ -1351,13 +1411,9 @@ Nodes (9): BatchUploadAdmin, CaptureJobAdmin, OCRResultAdmin, Admin configuratio
 Cohesion: 0.14
 Nodes (7): Extract text from a PDF — native text layer first, then OCR., Return plain text for a DocumentVersion.          Uses content_text/ocr_text whe, Fallback: Extract text using tesseract CLI directly., Fallback: Extract text from PDF using pdftotext CLI., Extract text from a DOCX file using python-docx., Extract text from a document using OCR.                  Args:             file_, Extract text from an image using pytesseract.
 
-### Community 168 - "use-org-search.ts"
-Cohesion: 0.11
-Nodes (3): DatasetXMLParser, XFAParser, XMLParserBase
-
 ### Community 169 - "organization-cache.ts"
 Cohesion: 0.03
-Nodes (92): WorkflowSLAForm(), calculateDaysPending(), calculateTaskStatus(), Dashboard(), DASHBOARD_TABS, DashboardTab, InboxSummary, parseDashboardTab() (+84 more)
+Nodes (115): CaseCommentsSummaryCard(), CaseCommentsSummaryCardProps, CaseHeaderProps, CaseInfoCard(), CaseInfoCardProps, CaseLinksPanel(), CaseLinksPanelProps, CaseOverviewPanel() (+107 more)
 
 ### Community 171 - "`scripts/` — ECM Operations Toolkit"
 Cohesion: 0.18
@@ -1368,16 +1424,16 @@ Cohesion: 0.10
 Nodes (11): Add baseline security headers for API responses., SecurityHeadersMiddleware, Shared pagination utilities.  Standardize on `page_size` query param across the, EnvironmentParityCommandTests, HealthEndpointTests, HealthMetricsTests, PaginationConfigTests, TestCase (+3 more)
 
 ### Community 173 - "test_services.py"
-Cohesion: 0.18
-Nodes (6): Mark all unread notifications as read for a user., Push current unread count to the user's notification WebSocket (if connected)., Mark a notification as read., Mark a notification as archived., Mark all notifications as read., Get or create preferences for the current user.
+Cohesion: 0.15
+Nodes (8): Helper function to send unread count update via WebSocket., send_unread_count_update(), Mark all unread notifications as read for a user., Push current unread count to the user's notification WebSocket (if connected)., Mark a notification as read., Mark a notification as archived., Mark all notifications as read., Get or create preferences for the current user.
 
 ### Community 174 - "DispatchTests"
 Cohesion: 0.25
 Nodes (7): ActionType, CorrespondenceType, Meta, Priority, Analytics and reporting data models., Status, TriggerType
 
 ### Community 175 - "ParallelPhasesTests"
-Cohesion: 0.14
-Nodes (5): MySentEndpointTests, OfficeSentEndpointTests, TestCase, SidebarCountsCacheTests, SidebarCountsOfficeLookupTests
+Cohesion: 0.08
+Nodes (17): CorrespondenceConfig, AppConfig, _cache_version(), get_sidebar_counts_cache_key(), invalidate_sidebar_counts_cache(), Cache helpers for the sidebar count endpoint., Return the current cache key for one user's sidebar counts., Invalidate every cached sidebar count by advancing its shared version. (+9 more)
 
 ### Community 176 - "FormSubmission"
 Cohesion: 0.17
@@ -1404,19 +1460,19 @@ Cohesion: 0.22
 Nodes (9): Documentation Structure, For Developers, For End Users, For Operations & Rollout, For Procurement & Stakeholders, Key Documents, NPA ECM Documentation, Recent Architecture Changes (+1 more)
 
 ### Community 183 - "sheet.tsx"
-Cohesion: 0.13
-Nodes (14): build_authorization_url(), create_oidc_state(), exchange_code_for_tokens(), fetch_userinfo(), oidc_enabled(), _oidc_setting(), pop_oidc_state(), Any (+6 more)
+Cohesion: 0.37
+Nodes (16): assign(), make_office(), make_user(), Office, OfficeMembership, Path, User, Tests for the deactivate_mock_accounts management command. (+8 more)
 
 ### Community 184 - "unreachable"
 Cohesion: 0.25
 Nodes (4): Generate a summary of document content.                  This method provides a, Generate summary using an LLM API.                  Configure your LLM API crede, Generate a simple extractive summary by selecting key sentences.         This is, Generate AI summary for document.
 
 ### Community 185 - "models.py"
-Cohesion: 0.18
-Nodes (4): ClassificationGateParityTests, DocumentAclLevelTests, APITestCase, A share and a correspondence delivery obey the same classification gate.      Th
+Cohesion: 0.07
+Nodes (15): Combine document ACL access with DRM restrictions for one user., resolve_effective_document_rights(), ClassificationGateParityTests, DocumentAclLevelTests, DocumentVisibilityTests, APITestCase, Document visibility is one rule: list, search and object access agree.  Also cov, A department-only account inherits the division containing it. (+7 more)
 
 ### Community 186 - ".search"
-Cohesion: 0.18
+Cohesion: 0.20
 Nodes (5): CorrespondenceDocumentCustodyTests, TestCase, A document sent through correspondence belongs to the office it was sent to.  Co, The modal's contract: routing a document is not sharing it., Delivering a record to the office it is addressed to is not a loop.
 
 ### Community 187 - "Command"
@@ -1460,16 +1516,16 @@ Cohesion: 0.25
 Nodes (7): 🎯 Future Enhancements, 🔧 Maintenance Tasks, Monitoring Maintenance, NPA ECM CI/CD Pipeline, 🏗️ Pipeline Overview, Regular Maintenance, 📞 Support
 
 ### Community 197 - "Util"
-Cohesion: 0.10
-Nodes (12): IsExecutiveGrade, IsSystemAdminRole, Shared DRF permission classes., Allow read access to all authenticated users, but write access only to     users, Allow read access to all authenticated users, but write access only to     users, FormSubmissionViewSet, FormTemplateViewSet, Get all form submissions for a correspondence. (+4 more)
+Cohesion: 0.16
+Nodes (13): Command, BaseCommand, Collapse offices onto one principal seat and keep Principal Managers off it., apply_settled_seat_holders(), demote_grade_mismatched_principals(), _keeper_plan(), Who holds an office seat, and the rules that keep it to one person.  The nominal, Collapse each settled office onto its one holder.      ``apply=False`` only repo (+5 more)
 
 ### Community 198 - "CompactStatusStrip.tsx"
 Cohesion: 0.24
 Nodes (3): GradeCatalogTests, APITestCase, The served grade catalogue is the hierarchy the server routes on.  Routing sugge
 
 ### Community 199 - "integrations-storage.ts"
-Cohesion: 0.10
-Nodes (19): metadata, viewport, AppShell(), AppShellProps, DashboardLayout(), DashboardLayoutProps, AuthzGate(), ProtectedAuthGate() (+11 more)
+Cohesion: 0.14
+Nodes (14): metadata, viewport, AppShell(), AppShellProps, AuthzGate(), ProtectedAuthGate(), Providers(), ProvidersProps (+6 more)
 
 ### Community 200 - "Stream"
 Cohesion: 0.21
@@ -1488,12 +1544,16 @@ Cohesion: 0.16
 Nodes (7): DocumentSendFlowTests, APITestCase, The send flow in the share dialog, all the way to the receiving seat.  The dialo, Call 1 — the dialog's multipart FormData, field for field., Call 2 — attach the DMS document to the record., Call 3 — the dispatch minute names the receiving office., Guard the dialog's precondition: the record must arrive assigned.
 
 ### Community 204 - "resolve_document_rights"
-Cohesion: 0.19
-Nodes (10): build_auth_headers(), get_json(), Any, Shared HTTP auth helpers for integration connectors., HRMSSyncService, Any, HRMS staff and organization synchronization., Sync staff profiles and org units from NPA HRMS. (+2 more)
+Cohesion: 0.13
+Nodes (13): DeactivationGuardTests, Path, TestCase, build_auth_headers(), get_json(), Any, Shared HTTP auth helpers for integration connectors., HRMSSyncService (+5 more)
 
 ### Community 205 - "custom_exception_handler"
 Cohesion: 0.29
 Nodes (6): custom_exception_handler(), Any, Custom exception handler for consistent API error responses., Wrap DRF's default exception handler to enforce a consistent payload.      Retur, Exception, Response
+
+### Community 206 - ".push"
+Cohesion: 0.18
+Nodes (10): BOQ, CELL_STYLE_ALLOW, cellStyleAttr, filterCellStyle(), NpaTable, NpaTableCell, NpaTableHeader, NpaTableRow (+2 more)
 
 ### Community 207 - "Backend Setup Guide"
 Cohesion: 0.29
@@ -1504,12 +1564,12 @@ Cohesion: 0.13
 Nodes (20): ApiDraft, deleteDraft(), Draft, DraftFileMetadata, DraftRoutingData, getDraftByCorrespondence(), getDrafts(), isDraftRoutingData() (+12 more)
 
 ### Community 209 - ".validate_parent"
-Cohesion: 0.06
-Nodes (19): CaseService, CorrespondenceDocumentService, ExecutiveApprovalPDFService, _find_or_create_parallel_group(), MinuteSealService, Domain services for correspondence workflows., Service for automatically creating DMS documents from correspondence., Service for generating Executive Approval PDF documents. (+11 more)
+Cohesion: 0.12
+Nodes (4): ApprovalPDFDownloadAPITests, ApprovalPDFSealTests, TestCase, Endpoint regression for authenticated approval-PDF downloads.
 
 ### Community 210 - "Best Practices"
-Cohesion: 0.14
-Nodes (3): Color, Stipple, Util
+Cohesion: 0.03
+Nodes (34): addLocallyCachedImageOps(), Annotation, BaseLocalCache, CircleAnnotation, Color, getPdfColorArray(), getQuadPoints(), getRgbColor() (+26 more)
 
 ### Community 211 - "correspondence-parallel.ts"
 Cohesion: 0.11
@@ -1529,7 +1589,7 @@ Nodes (5): migrate_roles_to_objects(), Migration, Convert Role ForeignKey back t
 
 ### Community 216 - "RefSetCache"
 Cohesion: 0.13
-Nodes (15): RichTextEditorProps, EditorFailureShell(), RichTextEditor(), TipTapBoundaryProps, TipTapBoundaryState, TipTapErrorBoundary, TiptapRichTextEditor, browserSummary() (+7 more)
+Nodes (14): RichTextEditorProps, EditorFailureShell(), TipTapBoundaryProps, TipTapBoundaryState, TipTapErrorBoundary, TiptapRichTextEditor, browserSummary(), EditorDiagnosticContext (+6 more)
 
 ### Community 217 - "🚦 Pipeline Stages"
 Cohesion: 0.33
@@ -1540,16 +1600,16 @@ Cohesion: 0.33
 Nodes (6): Backend Service, 🐳 Docker Compose Environments, Frontend Service, Monitoring, Services Configuration, Staging Environment (`docker-compose.stag.yml`)
 
 ### Community 219 - "Common Issues and Solutions"
-Cohesion: 0.10
-Nodes (16): Architecture, Cases, Detail workspace (`/cases/[id]`), Overview, Related Docs, Call sites, Capability, Overview (+8 more)
+Cohesion: 0.29
+Nodes (6): Contacts, Exit criteria per port, National Rollout Runbook — NPA-ECM, Phase A — HQ go-live (weeks 1–4), Phase B — Pilot ports (Apapa, Rivers, Tin Can), Phase C — National ports wave
 
 ### Community 220 - "WCAG 2.1 AA Audit Checklist — NPA-ECM"
 Cohesion: 0.17
 Nodes (12): Automated checks (run each release), Editor a11y (closed with hardening), High-severity (closed), Medium-severity (closed), Operable (2.x), Perceivable (1.x), Platform-specific test script, Remediation log (July 2026) (+4 more)
 
 ### Community 221 - "SealVerificationErrorBoundary"
-Cohesion: 0.13
-Nodes (10): ParallelBranchService, Manages parallel routing branch detection, tracking, SLA, and completion., Inherit branch_originator and parallel_group_id from parent parallel minute., Find the branch originator (who should review when the branch completes)., Resolve the effective merge strategy., Determine if this minute is a top-level parallel branch., Route an 'independent' completing branch back to its originator., Originators, parallel-group creators, and org-wide viewers see every branch. (+2 more)
+Cohesion: 0.20
+Nodes (3): deactivation_blockers(), Human-readable reasons this account cannot be deactivated yet.      Only actiona, HandoverUserTests
 
 ### Community 222 - "Backup & Restore Runbook"
 Cohesion: 0.33
@@ -1560,12 +1620,12 @@ Cohesion: 0.40
 Nodes (3): backfill_dispatched_at(), Migration, Set dispatched_at = timestamp for all minutes that don't have it.
 
 ### Community 231 - ".get_queryset"
-Cohesion: 0.16
-Nodes (16): OfficeSelectionCardProps, OFFICE_TYPE_LABELS, OFFICE_TYPE_ORDER, OfficeCombobox(), OfficeComboboxProps, OfficeSelectOption, UserSearchComboboxProps, Command (+8 more)
+Cohesion: 0.27
+Nodes (3): DelegationPermissionTests, TestCase, The reach gate accepts the delegate instead of refusing them as out of scope.
 
 ### Community 232 - "seed_audit_forms.py"
 Cohesion: 0.03
-Nodes (61): FormSignatureAdmin, FormSignatureWorkflowAdmin, FormSubmissionAdmin, FormTemplateAdmin, Admin configuration for forms app., Command, BaseCommand, Seed the three NPA Internal Audit Division form templates. (+53 more)
+Nodes (59): IsSystemAdminRole, Allow read access to all authenticated users, but write access only to     users, FormSignatureAdmin, FormSignatureWorkflowAdmin, FormSubmissionAdmin, FormTemplateAdmin, Admin configuration for forms app., Command (+51 more)
 
 ### Community 233 - "NPA ECM Backend"
 Cohesion: 0.18
@@ -1584,12 +1644,8 @@ Cohesion: 0.40
 Nodes (5): Common Issues, Deployment Failures, Network Issues, Performance Issues, 📚 Troubleshooting
 
 ### Community 237 - "use-role-switcher-search.ts"
-Cohesion: 0.29
-Nodes (10): ActionType, asBoolean(), asOneOf(), asStringOrNull(), createTemplate(), deleteTemplate(), DocumentTemplate, getTemplates() (+2 more)
-
-### Community 238 - ".generate_summary"
-Cohesion: 0.16
-Nodes (15): infer_signature_role(), merge_signatures_into_pdf_data(), pick_signature_field_for_recipient(), Any, Merge FormSignature rows into PDF field dictionaries., Write signer metadata + image bytes into pdf_data under role prefixes., Choose the best unused signature field for a recipient., Map a FormSignature to pm / procurement / audit when possible. (+7 more)
+Cohesion: 0.23
+Nodes (12): ActionType, asBoolean(), asOneOf(), asStringOrNull(), createTemplate(), deleteTemplate(), DocumentTemplate, getTemplates() (+4 more)
 
 ### Community 239 - "Correspondence Completion Summary"
 Cohesion: 0.17
@@ -1632,16 +1688,16 @@ Cohesion: 0.46
 Nodes (7): add_bullets(), add_heading(), add_slide(), add_textbox(), build_docx(), build_pptx(), set_cell()
 
 ### Community 250 - "templates.ts"
-Cohesion: 0.22
-Nodes (7): create_audit_case_for_submission(), Idempotently create Case(AUDIT) for a FormSubmission.      Returns the Case inst, AuditHardeningTests, TestCase, Prove transitions without setting metadata directly., Superusers may CERTIFY an AWAITING_CERTIFICATION query with no signature workflo, DMS Share (user) -> Shared with Me, not Office Inbox. Audit REFER -> Office Inbo
+Cohesion: 0.08
+Nodes (24): Unified history: Case + FormSubmission + Correspondence + minutes., _audit_case_title(), backfill_audit_cases(), create_audit_case_for_submission(), ensure_audit_workflow_rules(), _find_form_document_for_submission(), _generate_audit_case_number(), get_case_history() (+16 more)
 
 ### Community 251 - "apps.py"
 Cohesion: 0.50
 Nodes (3): FormsConfig, AppConfig, App configuration for forms.
 
 ### Community 253 - ".filter_queryset"
-Cohesion: 0.14
-Nodes (12): ApiTimingMiddleware, InternalHostMiddleware, HttpResponse, Custom middleware for the ECM application., Record per-minute response time and error counters., Middleware to allow internal Docker hostnames with ports for metrics endpoints., Aggregate the last 5 one-minute buckets., Middleware to track user activity.     Updates last_activity timestamp for authe (+4 more)
+Cohesion: 0.15
+Nodes (10): ApiTimingMiddleware, InternalHostMiddleware, HttpResponse, Custom middleware for the ECM application., Record per-minute response time and error counters., Middleware to allow internal Docker hostnames with ports for metrics endpoints., Middleware to track user activity.     Updates last_activity timestamp for authe, _timing_bucket_key() (+2 more)
 
 ### Community 254 - "Migration Notes"
 Cohesion: 0.50
@@ -1684,24 +1740,24 @@ Cohesion: 0.22
 Nodes (7): Command, MockAccount, BaseCommand, OfficeMembership, Path, User, Safely deactivate legacy mock accounts without deleting them.  The mock seed dat
 
 ### Community 266 - "proxy.ts"
-Cohesion: 0.16
-Nodes (13): installStorage(), mocks, APP_ROUTE_ROOTS, isPublicRoute(), PUBLIC_ROUTE_PATHS, ALLOWED_REDIRECT_PREFIXES, resolveRedirectPath(), appDir (+5 more)
+Cohesion: 0.08
+Nodes (22): installStorage(), mocks, APP_ROUTE_ROOTS, APP_ROUTES, isPublicRoute(), PUBLIC_ROUTE_PATHS, ALLOWED_REDIRECT_PREFIXES, resolveRedirectPath() (+14 more)
 
 ### Community 267 - "run-e2e-smoke.sh"
 Cohesion: 0.50
 Nodes (3): PLAYWRIGHT_API_URL, PLAYWRIGHT_BASE_URL, run-e2e-smoke.sh script
 
 ### Community 270 - "external-entities-api.ts"
-Cohesion: 0.33
-Nodes (9): ExternalEntitiesPage(), createExternalEntity(), deleteExternalEntity(), ExternalEntity, ExternalEntityInput, ExternalEntityType, fetchExternalEntities(), mapEntity() (+1 more)
+Cohesion: 0.20
+Nodes (7): Command, BaseCommand, Map imported roll users to system roles and primary offices., normalize_designation(), Deterministic role and office mapping rules for the NPA nominal roll.  The roll, resolve_office_code(), resolve_role()
 
 ### Community 274 - "CommonConfig"
 Cohesion: 0.18
 Nodes (7): CommonConfig, AppConfig, Deployment checks for settings that must match the real proxy chain., Warn when the trusted-proxy hop count was never configured explicitly.      DRF, throttle_proxy_chain_check(), SimpleTestCase, ThrottleProxyChainCheckTests
 
 ### Community 275 - "CorrespondenceConfig"
-Cohesion: 0.31
-Nodes (3): DocumentVisibilityTests, A department-only account inherits the division containing it., Many accounts only carry a division or department, not a directorate.
+Cohesion: 0.18
+Nodes (8): FormSubmissionListSerializer, FormSubmissionSerializer, FormTemplateSerializer, Meta, Serializers for forms app., Serializer for FormSubmission., Lightweight serializer for listing form submissions., Serializer for FormTemplate.
 
 ### Community 285 - "Configuration"
 Cohesion: 0.67
@@ -1728,24 +1784,28 @@ Cohesion: 0.67
 Nodes (3): Performance Testing Stage, Quality Assurance Stage, 🧪 Testing Strategy
 
 ### Community 292 - "National Rollout Runbook — NPA-ECM"
-Cohesion: 0.20
-Nodes (10): archive_record_visible_to(), archived_correspondence_visibility_q(), filter_archived_records(), Q, Archive filing policy shared by archive endpoints and package sharing., Limit a correspondence queryset to records the user can read in archives.      C, Whether a user may read this record through archive visibility., Levels visible within the user's org boundary (read inheritance flows up). (+2 more)
+Cohesion: 0.05
+Nodes (23): Operational lists — default 50 rows, max 100 per request., StandardPageNumberPagination, archive_record_visible_to(), archived_correspondence_visibility_q(), filter_archived_records(), Q, Archive filing policy shared by archive endpoints and package sharing., Limit a correspondence queryset to records the user can read in archives.      C (+15 more)
+
+### Community 294 - "WorkspaceQuickLinks.tsx"
+Cohesion: 0.10
+Nodes (3): APITestCase, General managers assign within a division; AGMs within a department., ScopedRoleAssignmentTests
 
 ### Community 312 - "AGENTS.md — NPA ECM"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (13): AGENTS.md — NPA ECM, Backend commands, CI/CD, Conventions, Day-to-day stack, Documentation map, Environment files, Frontend commands (+5 more)
 
 ### Community 316 - ".generate_serial_number"
-Cohesion: 0.04
-Nodes (87): HeaderFooterBand(), HeaderFooterBandProps, applyDocumentStyle(), applyRowDragHeight(), applyTableFit(), cellPositionFor(), ColorSwatchPopover(), cssPx() (+79 more)
+Cohesion: 0.05
+Nodes (77): applyDocumentStyle(), applyRowDragHeight(), applyTableFit(), cellPositionFor(), ColorSwatchPopover(), cssPx(), DEFAULT_PAGE_SETTINGS, findTableGripBox() (+69 more)
 
 ### Community 318 - ".perform_create"
 Cohesion: 0.40
 Nodes (4): _html_from_text(), Migration, Seed organization-scope minute templates for common NPA routing phrases., seed_minute_templates()
 
 ### Community 319 - ".my_preferences"
-Cohesion: 0.02
-Nodes (145): ActionsPanelProps, ActingAppointmentDialogProps, ActingMode, ActingRequestDialogProps, ActingWorkspaceProps, UserEditDialogProps, AdditionalMinuteModal(), AuditRouteDialog() (+137 more)
+Cohesion: 0.03
+Nodes (136): ActionsPanelProps, ActingAppointmentDialogProps, ActingRequestDialogProps, ActingWorkspaceProps, UserEditDialogProps, AuditRouteDialog(), AuditRouteDialogProps, ConfirmationDialog() (+128 more)
 
 ### Community 320 - "PhysicalDocumentTests"
 Cohesion: 0.14
@@ -1760,8 +1820,8 @@ Cohesion: 0.23
 Nodes (12): Hierarchy-based recipient suggestions for this correspondence., _display_name(), get_routing_suggestions(), _grade(), Correspondence, Q, User, Hierarchy-aware routing suggestions for minute and treatment modals. (+4 more)
 
 ### Community 327 - ".acknowledge"
-Cohesion: 0.18
-Nodes (7): Command, BaseCommand, Mark incomplete auto-generated form PDFs as superseded., Helpers for form-document generated PDF versions., Mark tiny auto-generated PDF stubs as superseded so the UI ignores them.      Re, supersede_incomplete_generated_pdfs(), PdfVersionCleanupTests
+Cohesion: 0.21
+Nodes (10): ApiCase, ApiCaseCorrespondenceLink, ApiCaseDocumentLink, ApiCaseFormLink, getUserDisplayName(), mapApiCase(), mapApiCaseCorrespondenceLink(), mapApiCaseDocumentLink() (+2 more)
 
 ### Community 329 - ".bulk_update"
 Cohesion: 0.29
@@ -1785,11 +1845,11 @@ Nodes (4): Check if correspondence is INWARD (coming INTO office).              
 
 ### Community 355 - "admin.py"
 Cohesion: 0.03
-Nodes (37): queue_ocr_job(), Content capture services for OCR, scanning, and batch processing., Enqueue OCR for a document unless an active job already exists.      Returns ``(, DocxExtractionSpacingTests, SimpleTestCase, Word files often pad columns with non-breaking spaces; extracted text must not k, CaptureJobRetryTests, TestCase (+29 more)
+Nodes (34): queue_ocr_job(), Content capture services for OCR, scanning, and batch processing., Enqueue OCR for a document unless an active job already exists.      Returns ``(, DocxExtractionSpacingTests, SimpleTestCase, Word files often pad columns with non-breaking spaces; extracted text must not k, CaptureJobRetryTests, TestCase (+26 more)
 
 ### Community 369 - "PostScriptParser"
-Cohesion: 0.02
-Nodes (45): addChildren(), arrayBuffersToBytes(), ChunkedStreamManager, ContextCache, decodeBitmap(), decodeIAID(), decodeInteger(), decodeMMRBitmap() (+37 more)
+Cohesion: 0.03
+Nodes (45): accessActionMeta(), AccessActivityCard(), addChildren(), AESBaseCipher, arrayBuffersToBytes(), CFF, ChunkedStreamManager, ContextCache (+37 more)
 
 ### Community 370 - "ARCFourCipher"
 Cohesion: 0.17
@@ -1799,41 +1859,45 @@ Nodes (3): make_signature(), TestCase, SealImageImmutabilityTests
 Cohesion: 0.29
 Nodes (7): 5.1 Budget Summary Table, 5.2 QA & Testing Framework, ✅ Activity 01 — Functional & UAT Testing | ₦10,000,000, 🔐 Activity 02 — Security & Penetration Testing | ₦7,000,000, 🛠️ Activity 03 — Post-Go-Live Support (12 Months) | ₦8,000,000, Budget Allocation: ₦25,000,000, SECTION 5 — QUALITY ASSURANCE, SECURITY AUDIT & SUPPORT
 
+### Community 372 - "AnnotationBorderStyle"
+Cohesion: 0.22
+Nodes (8): build_compliance_bundle(), Any, Tamper-evident audit export bundle generation., Build a ZIP compliance bundle: audit-export.csv + manifest.json + checksum.sha25, _row_for_log(), ComplianceExportTests, SimpleTestCase, Tests for tamper-evident audit export.
+
 ### Community 373 - "TextState"
 Cohesion: 0.18
-Nodes (8): APP_ROUTES, PAGE_ACCESS_KEYS, PAGE_ROUTES, PageId, PERMISSION_KEYS, PermissionKey, SidebarPermissionKey, catalog
+Nodes (9): BatchStatus, JobStatus, JobType, Meta, Content capture models for OCR, scanning, and batch processing., ScanStatus, process_batch_upload(), Celery tasks for async content capture processing. (+1 more)
 
 ### Community 375 - ".get_lifecycle_stage"
 Cohesion: 0.40
 Nodes (3): Check if correspondence is OUTWARD (going OUT OF office).                  Retur, Return the lifecycle progress stage for the progress bar., Return flow-aware lifecycle stages with timestamps for the progress bar UI.
 
 ### Community 377 - "Product UI language (Apple density)"
-Cohesion: 0.29
-Nodes (7): Detail pages already aligned, Do / don’t, Modal tokens, Product UI language (Apple density), Rules, Source of truth, Theme
+Cohesion: 0.09
+Nodes (22): Admin, Adoption audit (2026-11-27), Anatomy, Auth and public, Buttons, Choose the primitive, ConfirmDialog, Copy (+14 more)
 
 ### Community 379 - "AES128Cipher"
 Cohesion: 0.33
 Nodes (3): Command, BaseCommand, List approval-record rows that print a permission role as a designation.  Read-o
 
 ### Community 380 - "SECTION 10 — TECHNICAL ARCHITECTURE OVERVIEW"
-Cohesion: 0.15
-Nodes (11): imageToSrc(), isMetafileContentType(), MammothImage, METAFILE_TYPES, findEndOfCentralDirectory(), inflateRaw(), readZipTextEntry(), encodeGaps() (+3 more)
+Cohesion: 0.36
+Nodes (4): findEndOfCentralDirectory(), inflateRaw(), readZipTextEntry(), MAMMOTH_HTML
 
 ### Community 381 - "SECTION 12 — EXPECTED OUTCOMES & BENEFITS"
-Cohesion: 0.24
-Nodes (5): FormatCurrencyTests, FormSerialParseTests, PdfSignatureMergeTests, SimpleTestCase, _sig()
+Cohesion: 0.18
+Nodes (3): ListPayloadTests, TestCase, Queues must not inline minutes or signature artwork.      A 50-row inbox re-sent
 
 ### Community 382 - "CFFIndex"
-Cohesion: 0.29
-Nodes (7): count_online_users(), list_online_users(), online_presence_cutoff(), presence_window_seconds(), Online presence helpers for admin dashboards., OnlineUsersView, List currently online users.
+Cohesion: 0.23
+Nodes (9): count_online_users(), list_online_users(), online_presence_cutoff(), presence_window_seconds(), Online presence helpers for admin dashboards., Aggregate the last 5 one-minute buckets., read_api_timing_window(), LiveDashboardView (+1 more)
 
 ### Community 383 - "metrics.py"
-Cohesion: 0.20
-Nodes (8): CaseAnalyticsPage(), DivisionAnalyticsPage(), ExecutiveDashboardPage(), AnalyticsPage(), PerformanceAnalyticsPage(), redirectMock, replaceMock, visibility
+Cohesion: 0.23
+Nodes (7): CaseAnalyticsPage(), DivisionAnalyticsPage(), ExecutiveDashboardPage(), PerformanceAnalyticsPage(), redirectMock, replaceMock, visibility
 
 ### Community 385 - "DeviceGrayCS"
-Cohesion: 0.05
-Nodes (23): ActivityLog, AuditService, Any, Service for creating audit log entries., Extract client IP address from request., Extract user agent from request., Create an audit log entry.          Args:             user: User performing the, _generate_corr_reference() (+15 more)
+Cohesion: 0.04
+Nodes (29): ActivityLog, AuditService, Any, Service for creating audit log entries., Extract client IP address from request., Extract user agent from request., Create an audit log entry.          Args:             user: User performing the, CaseViewSet (+21 more)
 
 ### Community 386 - "ToUnicodeMap"
 Cohesion: 0.27
@@ -1848,8 +1912,8 @@ Cohesion: 0.25
 Nodes (7): memo_reference_conflict(), normalize_printed_reference(), printed_reference(), Helpers for keeping a memo's printed reference aligned with its record., Return the reference printed in a memo's HTML, if one is present., Replace the first printed ``Ref.:`` value with the canonical reference., Return an error message when a memo prints a different reference.
 
 ### Community 389 - "NetworkPdfManager"
-Cohesion: 0.24
-Nodes (8): CorrespondenceConfig, AppConfig, invalidate_sidebar_counts_cache(), Invalidate every cached sidebar count by advancing its shared version., connect_sidebar_counts_invalidation(), _invalidate_sidebar_counts_cache(), Signal wiring that keeps sidebar counts fresh after record changes., Connect relevant model writes to the sidebar-count cache version.
+Cohesion: 0.27
+Nodes (3): TestCase, Tests for the office seat holder policy., SettledSeatHolderTests
 
 ### Community 390 - "RefSet"
 Cohesion: 0.20
@@ -1863,21 +1927,29 @@ Nodes (5): Command, BaseCommand, Keep the DMS approved copy identical to the re-
 Cohesion: 0.12
 Nodes (15): 10. Re-verification (read-only) after preparation, 1. Decision, 2. Current state (evidence), 3. `superadmin` break-glass policy (the decision, in operative terms), 4. Cutover steps — `superadmin` (execute in this order, in an approved window), 5. `gmict` — what must be confirmed before matching or deactivating, 6. Recommended path — deactivate `gmict`, 7. Alternative path — match `gmict` (only if G1 and G3 confirm a real person) (+7 more)
 
+### Community 404 - ".requires_signatures"
+Cohesion: 0.31
+Nodes (3): DocumentShareTargetTests, APITestCase, One audience rule per share target — the canonical document share model.  person
+
 ### Community 407 - ".get_correspondence_links"
-Cohesion: 0.09
-Nodes (21): build_compliance_bundle(), Any, Tamper-evident audit export bundle generation., Build a ZIP compliance bundle: audit-export.csv + manifest.json + checksum.sha25, _row_for_log(), ActivityLog, Comprehensive audit log for all system activities., ActivityLogSerializer (+13 more)
+Cohesion: 0.21
+Nodes (7): URL routes for audit logs., ActivityLogViewSet, Apply list filters including optional date range for exports., Download tamper-evident audit bundle (CSV + manifest + SHA-256 checksum)., Preview manifest metadata for the current filter set (no download)., ViewSet for audit logs., Return audit logs based on user permissions — now strictly scoped.
 
 ### Community 408 - "Advanced Features"
 Cohesion: 0.20
 Nodes (10): _image_scan_pdf(), Return the primary linked DMS document and its current version.      The approve, Return ``pdf`` or ``image`` when a version carries an original scan., Read the original uploaded file for a DMS version, if it is available., Place an image scan on a clean A4 page without cropping it., Return the original scan pages as a PDF, preserving PDF pagination., _read_version_file(), _render_scan_pdf() (+2 more)
 
 ### Community 409 - ".get_parent_document"
-Cohesion: 0.06
-Nodes (17): Render a seal from persisted, server-controlled fields only.          Callers mu, Return the stored seal PNG only when it matches its recorded hash.          Read, Return a hash-verified seal PNG, regenerating it when necessary.          A cach, Verify a seal by its serial number.                  Returns:             dict w, Service for generating and managing digital seals., Resolve a TrueType font by path, independent of the process CWD., SealGenerationService, TestCase (+9 more)
+Cohesion: 0.12
+Nodes (7): ExecutiveSignatureSettingsTests, make_png(), APITestCase, A signature written before encryption existed must not vanish from Settings., SealApplicationTwoFactorTests, SealSignatureImageAccessTests, SealSignatureSnapshotTests
 
 ### Community 410 - "EvalState"
 Cohesion: 0.27
 Nodes (4): EncryptedSignatureStorage, Encrypt signature bytes before writing them to private media storage., Encrypt an existing file atomically, returning whether it changed., FileSystemStorage
+
+### Community 411 - "XFAAttribute"
+Cohesion: 0.18
+Nodes (6): api, candidate, memberOffices, offices, onCompleted, onOpenChange
 
 ### Community 412 - ".add_documents"
 Cohesion: 0.27
@@ -1885,7 +1957,7 @@ Nodes (3): EditorVersionContentTextTests, TestCase, Editor-composed versions mus
 
 ### Community 413 - ".remove_documents"
 Cohesion: 0.09
-Nodes (9): buildHuffmanTable(), Dict, findNextFileMarker(), JpegImage, prepareComponents(), _r, readDataBlock(), readUint16() (+1 more)
+Nodes (9): decodeScan(), findNextFileMarker(), JpegImage, JpegStream, prepareComponents(), _r, readDataBlock(), readUint16() (+1 more)
 
 ### Community 414 - ".active_sessions"
 Cohesion: 0.38
@@ -1896,8 +1968,8 @@ Cohesion: 0.29
 Nodes (6): _line(), prometheus_metrics(), HttpResponse, Lightweight Prometheus metrics endpoint (no django-prometheus dependency)., Expose basic service health gauges for Prometheus scraping., Root URL configuration for the ECM backend.
 
 ### Community 416 - "Advanced Features"
-Cohesion: 0.20
-Nodes (5): Store the canonical grade code on every write path., Record that this signature was used., Invalidate this seal., Check if this OTP is still valid (not expired, not used, not too many attempts)., Verify the OTP code. Returns True if valid, False otherwise.
+Cohesion: 0.11
+Nodes (13): Store the canonical grade code on every write path., Record that this signature was used., Invalidate this seal., Check if this OTP is still valid (not expired, not used, not too many attempts)., Verify the OTP code. Returns True if valid, False otherwise., Shared business constants used across apps.  Grade-related constants are re-expo, get_grade_level(), grade_is_management() (+5 more)
 
 ### Community 419 - "ContentObject"
 Cohesion: 0.20
@@ -1912,20 +1984,20 @@ Cohesion: 0.14
 Nodes (13): A — Prometheus + scale script (stay on Compose), Autoscaling (future), B — Kubernetes + HPA (real autoscaling), Concurrent users (ECMS web), Docker Compose (prod / stag) — what we have, DRM — treated as done for ECM scope, ECMS capacity & scaling notes, Hardware (+5 more)
 
 ### Community 425 - "ERPSyncRecord"
-Cohesion: 0.20
-Nodes (6): Override create to handle document creation., Generate PDF for a form document. Can be called when signatures are complete or, Create a new draft form document cloned from an existing one., Share a form with users/division/department and notify recipients.          Sign, Default signature slots when the template has none marked., signature_fields_for_template()
+Cohesion: 0.42
+Nodes (9): useThemeChartColors(), getComplianceChartColor(), getDivisionComplianceColor(), getPrintPreviewChrome(), getPriorityChartColor(), readThemeHsl(), SEAL_QR, THEME_HSL (+1 more)
 
 ### Community 427 - "🔧 Maintenance Tasks"
-Cohesion: 0.22
-Nodes (5): ActivityLogAdmin, Admin configuration for audit logs., Prevent manual creation of audit logs., Prevent modification of audit logs., Only superusers can delete audit logs.
+Cohesion: 0.29
+Nodes (4): ActivityLogAdmin, Prevent manual creation of audit logs., Prevent modification of audit logs., Only superusers can delete audit logs.
 
 ### Community 428 - ".can_be_edited"
-Cohesion: 0.11
-Nodes (8): ShareDocumentDialog, apiFetchMock, fetchUsersMock, ResizeObserverMock, sharedDocument, apiFetchMock, fetchUsersMock, ResizeObserverMock
+Cohesion: 0.22
+Nodes (4): apiFetchMock, fetchUsersMock, ResizeObserverMock, sharedDocument
 
 ### Community 429 - ".display_role"
-Cohesion: 0.19
-Nodes (9): build_approval_pdf(), _pdf_page_count(), Build the approved-copy PDF without modifying the source memo.      Page 1 (and, ApprovalRecordIntegrityTests, _flowed(), _pdf_text(), TestCase, The approval record must state only what was recorded, and only up to the approv (+1 more)
+Cohesion: 0.21
+Nodes (8): build_approval_pdf(), Build the approved-copy PDF without modifying the source memo.      Page 1 (and, ApprovalRecordIntegrityTests, _flowed(), _pdf_text(), TestCase, The approval record must state only what was recorded, and only up to the approv, Normalise table cells that wrapped across lines.
 
 ### Community 440 - ".verify_seal"
 Cohesion: 0.32
@@ -1956,8 +2028,8 @@ Cohesion: 0.25
 Nodes (6): _check_services(), health_check(), Check database, cache, and celery broker health., ICT admin dashboard aggregate: health, activity, and integration summary., Health check endpoint for monitoring and load balancers.      Returns:         -, SystemStatusView
 
 ### Community 449 - ".get_related_correspondence"
-Cohesion: 0.21
-Nodes (3): FOIAScopeTests, TestCase, FOIA record visibility is limited to the assignee unless the role is global.
+Cohesion: 0.09
+Nodes (5): DispatchTests, TestCase, FOIAScopeTests, TestCase, FOIA record visibility is limited to the assignee unless the role is global.
 
 ### Community 450 - "loading.tsx"
 Cohesion: 0.20
@@ -1968,8 +2040,8 @@ Cohesion: 0.22
 Nodes (8): Behaviour, Decision, Files changed, Pilot-flag cleanup (follow-up), Ready for production TipTap-only?, Rollback note, Tests, TipTap Phase 5 — Implementation report
 
 ### Community 452 - ".get_related_forms"
-Cohesion: 0.16
-Nodes (12): compute_executive_metrics(), compute_performance_metrics(), Server-side analytics aggregation helpers., Compute performance metrics analytics.          Returns a payload with turnaroun, Compute executive-level analytics.          Returns a payload with division metr, _create_correspondence(), Tests for analytics service helpers., test_compute_executive_metrics_includes_division_and_documents() (+4 more)
+Cohesion: 0.21
+Nodes (9): compute_performance_metrics(), Compute performance metrics analytics.          Returns a payload with turnaroun, _create_correspondence(), Tests for analytics service helpers., test_compute_executive_metrics_includes_division_and_documents(), test_compute_performance_metrics_counts(), test_compute_report_metrics_respects_division_filter(), test_performance_analytics_reports_observed_timestamp_gaps_and_omits_invalid_milestones() (+1 more)
 
 ### Community 454 - ".create_document_from_correspondence"
 Cohesion: 0.29
@@ -1979,10 +2051,6 @@ Nodes (7): Admin queue, Channels, Common resolutions, Helpdesk Operations — NP
 Cohesion: 0.12
 Nodes (12): baseCorrespondence, gmUser, mdUser, mockFetchSLATargets, mockGetDraftByCorrespondence, mockGetTemplatesForUser, mockUseCurrentUser, mockUseOrganization (+4 more)
 
-### Community 457 - ".get_case_links"
-Cohesion: 0.25
-Nodes (6): TDD: Workflow step constraint — fail on mismatch, don't silently bypass., Action, AppliesTo, Meta, Workflow and approval models., Status
-
 ### Community 459 - "form_serials.py"
 Cohesion: 0.25
 Nodes (5): Get search suggestions based on query and user history.          Args:, ViewSet for search operations., Get search suggestions.          Request body:         {             "query": "p, Find related items and potential duplicates for a record.          Request body:, SearchViewSet
@@ -1991,29 +2059,21 @@ Nodes (5): Get search suggestions based on query and user history.          Args
 Cohesion: 0.33
 Nodes (7): fail(), PATH, run_failure_case(), run_identifier_case(), run_missing_file_case(), run_success_case(), db-restore.test.sh script
 
-### Community 461 - ".can_be_recalled"
-Cohesion: 0.12
-Nodes (9): Command, BaseCommand, Freeze snapshots for approval minutes that predate approval integrity., _media_url(), Build a relative media URL for a stored approved-copy PDF., load_stored_pdf(), Return the frozen PDF, or None when no intact snapshot exists., Generate the PDF and persist it as one linked DMS approved copy. (+1 more)
-
 ### Community 462 - ".add_documents"
-Cohesion: 0.36
-Nodes (7): allocate_serial(), ensure_form_serial(), _max_existing_serial(), _parse_serial_int(), Allocate and persist form serial numbers (CHQ / HQ / form No.)., Highest numeric serial already stored on FormDocuments for this template., Ensure the PDF payload has a serial for this template.      If the form already
-
-### Community 464 - ".active_sessions"
-Cohesion: 0.29
-Nodes (5): api, overdue, processing, stats, submitted
+Cohesion: 0.31
+Nodes (3): CorrespondenceDistributionUserNameTests, TestCase, Regression tests for CC recipient names in the distribution serializer.
 
 ### Community 465 - ".end_session"
-Cohesion: 0.06
-Nodes (44): dompurify, evaluateFormula(), formatCurrency(), parseCurrency(), TableFieldRenderer(), DocumentMetadataCard(), DocumentMetadataCardProps, row() (+36 more)
+Cohesion: 0.07
+Nodes (45): evaluateFormula(), formatCurrency(), parseCurrency(), TableFieldRenderer(), DocumentMetadataCard(), DocumentMetadataCardProps, api, overdue (+37 more)
 
 ### Community 467 - ".perform_create"
 Cohesion: 0.27
 Nodes (4): Extract a snippet of text around matching query terms.                  Args:, ExtractSnippetSpacingTests, SimpleTestCase, Search snippets must not carry stored layout characters into results.
 
 ### Community 468 - ".complete"
-Cohesion: 0.28
-Nodes (4): parse_structure_data(), Parse organization_data.json, tolerating standalone section headers., ParseStructureDataTests, SimpleTestCase
+Cohesion: 0.22
+Nodes (4): api, branch, cachedRecord, Props
 
 ### Community 469 - "file-utils.ts"
 Cohesion: 0.25
@@ -2027,6 +2087,10 @@ Nodes (6): Call sites (unchanged), Completed, Deferred (not Phase 1), How to try
 Cohesion: 0.29
 Nodes (6): Approved scope, Design choices, Intent, Non-goals, Open implementation choices for the builder, Sidebar Access and Archive Governance Design
 
+### Community 472 - "tiptap-image-kit.ts"
+Cohesion: 0.04
+Nodes (20): AnnotationBorderStyle, codePointIter(), ErrorFont, escapeString(), FakeUnicodeFont, FreeTextAnnotation, getPdfColor(), HighlightAnnotation (+12 more)
+
 ### Community 473 - ".get"
 Cohesion: 0.17
 Nodes (7): mockApiFetch, mockDeleteRole, mockRefreshOrganizationData, mockToast, mockUseOrganization, ResizeObserverStub, role
@@ -2038,10 +2102,6 @@ Nodes (6): Files (open directly in Excel), FX, Open in Excel, Pricing model (imp
 ### Community 476 - "ToUnicodeMap"
 Cohesion: 0.25
 Nodes (6): api, approval(), Deferred, navigation, responseFor(), visibilityState
-
-### Community 478 - ".get_document_title"
-Cohesion: 0.07
-Nodes (56): CorrespondenceAccessLogViewSet, CorrespondenceAttachmentViewSet, CorrespondenceDelegationViewSet, CorrespondenceDistributionViewSet, CorrespondenceDocumentLinkViewSet, CorrespondenceDraftViewSet, CorrespondenceTemplateViewSet, DelegationViewSet (+48 more)
 
 ### Community 479 - ".get_document_id"
 Cohesion: 0.33
@@ -2060,28 +2120,28 @@ Cohesion: 0.33
 Nodes (6): Common Issues and Solutions, Error Handling, File Too Large, File Type Not Supported, Permission Denied, Upload Interrupted
 
 ### Community 485 - ".get_related_documents"
-Cohesion: 0.04
-Nodes (30): available_login_mfa_methods(), clear_mfa_challenge(), create_mfa_challenge(), get_challenge_user(), get_or_create_login_security(), login_mfa_globally_required(), Any, User (+22 more)
+Cohesion: 0.05
+Nodes (13): Generate a secure 6-digit OTP code., Create a new OTP for a user, invalidating any existing unused OTPs., AuthAPITests, InitialPasswordSetTests, LoginMFAStaleCookieTests, NominalRollImportTests, NominalRollMappingTests, NominalRollRoleAssignmentCommandTests (+5 more)
 
 ### Community 486 - ".get_correspondence_count"
-Cohesion: 0.40
-Nodes (4): _cache_version(), get_sidebar_counts_cache_key(), Cache helpers for the sidebar count endpoint., Return the current cache key for one user's sidebar counts.
+Cohesion: 0.25
+Nodes (5): CaptureJobViewSet, ViewSet for managing capture jobs., Set the creator when creating a capture job., Cancel a pending or processing job., Retry a failed, pending, or stuck processing job (full restart).
 
 ### Community 487 - ".is_external"
-Cohesion: 0.07
-Nodes (97): Abstract base model that uses a UUID primary key., Abstract model providing ``is_deleted`` flag instead of hard deletes., Restore a soft-deleted instance., SoftDeleteModel, UUIDModel, CaseAdmin, CaseCorrespondenceLinkAdmin, CaseCorrespondenceLinkInline (+89 more)
+Cohesion: 0.11
+Nodes (114): Abstract base model providing created/updated timestamps., Abstract base model that uses a UUID primary key., TimeStampedModel, UUIDModel, CaseAdmin, CaseCorrespondenceLinkAdmin, CaseCorrespondenceLinkInline, CaseDocumentLinkAdmin (+106 more)
 
 ### Community 489 - ".get_correspondence"
 Cohesion: 0.29
 Nodes (6): Choosing the value, Current values, How to confirm the hop count, Proxy chain and `THROTTLE_NUM_PROXIES`, What is confirmed in this repository, What is not confirmed
 
 ### Community 491 - "DocumentAPITests"
-Cohesion: 0.33
-Nodes (3): Command, BaseCommand, Seed canonical role permissions for all NPA system roles.
+Cohesion: 0.32
+Nodes (3): TestCase, Registered correspondence uses the same boundary as search and archives., RegisteredScopeTests
 
 ### Community 500 - ".get_document_title"
-Cohesion: 0.50
-Nodes (4): Advanced Features, Bulk Upload, Drag and Drop, Progress Tracking
+Cohesion: 0.25
+Nodes (4): emptyPage, ResizeObserverMock, searchMock, suggestionsMock
 
 ### Community 502 - "Best Practices"
 Cohesion: 0.50
@@ -2099,21 +2159,17 @@ Nodes (3): api, Deferred, navigation
 Cohesion: 0.22
 Nodes (8): Approaches, Behavior and data, Constraints, Goals, Intent, Non-goals, Physical Custody Handover Design, UI
 
-### Community 508 - ".get_parallel_branches"
-Cohesion: 0.40
-Nodes (5): 6.1 Budget Summary Table, 6.2 Project Management Structure, 6.3 Contingency Allocation | ₦10,000,000, Budget Allocation: ₦20,000,000, SECTION 6 — PROJECT MANAGEMENT & CONTINGENCY
+### Community 507 - "FormTemplate"
+Cohesion: 0.29
+Nodes (7): _dms_paper_html(), Wrap stored DMS HTML in the same paper CSS used by the DMS preview., Render fallback memo or certificate/record pages with ReportLab., Render the source memo pages without changing the DMS version.      HTML memos u, _render_memo_pdf(), _reportlab_pdf(), _styles()
 
 ### Community 510 - "use-sidebar-counts.ts"
 Cohesion: 0.20
 Nodes (10): _approved_copy_overlay(), _brand_approved_copy(), _merge_pdfs(), One-page overlay with the approved-copy watermark and optional seal., Stamp APPROVED COPY on every page and the seal on selected pages., Re-issue an approved copy whose approval record was corrected.      The memo pag, Join separately rendered memo and certificate pages into one PDF., Return the hash-verified server render of an issued seal. (+2 more)
 
 ### Community 513 - "flushLogs"
-Cohesion: 0.09
-Nodes (5): CFFFont, PDFFunction, PDFFunctionFactory, toNumberArray(), XFAFactory
-
-### Community 515 - ".get_related_responses"
-Cohesion: 0.50
-Nodes (4): 9.1 Grand Total Cost Summary, 9.2 Budget Distribution, 9.3 Payment Milestone Schedule (Suggested), SECTION 9 — FINANCIAL SUMMARY
+Cohesion: 0.11
+Nodes (6): CCITTFaxDecoder, CFFFont, info(), PDFFunction, PDFFunctionFactory, toNumberArray()
 
 ### Community 516 - ".validate"
 Cohesion: 0.25
@@ -2135,6 +2191,10 @@ Nodes (7): api, Deferred, request(), responseFor(), router, stats, RequestList()
 Cohesion: 0.67
 Nodes (3): Blue-Green Deployment, 🚀 Deployment Strategy, Rollback Strategy
 
+### Community 546 - "Troubleshooting"
+Cohesion: 0.29
+Nodes (3): APITestCase, Tests for the POST /correspondence/items/{id}/treat-and-respond/ endpoint., TreatAndRespondEndpointTests
+
 ### Community 553 - ".get_is_acknowledged"
 Cohesion: 0.33
 Nodes (5): Migration, move_global_rules_to_defaults(), Preserve the current global SLA values, then remove the duplicate rules., Recreate the global SLA rules from the defaults (reverse migration)., restore_global_rules()
@@ -2146,6 +2206,10 @@ Nodes (5): All 56 offices, Cutover cautions, Decision rule, Multiple-principal o
 ### Community 590 - ".patch"
 Cohesion: 0.33
 Nodes (5): Admin configuration for search module., Admin interface for SavedSearch., Admin interface for SearchHistory., SavedSearchAdmin, SearchHistoryAdmin
+
+### Community 609 - "Ui"
+Cohesion: 0.22
+Nodes (5): activeAssignments, agm, ResizeObserverMock, staffSameDivisionOtherDepartment, users
 
 ### Community 616 - "._normalise_charfields"
 Cohesion: 0.40
@@ -2161,43 +2225,99 @@ Nodes (3): UsersRolesRedirectPage(), UsersRolesRedirectPageProps, VALID_SUBTABS
 
 ### Community 625 - ".archive_old_notifications"
 Cohesion: 0.03
-Nodes (18): DetailStatusStrip(), BooleanElement, DateElement, DateTime, Decimal, encodeToXmlString(), Float, Integer (+10 more)
+Nodes (17): BooleanElement, DateElement, DateTime, Decimal, encodeToXmlString(), Float, Integer, MurmurHash3_64 (+9 more)
 
 ### Community 630 - ".get_case_links"
 Cohesion: 0.43
 Nodes (4): db_restore_align_sequences(), db_restore_snapshot(), db_restore_validate_identifier(), db-restore.sh script
 
+### Community 632 - ".get_queryset"
+Cohesion: 0.38
+Nodes (3): _scope_hierarchy_queryset(), _scope_office_queryset(), _user_can_read_full_org_hierarchy()
+
+### Community 639 - ".process_ocr"
+Cohesion: 0.33
+Nodes (4): CaptureViewSet, ViewSet for capture operations (OCR, batch processing)., Process OCR for a document.          Request body:         {             "docume, Process multiple documents in batch.          Request body:         {
+
 ### Community 640 - "cmdk"
 Cohesion: 0.67
 Nodes (3): Version History, Version Management, Version Naming
 
-### Community 642 - ".get_related_forms"
-Cohesion: 0.18
-Nodes (9): ConnectorType, ERPSyncRecord, ERPType, EventStatus, LogStatus, LogType, Meta, Integration models for webhooks, email, and external system connectors. (+1 more)
+### Community 641 - "Command"
+Cohesion: 0.33
+Nodes (3): Command, BaseCommand, Ensure the superadmin break-glass account exists (idempotent).  Real staff accou
 
-### Community 650 - ".get_validators"
-Cohesion: 0.15
-Nodes (10): Unified history: Case + FormSubmission + Correspondence + minutes., _audit_case_title(), _find_form_document_for_submission(), _generate_audit_case_number(), get_case_history(), _link_evidence_for_submission(), Audit work-item aggregate helpers.  Promotes Case(case_type=AUDIT) as the work-i, Best-effort locate FormDocument linked to a FormSubmission. (+2 more)
+### Community 644 - "Command"
+Cohesion: 0.33
+Nodes (3): Command, BaseCommand, Link legacy correspondence delegations to their assistant assignments.  Rows tha
+
+### Community 645 - "Command"
+Cohesion: 0.33
+Nodes (3): Command, BaseCommand, Reassign minutes authored by retired demo accounts to their live replacements.
+
+### Community 648 - "0077_correspondencedelegation_assistant_type_and_more.py"
+Cohesion: 0.33
+Nodes (5): backfill_assistant_kinds(), Migration, noop_reverse(), The previous shape inferred the kind from can_approve; nothing to restore., Turn the old can_approve marker into an explicit TA/PA plus permissions.      ``
+
+### Community 653 - ".deliver_webhook"
+Cohesion: 0.33
+Nodes (4): Deliver a webhook event.          Args:             webhook_event: WebhookEvent, deliver_webhook(), Deliver a webhook event asynchronously.      Args:         webhook_event_id: UUI, Test webhook delivery.
+
+### Community 655 - "Cases"
+Cohesion: 0.33
+Nodes (5): Architecture, Cases, Detail workspace (`/cases/[id]`), Overview, Related Docs
+
+### Community 656 - "LinkDocumentDialog.load-error.test.tsx"
+Cohesion: 0.33
+Nodes (4): documentRecord, mockLogError, mockQueryDocuments, mockUseOrganizationCatalogs
+
+### Community 660 - "editor-page-breaks.ts"
+Cohesion: 0.40
+Nodes (5): buildDecorations(), createSpacerDom(), pageBreakPluginKey, PageBreaks, PageSpacer
+
+### Community 662 - "Command"
+Cohesion: 0.40
+Nodes (3): Command, BaseCommand, Dry-run the nominal roll and write a row-by-row reconciliation report.
+
+### Community 663 - "Rich text editor"
+Cohesion: 0.40
+Nodes (5): Call sites, Capability, Overview, Related Docs, Rich text editor
+
+### Community 666 - "Budget Allocation: ₦35,000,000"
+Cohesion: 0.40
+Nodes (5): 3.1 Budget Summary Table, 3.2 Implementation Phasing Strategy, 3.3 Port Connectivity Requirements, Budget Allocation: ₦35,000,000, SECTION 3 — PORT & LOCATION IMPLEMENTATION
+
+### Community 667 - "UserAdmin"
+Cohesion: 0.67
+Nodes (3): Admin configuration for the accounts app., UserAdmin, DjangoUserAdmin
+
+### Community 672 - "SECTION 12 — EXPECTED OUTCOMES & BENEFITS"
+Cohesion: 0.50
+Nodes (4): 12.1 Quantifiable Benefits, 12.2 Strategic Benefits, 12.3 Competitive Positioning Summary, SECTION 12 — EXPECTED OUTCOMES & BENEFITS
+
+### Community 674 - "Troubleshooting"
+Cohesion: 0.50
+Nodes (4): File Not Opening, Permission Issues, Troubleshooting, Upload Stuck
 
 ## Knowledge Gaps
-- **2427 isolated node(s):** `Migration`, `Migration`, `Migration`, `Migration`, `Migration` (+2422 more)
+- **2484 isolated node(s):** `Migration`, `Migration`, `Migration`, `Migration`, `Migration` (+2479 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **277 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **332 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Decimal` connect `.archive_old_notifications` to `pdf.worker.min.mjs`, `OCRSignalTests`?**
-  _High betweenness centrality (0.364) - this node is a cross-community bridge._
+  _High betweenness centrality (0.365) - this node is a cross-community bridge._
 - **Why does `classify_required_level()` connect `OCRSignalTests` to `.archive_old_notifications`?**
-  _High betweenness centrality (0.364) - this node is a cross-community bridge._
-- **Why does `TemplateNamespace` connect `TemplateNamespace` to `DocumentRecord`, `badge.tsx`, `logError`, `.my_preferences`, `CaseViewSet`, `sidebar.tsx`, `pdf.worker.min.mjs`, `.generate_serial_number`, `models.py`, `serializers.py`?**
-  _High betweenness centrality (0.089) - this node is a cross-community bridge._
-- **Are the 193 inferred relationships involving `User` (e.g. with `UserAdmin` and `Command`) actually correct?**
-  _`User` has 193 INFERRED edges - model-reasoned connections that need verification._
+  _High betweenness centrality (0.365) - this node is a cross-community bridge._
+- **Why does `Event` connect `views.py` to `pdf.worker.min.mjs`, `shadow`, `badge.tsx`?**
+  _High betweenness centrality (0.105) - this node is a cross-community bridge._
+- **Are the 206 inferred relationships involving `User` (e.g. with `UserAdmin` and `Command`) actually correct?**
+  _`User` has 206 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Migration`, `Migration`, `Migration` to the rest of the system?**
-  _2427 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _2484 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `cn` be split into smaller, more focused modules?**
-  _Cohesion score 0.042094560244026434 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.04394384952560617 - nodes in this community are weakly interconnected._
 - **Should `react` be split into smaller, more focused modules?**
-  _Cohesion score 0.02134328358208955 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.036036036036036036 - nodes in this community are weakly interconnected._

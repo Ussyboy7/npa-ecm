@@ -220,7 +220,7 @@ export default function LandingPage() {
               />
             </div>
             <div className="flex flex-col">
-              <span className="text-base font-semibold uppercase tracking-wide text-primary">
+              <span className="text-base font-semibold uppercase tracking-wide text-primary-text">
                 {NPA_BRAND_NAME}
               </span>
               <span className="text-sm text-muted-foreground">Enterprise Content Management Platform</span>
@@ -255,7 +255,7 @@ export default function LandingPage() {
 
       {/* Hero */}
       <section className="mx-auto mt-16 flex w-full max-w-6xl flex-col items-center gap-10 px-6 text-center sm:mt-24">
-        <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+        <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-primary-text">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           Secure Workflow Hub
         </span>
@@ -287,7 +287,7 @@ export default function LandingPage() {
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {stats.map((stat) => (
                 <div key={stat.label} className="rounded-2xl border border-border/60 bg-background/60 p-6 text-left shadow-sm">
-                  <p className="text-3xl font-semibold text-primary">{stat.value}</p>
+                  <p className="text-3xl font-semibold text-primary-text">{stat.value}</p>
                   <p className="mt-2 text-sm text-muted-foreground">{stat.label}</p>
                 </div>
               ))}
@@ -308,7 +308,7 @@ export default function LandingPage() {
           {features.map((feature) => (
             <Card key={feature.title} className="border-border/60 bg-background/60 shadow-sm backdrop-blur transition hover:border-primary/40 hover:shadow-md">
               <CardContent className="flex flex-col gap-4 p-6">
-                <feature.icon className="h-9 w-9 text-primary" />
+                <feature.icon className="h-9 w-9 text-primary-text" />
                 <div>
                   <h3 className="text-lg font-semibold">{feature.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{feature.description}</p>
@@ -339,17 +339,17 @@ export default function LandingPage() {
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="text-sm font-semibold text-primary">{phase.phase}</span>
+                      <span className="text-sm font-semibold text-primary-text">{phase.phase}</span>
                       {phase.status === "completed" && (
                         <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       )}
                       {phase.status === "in-flight" && (
-                        <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-medium text-primary-text bg-primary/10 px-2 py-0.5 rounded-full">
                           In Flight
                         </span>
                       )}
                     </div>
-                    <h3 className="text-xl font-semibold text-foreground group-hover:text-primary mb-2">
+                    <h3 className="text-xl font-semibold text-foreground group-hover:text-primary-text mb-2">
                       {phase.title}
                     </h3>
                   </div>
@@ -384,7 +384,7 @@ export default function LandingPage() {
                 {band.modules.map((module) => (
                   <Card key={module.title} className="group border-border/60 bg-background/70 shadow-sm transition hover:border-primary/40 hover:shadow-lg">
                     <CardContent className="flex flex-col gap-3 p-6">
-                      <h4 className="text-lg font-semibold text-foreground group-hover:text-primary">
+                      <h4 className="text-lg font-semibold text-foreground group-hover:text-primary-text">
                         {module.title}
                       </h4>
                       <p className="text-sm text-muted-foreground">{module.description}</p>
@@ -400,7 +400,7 @@ export default function LandingPage() {
       {/* CTA */}
       <section className="mx-auto w-full max-w-5xl px-6">
         <div className="overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-10 text-center shadow-lg backdrop-blur">
-          <h2 className="text-3xl font-semibold tracking-tight text-primary sm:text-4xl">
+          <h2 className="text-3xl font-semibold tracking-tight text-primary-text sm:text-4xl">
             Ready to transform your ECM workflow?
           </h2>
           <p className="mt-4 text-base text-muted-foreground sm:text-lg">

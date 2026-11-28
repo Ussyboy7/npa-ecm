@@ -350,9 +350,9 @@ export function RouteRecipientPicker({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-3">
                       {recipient.type === "user" ? (
-                        <UserIcon className="h-4 w-4 shrink-0 text-primary" />
+                        <UserIcon className="h-4 w-4 shrink-0 text-primary-text" />
                       ) : (
-                        <Building2 className="h-4 w-4 shrink-0 text-primary" />
+                        <Building2 className="h-4 w-4 shrink-0 text-primary-text" />
                       )}
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{recipient.name}</p>

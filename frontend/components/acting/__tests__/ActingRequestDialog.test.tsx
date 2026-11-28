@@ -150,6 +150,21 @@ describe("ActingRequestDialog", () => {
     expect(screen.queryByText("No offices found")).toBeNull();
   });
 
+  it("reports a failed officer load instead of an empty hierarchy", async () => {
+    const user = userEvent.setup();
+    api.getEligibleActingCandidates.mockRejectedValue(new Error("network down"));
+    renderDialog();
+
+    await user.click(screen.getByRole("combobox", { name: "Office" }));
+    await user.click(await screen.findByRole("option", { name: "ICT Office" }));
+
+    expect(await screen.findByText(/Couldn't load eligible officers/)).toBeTruthy();
+    expect(screen.queryByText("Super Admin can appoint someone else.")).toBeNull();
+    expect(
+      (screen.getByRole("combobox", { name: "Suggested acting officer" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
   it("clears the form when the dialog is cancelled", async () => {
     const user = userEvent.setup();
     renderDialog();

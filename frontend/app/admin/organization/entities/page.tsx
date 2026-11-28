@@ -232,7 +232,7 @@ export default function ExternalEntitiesPage() {
                   <ListRowCard
                     key={entity.id}
                     density="dense"
-                    leading={<div className="rounded-md bg-primary/10 p-2 text-primary"><Building2 className="h-4 w-4" /></div>}
+                    leading={<div className="rounded-md bg-primary/10 p-2 text-primary-text"><Building2 className="h-4 w-4" /></div>}
                     actions={
                       <div className="flex gap-0.5">
                         <Button variant="ghost" size="sm" className="h-8 px-2.5 text-xs" onClick={() => openEdit(entity)}>Edit</Button>

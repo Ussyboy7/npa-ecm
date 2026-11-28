@@ -9,16 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -337,7 +328,7 @@ export const DocumentCommentsDialog = ({
         <DialogContent size="lg" height="fill" className="gap-3">
           <DialogHeader className="shrink-0 pr-8">
             <DialogTitle className="flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" />
+              <MessageSquare className="h-4 w-4 text-primary-text" aria-hidden="true" />
               Comments
             </DialogTitle>
             <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
@@ -438,31 +429,19 @@ export const DocumentCommentsDialog = ({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
+      <ConfirmDialog
         open={Boolean(commentToDelete)}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setCommentToDelete(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this comment?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The comment and any replies will be deleted for everyone. This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => void confirmDelete()}
-              disabled={isDeleting}
-            >
-              {isDeleting ? "Removing…" : "Remove"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Remove this comment?"
+        description="The comment and any replies are deleted for everyone. This cannot be undone."
+        confirmLabel="Remove"
+        busyLabel="Removing…"
+        tone="destructive"
+        loading={isDeleting}
+        onConfirm={() => void confirmDelete()}
+      />
     </>
   );
 };

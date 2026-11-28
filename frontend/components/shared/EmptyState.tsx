@@ -44,9 +44,9 @@ export const EmptyState = ({
 
   return (
     <Card className={cn('border', variantClasses[variant], className)}>
-      <CardContent className="flex flex-col items-center justify-center gap-3 py-12 px-6">
+      <CardContent className="flex flex-col items-center justify-center gap-2.5 px-6 py-10">
         {IconComponent && (
-          <IconComponent className="h-12 w-12 text-muted-foreground" />
+          <IconComponent className="h-10 w-10 text-muted-foreground" />
         )}
         {CustomIcon && <div className="text-muted-foreground">{CustomIcon}</div>}
         

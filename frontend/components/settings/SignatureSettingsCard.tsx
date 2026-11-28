@@ -450,7 +450,6 @@ export const SignatureSettingsCard = ({ onUnsavedChange }: SignatureSettingsCard
                 className={cn(
                   'w-full rounded-lg border border-dashed border-border/80 bg-background/60 px-4 py-10',
                   'text-center transition-colors hover:bg-muted/40',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isUploading && 'opacity-60 pointer-events-none'
                 )}
               >
@@ -659,7 +658,7 @@ export const SignatureSettingsCard = ({ onUnsavedChange }: SignatureSettingsCard
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
-            <Info className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
+            <Info className="h-4 w-4 mt-0.5 shrink-0 text-primary-text" />
             <p>You can keep this requirement on and finish 2FA setup later.</p>
           </div>
           <div className="flex gap-2 justify-end">

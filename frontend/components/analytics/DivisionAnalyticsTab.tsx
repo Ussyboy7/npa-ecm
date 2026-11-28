@@ -428,7 +428,7 @@ export function DivisionAnalyticsTab() {
                     >
                       <div className="min-w-0">
                         {division.id ? (
-                          <Link href={`/admin/organization?tab=offices&division=${encodeURIComponent(division.id)}`} className="truncate text-[13px] font-medium text-primary hover:underline">
+                          <Link href={`/admin/organization?tab=offices&division=${encodeURIComponent(division.id)}`} className="truncate text-[13px] font-medium text-primary-text hover:underline">
                             {division.name}
                           </Link>
                         ) : <p className="truncate text-[13px] font-medium">{division.name}</p>}
@@ -471,7 +471,7 @@ export function DivisionAnalyticsTab() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
                         {division.id ? (
-                          <Link href={`/admin/organization?tab=offices&division=${encodeURIComponent(division.id)}`} className="text-[13px] font-medium text-primary hover:underline">
+                          <Link href={`/admin/organization?tab=offices&division=${encodeURIComponent(division.id)}`} className="text-[13px] font-medium text-primary-text hover:underline">
                             {division.name}
                           </Link>
                         ) : <p className="text-[13px] font-medium">{division.name}</p>}

@@ -165,6 +165,14 @@ class MinuteRecallTests(TestCase):
         self.assertFalse(entry.metadata["approved_copy_withdrawn"])
         self.assertEqual(entry.metadata["approved_copy_document_ids"], [])
 
+        # The thread needs the actor, not just the audit entry.
+        self.minute_b.refresh_from_db()
+        serialized = MinuteSerializer(self.minute_b).data
+        self.assertEqual(
+            serialized["recalled_by_name"],
+            self.user_b.get_full_name() or self.user_b.username,
+        )
+
     def test_cannot_recall_after_the_recipient_opens_it(self):
         self.minute_b.is_opened = True
         self.minute_b.opened_at = timezone.now()
@@ -351,6 +359,16 @@ class MinuteRecallTests(TestCase):
             detail.data["recalled_documents"][0]["title"], approved_copy.title
         )
         self.assertIsNotNone(detail.data["recalled_documents"][0]["recalled_at"])
+
+        recalled_minute = next(
+            minute
+            for minute in detail.data["minutes"]
+            if str(minute["id"]) == str(approval.id)
+        )
+        self.assertFalse(recalled_minute["seal_data"]["is_valid"])
+        self.assertIn(
+            "ecalled", recalled_minute["seal_data"]["invalidated_reason"]
+        )
 
         # The audit trail names the withdrawn document and says it was withdrawn.
         recall_log = ActivityLog.objects.get(

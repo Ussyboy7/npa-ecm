@@ -170,8 +170,8 @@ export const MinuteThreadPanel = ({
                   <li key={minuteItem.id} className="relative flex flex-col gap-0">
                     {showBranchHeader && (
                       <div className="mb-2 ml-11 flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-1.5">
-                        <Users className="h-3.5 w-3.5 text-primary shrink-0" />
-                        <span className={cn(corrType.caption, 'font-medium text-primary')}>
+                        <Users className="h-3.5 w-3.5 text-primary-text shrink-0" />
+                        <span className={cn(corrType.caption, 'font-medium text-primary-text')}>
                           Assignment → {branchHeaderLabel(minuteItem)}
                         </span>
                         {minuteItem.assignmentOutcome && (
@@ -219,7 +219,7 @@ export const MinuteThreadPanel = ({
                             minuteItem.isRecalled
                               ? 'bg-destructive/10 text-destructive'
                               : isOwn
-                                ? 'bg-primary/10 text-primary'
+                                ? 'bg-primary/10 text-primary-text'
                                 : 'bg-muted text-muted-foreground',
                           )}
                         >
@@ -249,7 +249,7 @@ export const MinuteThreadPanel = ({
                     >
                       <button
                         type="button"
-                        className="block w-full rounded-xl px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="block w-full rounded-xl px-2.5 py-2 text-left"
                         onClick={() => onMinuteClick(minuteItem)}
                       >
                       <div className="flex items-start justify-between gap-2 min-w-0">
@@ -273,6 +273,21 @@ export const MinuteThreadPanel = ({
                               <Users className="h-3 w-3 text-muted-foreground" aria-label="Parallel" />
                             )}
                           </div>
+                          {minuteItem.isRecalled && (
+                            <>
+                              <p className="mt-1 break-words text-[11px] leading-snug text-destructive/90">
+                                Recalled by {minuteItem.recalledByName ?? displayName}
+                                {minuteItem.recalledAt
+                                  ? ` · ${formatRoutingDateTime(minuteItem.recalledAt)}`
+                                  : ''}
+                              </p>
+                              {minuteItem.recallReason && (
+                                <p className="mt-0.5 break-words text-[11px] leading-snug text-muted-foreground">
+                                  “{minuteItem.recallReason}”
+                                </p>
+                              )}
+                            </>
+                          )}
                           {(routeLabel ||
                             (minuteItem.actedByAssistant &&
                               minuteItem.performedByName &&
@@ -282,7 +297,7 @@ export const MinuteThreadPanel = ({
                               {minuteItem.actedByAssistant &&
                                 minuteItem.performedByName &&
                                 isOwn && (
-                                  <span className="text-primary/70">
+                                  <span className="text-primary-text">
                                     {' '}
                                     (via {minuteItem.performedByName})
                                   </span>

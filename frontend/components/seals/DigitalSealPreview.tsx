@@ -428,7 +428,7 @@ export const DigitalSealPreview = forwardRef<DigitalSealPreviewHandle, DigitalSe
         <p className="font-semibold text-foreground">{officeTitle}</p>
         <p className="font-mono text-xs">{serial}</p>
         {showQR && (
-          <p className="text-xs mt-1 text-primary">
+          <p className="text-xs mt-1 text-primary-text">
             Scan QR to verify
           </p>
         )}

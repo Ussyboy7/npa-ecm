@@ -354,7 +354,7 @@ export const DocumentMetadataEditDialog = ({
         <DialogContent size="xl" height="fill">
           <DialogHeader className="shrink-0">
             <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-primary" />
+              <FileText className="h-4 w-4 text-primary-text" />
               Edit Document Metadata
             </DialogTitle>
             <DialogDescription>
@@ -365,7 +365,7 @@ export const DocumentMetadataEditDialog = ({
             {/* Basic Information Section */}
             <div className="space-y-4">
               <div className="flex items-center gap-2 pb-2 border-b">
-                <FileText className="h-4 w-4 text-primary" />
+                <FileText className="h-4 w-4 text-primary-text" />
                 <h3 className="text-sm font-semibold">Basic Information</h3>
               </div>
               <div className="space-y-4">
@@ -436,7 +436,7 @@ export const DocumentMetadataEditDialog = ({
             {/* Access, Classification & Protection */}
             <div className="space-y-4">
               <div className="flex items-center gap-2 pb-2 border-b">
-                <AlertTriangle className="h-4 w-4 text-primary" />
+                <AlertTriangle className="h-4 w-4 text-primary-text" />
                 <h3 className="text-sm font-semibold">Access, Classification &amp; Protection</h3>
               </div>
               <div className="space-y-4">
@@ -593,7 +593,7 @@ export const DocumentMetadataEditDialog = ({
             {/* Organization */}
             <div className="space-y-4">
               <div className="flex items-center gap-2 pb-2 border-b">
-                <FileText className="h-4 w-4 text-primary" />
+                <FileText className="h-4 w-4 text-primary-text" />
                 <h3 className="text-sm font-semibold">Organization</h3>
               </div>
               <div className="space-y-4">
@@ -664,7 +664,7 @@ export const DocumentMetadataEditDialog = ({
             {/* Additional Metadata Section */}
             <div className="space-y-4">
               <div className="flex items-center gap-2 pb-2 border-b">
-                <FileText className="h-4 w-4 text-primary" />
+                <FileText className="h-4 w-4 text-primary-text" />
                 <h3 className="text-sm font-semibold">Additional Metadata</h3>
               </div>
               <div className="space-y-4">
@@ -773,7 +773,7 @@ export const DocumentMetadataEditDialog = ({
                               setMetadataDraft((prev) => ({ ...prev, tags: tags.join(', ') }));
                               setHasUnsavedChanges(true);
                             }}
-                            className="ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                            className="ml-1 rounded-full"
                           >
                             <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
                           </button>

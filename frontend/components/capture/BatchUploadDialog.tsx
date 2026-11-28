@@ -335,7 +335,7 @@ export const BatchUploadDialog = ({ open, onOpenChange, onComplete }: BatchUploa
         return <XCircle className="h-4 w-4 text-red-500" />;
       case 'uploading':
       case 'processing':
-        return <Loader2 className="h-4 w-4 animate-spin text-primary" />;
+        return <Loader2 className="h-4 w-4 animate-spin text-primary-text" />;
       default:
         return <FileText className="h-4 w-4 text-muted-foreground" />;
     }

@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef, useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import type { Correspondence, Minute, OfficeMembership, User } from '@/lib/npa-structure';
+import type { Correspondence, Minute, OfficeMembership, ParallelBranch, User } from '@/lib/npa-structure';
 import { ActionsPanel } from './ActionsPanel';
 import { MinuteThreadPanel } from './MinuteThreadPanel';
 import { CorrespondenceInfoPanel } from './CorrespondenceInfoPanel';
@@ -22,6 +22,9 @@ interface RoutingPanelProps {
   activeUser: User;
   isCompleted: boolean;
   isCurrentUserTurn: boolean;
+  /** Set when the turn comes from the viewer's parallel assignment. */
+  parallelAssignment?: ParallelBranch | null;
+  onBranchAssignmentChange?: (branch: ParallelBranch | null) => void;
   isForInformationOnly: boolean;
   distributionPurpose?: 'action' | 'information' | null;
   distributionEntryId?: string | null;
@@ -58,6 +61,8 @@ export function RoutingPanel({
   activeUser,
   isCompleted,
   isCurrentUserTurn,
+  parallelAssignment,
+  onBranchAssignmentChange,
   isForInformationOnly,
   distributionPurpose,
   distributionEntryId,
@@ -234,6 +239,7 @@ export function RoutingPanel({
               onReassign={onReassign}
               isCompleted={isCompleted}
               isCurrentUserTurn={isCurrentUserTurn}
+              parallelAssignment={parallelAssignment}
               isForInformationOnly={isForInformationOnly}
               distributionPurpose={distributionPurpose}
               distributionEntryId={distributionEntryId}
@@ -256,6 +262,7 @@ export function RoutingPanel({
               <ParallelRoutingSummary
                 correspondenceId={correspondence.id}
                 onViewAssignments={() => setActiveTab('info')}
+                onAssignmentChange={onBranchAssignmentChange}
               />
             )}
           </div>

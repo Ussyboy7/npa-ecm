@@ -119,12 +119,15 @@ export const UserEditDialog = ({ open, onOpenChange, user }: UserEditDialogProps
         // user.systemRole is already a UUID (shouldn't happen, but handle it)
         roleId = user.systemRole;
       }
-      const nameParts = (user.name || "").trim().split(/\s+/);
+      // Use the stored name parts: the display name already contains the
+      // middle name, so splitting it would append that name to the last name
+      // again on every save.
+      const nameParts = (user.name || "").trim().split(/\s+/).filter(Boolean);
       setFormData({
         username: user.username ?? "",
-        firstName: nameParts[0] ?? "",
+        firstName: user.firstName?.trim() || nameParts[0] || "",
         middleName: user.middleName ?? "",
-        lastName: nameParts.slice(1).join(" ") || "",
+        lastName: user.lastName?.trim() || nameParts.slice(1).join(" "),
         honorific: user.honorific ?? "",
         systemRole: roleId, // Store role ID for form submission
         gradeLevel: user.gradeLevel ?? "",
@@ -425,8 +428,8 @@ export const UserEditDialog = ({ open, onOpenChange, user }: UserEditDialogProps
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg" height="fill">
-        <DialogHeader className="shrink-0">
+      <DialogContent size="lg" density="flush" className="flex max-h-[92vh] flex-col overflow-hidden">
+        <DialogHeader className="shrink-0 space-y-1 border-b border-border/60 py-4 pl-5 pr-12 sm:pl-6 sm:pr-14">
           <DialogTitle>{user ? 'Edit User Access' : 'Create New User'}</DialogTitle>
           <DialogDescription>
             {user
@@ -435,7 +438,8 @@ export const UserEditDialog = ({ open, onOpenChange, user }: UserEditDialogProps
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex-1 min-h-0 overflow-y-auto space-y-6 pr-2 -mr-2">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
           {/* User Info Display (Edit Mode) */}
           {user && (
             <div className="rounded-md border bg-muted/30 p-3 space-y-1">
@@ -1275,8 +1279,9 @@ export const UserEditDialog = ({ open, onOpenChange, user }: UserEditDialogProps
               </div>
             </>
           )}
+          </div>
 
-          <DialogFooter>
+          <DialogFooter className="shrink-0 gap-2 border-t border-border/60 bg-background/80 px-5 py-3 backdrop-blur sm:px-6">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>

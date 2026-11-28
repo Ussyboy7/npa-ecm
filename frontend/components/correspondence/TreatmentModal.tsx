@@ -1160,14 +1160,14 @@ const TreatmentModalComponent = ({ correspondence, isOpen, onClose }: TreatmentM
             type="button"
             onClick={() => onClose()}
             aria-label="Close composer"
-            className="absolute right-3 top-3 rounded-full p-1.5 opacity-70 ring-offset-background transition-opacity hover:bg-accent hover:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+            className="absolute right-3 top-3 rounded-full p-1.5 opacity-70 transition-opacity hover:bg-accent hover:text-muted-foreground hover:opacity-100"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" aria-hidden="true" />
+            <FileText className="h-5 w-5 text-primary-text" aria-hidden="true" />
             Treat & Respond
             {hasDraft && (
               <Badge variant="secondary" className="ml-2 text-xs">Draft</Badge>
@@ -1310,7 +1310,7 @@ const TreatmentModalComponent = ({ correspondence, isOpen, onClose }: TreatmentM
 <div className="flex items-center justify-between gap-2 min-w-0">
                           <div className="flex items-center gap-3 min-w-0 flex-1">
                             <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                              <FileText className="h-5 w-5 text-primary" />
+                              <FileText className="h-5 w-5 text-primary-text" />
                             </div>
                             <div className="flex-1 min-w-0 overflow-hidden">
                               <p className="text-sm font-medium truncate">{selectedDoc.title}</p>

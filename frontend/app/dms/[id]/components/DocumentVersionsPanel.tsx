@@ -278,7 +278,7 @@ export function DocumentVersionsPanel({
               {hasOCRText && (
                 <button
                   type="button"
-                  className="mt-1.5 text-[10px] text-primary hover:underline"
+                  className="mt-1.5 text-[10px] text-primary-text hover:underline"
                   onClick={() => onPreviewVersion(version)}
                 >
                   OCR text available — view
@@ -320,7 +320,7 @@ export function DocumentVersionsPanel({
         <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-sm font-semibold flex items-center gap-2">
-              <Layers className="h-4 w-4 text-primary" />
+              <Layers className="h-4 w-4 text-primary-text" />
               Version history
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">Issued versions are preserved; revisions create new versions</p>

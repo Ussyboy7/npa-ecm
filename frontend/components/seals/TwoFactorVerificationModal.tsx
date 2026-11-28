@@ -348,13 +348,13 @@ export function TwoFactorVerificationModal({
         <DialogContent size="sm" height="fill">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-primary" />
+              <Shield className="h-5 w-5 text-primary-text" />
               {title}
             </DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <Loader2 className="h-8 w-8 animate-spin text-primary-text" />
           </div>
         </DialogContent>
       </Dialog>
@@ -366,7 +366,7 @@ export function TwoFactorVerificationModal({
       <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Shield className="h-5 w-5 text-primary" />
+            <Shield className="h-5 w-5 text-primary-text" />
             {title}
           </DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -636,7 +636,7 @@ export function TwoFactorVerificationModal({
               // TOTP already set up - verify
               <div className="space-y-4">
                 <div className="text-center">
-                  <Smartphone className="h-8 w-8 mx-auto text-primary mb-2" />
+                  <Smartphone className="h-8 w-8 mx-auto text-primary-text mb-2" />
                   <p className="text-sm">
                     Enter the 6-digit code from your authenticator app
                   </p>
@@ -679,7 +679,7 @@ export function TwoFactorVerificationModal({
 
           <TabsContent value="backup_code" className="space-y-4 mt-4">
             <div className="text-center space-y-2">
-              <KeyRound className="h-8 w-8 mx-auto text-primary" />
+              <KeyRound className="h-8 w-8 mx-auto text-primary-text" />
               <p className="text-sm">Enter one of your unused backup codes.</p>
               <p className="text-xs text-muted-foreground">
                 Each code works once and is replaced when you generate a new set.

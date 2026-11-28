@@ -28,17 +28,7 @@ import {
   registryQueueEmptyIconClass,
 } from "@/components/shared/registry-queue-styles";
 import { cn } from "@/lib/utils";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   loadTemplates,
@@ -229,6 +219,7 @@ function TemplatesHubForm() {
     contentHtml: string;
   } | null>(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [showDocDeleteConfirm, setShowDocDeleteConfirm] = useState(false);
 
   // ============ WORKFLOW TEMPLATES STATE ============
   const [workflowTemplates, setWorkflowTemplates] = useState<WorkflowTemplate[]>([]);
@@ -1149,9 +1140,9 @@ function TemplatesHubForm() {
                     leading={(
                       <div className={cn(correspondenceQueueLeadingBoxClass, "p-1.5", "bg-primary/10")}>
                         {isMinute ? (
-                          <MessageSquare className={cn(correspondenceQueueLeadingIconClass, "text-primary")} />
+                          <MessageSquare className={cn(correspondenceQueueLeadingIconClass, "text-primary-text")} />
                         ) : (
-                          <FileEdit className={cn(correspondenceQueueLeadingIconClass, "text-primary")} />
+                          <FileEdit className={cn(correspondenceQueueLeadingIconClass, "text-primary-text")} />
                         )}
                       </div>
                     )}
@@ -1217,31 +1208,10 @@ function TemplatesHubForm() {
                 <div className="flex justify-between shrink-0 border-t border-border/60 pt-4 mt-2">
                   <div>
                     {selectedTemplateId ? (
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="outline" size="sm" className="text-destructive">
-                            <Trash2 className="h-4 w-4 mr-1" />
-                            Delete
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete this template?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              “{title || "This template"}” will be permanently removed. Existing documents created from it are not affected. This cannot be undone.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={handleDeleteDocTemplate}
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            >
-                              Delete template
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => setShowDocDeleteConfirm(true)}>
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Delete
+                      </Button>
                     ) : null}
                   </div>
                   <div className="flex gap-2">
@@ -1254,27 +1224,19 @@ function TemplatesHubForm() {
                   </div>
                 </div>
 
-                <AlertDialog open={showDiscardConfirm} onOpenChange={setShowDiscardConfirm}>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Your edits to this template have not been saved.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Keep editing</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={() => {
-                          setShowDiscardConfirm(false);
-                          closeTemplateEditor();
-                        }}
-                      >
-                        Discard
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                <ConfirmDialog
+                  open={showDiscardConfirm}
+                  onOpenChange={setShowDiscardConfirm}
+                  title="Discard unsaved changes?"
+                  description="Your edits to this template have not been saved."
+                  confirmLabel="Discard"
+                  cancelLabel="Keep editing"
+                  tone="destructive"
+                  onConfirm={() => {
+                    setShowDiscardConfirm(false);
+                    closeTemplateEditor();
+                  }}
+                />
               </DialogContent>
             </Dialog>
           </div>
@@ -1412,25 +1374,25 @@ function TemplatesHubForm() {
           </div>
           ) : null}
 
-            <TabsContent value="documents" className="mt-2 focus-visible:outline-none">
+            <TabsContent value="documents" className="mt-2">
               {renderDocumentMinutePanel("document")}
             </TabsContent>
 
-            <TabsContent value="minutes" className="mt-2 focus-visible:outline-none">
+            <TabsContent value="minutes" className="mt-2">
               {renderDocumentMinutePanel("minute")}
             </TabsContent>
 
-            <TabsContent value="cases" className="mt-2 focus-visible:outline-none">
+            <TabsContent value="cases" className="mt-2">
               <CaseTemplatesPanel searchQuery={caseSearch} typeFilter={caseTypeFilter} />
             </TabsContent>
 
-            <TabsContent value="references" className="mt-2 focus-visible:outline-none">
+            <TabsContent value="references" className="mt-2">
               <div className="rounded-xl border border-border/60 p-4">
                 <ReferencePanel onStatsChange={setReferenceStats} />
               </div>
             </TabsContent>
 
-                        <TabsContent value="workflows" className="mt-2 focus-visible:outline-none">
+                        <TabsContent value="workflows" className="mt-2">
             <div className="rounded-xl border border-border/60 p-4 space-y-4">
                   {workflowLoading ? (
                     <LoadingState message="Loading workflow templates…" />
@@ -1467,7 +1429,7 @@ function TemplatesHubForm() {
                                     onRowClick={() => setWorkflowPreviewId(template.id)}
                                     leading={(
                                       <div className={cn(correspondenceQueueLeadingBoxClass, "p-1.5", "bg-primary/10")}>
-                                        <GitBranch className={cn(correspondenceQueueLeadingIconClass, "text-primary")} />
+                                        <GitBranch className={cn(correspondenceQueueLeadingIconClass, "text-primary-text")} />
                                       </div>
                                     )}
                                     actions={
@@ -1544,7 +1506,7 @@ function TemplatesHubForm() {
             </div>
             </TabsContent>
 
-            <TabsContent value="forms" className="mt-6 focus-visible:outline-none">
+            <TabsContent value="forms" className="mt-6">
               <div className="rounded-xl border border-border/60 p-4 space-y-4">
                   {formLoading ? (
                     <LoadingState message="Loading form templates…" />
@@ -1582,7 +1544,7 @@ function TemplatesHubForm() {
                             onRowClick={() => setFormPreviewId(template.id)}
                             leading={(
                               <div className={cn(correspondenceQueueLeadingBoxClass, "p-1.5", "bg-primary/10")}>
-                                <FormInput className={cn(correspondenceQueueLeadingIconClass, "text-primary")} />
+                                <FormInput className={cn(correspondenceQueueLeadingIconClass, "text-primary-text")} />
                               </div>
                             )}
                             actions={
@@ -1690,91 +1652,74 @@ function TemplatesHubForm() {
         </Dialog>
 
         {/* Delete Form Confirmation */}
-        <AlertDialog open={showFormDeleteConfirm} onOpenChange={setShowFormDeleteConfirm}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Template</AlertDialogTitle>
-              <AlertDialogDescription>
-                <div className="space-y-3">
-                  <p>
-                    Are you sure you want to delete <strong>"{formToDelete?.name}"</strong>? This action cannot be undone.
-                  </p>
-                  <div className="space-y-2">
-                    <Label htmlFor="form-delete-confirm">Type "DELETE" to confirm:</Label>
-                    <Input
-                      id="form-delete-confirm"
-                      value={formDeleteConfirmText}
-                      onChange={(e) => setFormDeleteConfirmText(e.target.value)}
-                      placeholder="DELETE"
-                      className="font-mono"
-                    />
-                  </div>
-                </div>
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel
-                onClick={() => {
-                  setShowFormDeleteConfirm(false);
-                  setFormToDelete(null);
-                  setFormDeleteConfirmText("");
-                }}
-              >
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleDeleteForm}
-                className="bg-destructive text-destructive-foreground"
-              >
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open={showFormDeleteConfirm}
+          onOpenChange={(open) => {
+            setShowFormDeleteConfirm(open);
+            if (!open) {
+              setFormToDelete(null);
+              setFormDeleteConfirmText("");
+            }
+          }}
+          title="Delete this form template?"
+          description={`Permanently delete ${formToDelete?.name ?? "this form template"}. Type DELETE to confirm.`}
+          confirmLabel="Delete template"
+          tone="destructive"
+          confirmDisabled={formDeleteConfirmText !== "DELETE"}
+          onConfirm={() => void handleDeleteForm()}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="form-delete-confirm">Type DELETE to confirm</Label>
+            <Input
+              id="form-delete-confirm"
+              value={formDeleteConfirmText}
+              onChange={(e) => setFormDeleteConfirmText(e.target.value)}
+              placeholder="DELETE"
+              className="font-mono"
+            />
+          </div>
+        </ConfirmDialog>
 
         {/* Delete Workflow Confirmation */}
-        <AlertDialog open={showWorkflowDeleteConfirm} onOpenChange={setShowWorkflowDeleteConfirm}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Workflow Template</AlertDialogTitle>
-              <AlertDialogDescription>
-                <div className="space-y-3">
-                  <p>
-                    Are you sure you want to delete <strong>"{workflowToDelete?.name}"</strong>? This action cannot be undone.
-                  </p>
-                  <div className="space-y-2">
-                    <Label htmlFor="delete-confirm">Type "DELETE" to confirm:</Label>
-                    <Input
-                      id="delete-confirm"
-                      value={deleteConfirmText}
-                      onChange={(e) => setDeleteConfirmText(e.target.value)}
-                      placeholder="DELETE"
-                      className="font-mono"
-                    />
-                  </div>
-                </div>
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel
-                onClick={() => {
-                  setShowWorkflowDeleteConfirm(false);
-                  setWorkflowToDelete(null);
-                  setDeleteConfirmText("");
-                }}
-              >
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleDeleteWorkflow}
-                disabled={deleteConfirmText !== "DELETE"}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                Delete Template
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open={showWorkflowDeleteConfirm}
+          onOpenChange={(open) => {
+            setShowWorkflowDeleteConfirm(open);
+            if (!open) {
+              setWorkflowToDelete(null);
+              setDeleteConfirmText("");
+            }
+          }}
+          title="Delete this workflow template?"
+          description={`Permanently delete ${workflowToDelete?.name ?? "this workflow template"}. Type DELETE to confirm.`}
+          confirmLabel="Delete template"
+          tone="destructive"
+          confirmDisabled={deleteConfirmText !== "DELETE"}
+          onConfirm={() => void handleDeleteWorkflow()}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="delete-confirm">Type DELETE to confirm</Label>
+            <Input
+              id="delete-confirm"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="DELETE"
+              className="font-mono"
+            />
+          </div>
+        </ConfirmDialog>
+        <ConfirmDialog
+          open={showDocDeleteConfirm}
+          onOpenChange={setShowDocDeleteConfirm}
+          title="Delete this template?"
+          description={`Permanently remove “${title || "this template"}”. Existing documents created from it are not affected.`}
+          confirmLabel="Delete template"
+          tone="destructive"
+          onConfirm={async () => {
+            await handleDeleteDocTemplate();
+            setShowDocDeleteConfirm(false);
+          }}
+        />
         </ClientErrorBoundary>
       )}
     </>

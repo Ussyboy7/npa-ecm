@@ -153,10 +153,10 @@ function ActingWorkspaceBase(
               <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setShowInactive((value) => !value)}>{showInactive ? "Show active only" : "Include ended"}</Button>
             </div>
           </div>
-          <TabsContent value="appointments" className="mt-0 focus-visible:outline-none">
+          <TabsContent value="appointments" className="mt-0">
             <AppointmentList mode="admin" appointments={appointments} loading={loading} endingId={endingId} onEnd={handleEnd} />
           </TabsContent>
-          <TabsContent value="requests" className="mt-0 focus-visible:outline-none">
+          <TabsContent value="requests" className="mt-0">
             <RequestList mode="admin" requests={requests} loading={loading} onAppoint={openAppointmentFromRequest} onDismiss={handleDismiss} dismissingId={dismissingId} />
           </TabsContent>
         </Tabs>
@@ -213,7 +213,7 @@ function AppointmentList({
   }
   if (!appointments.length) return <EmptyState icon="inbox" title="No acting appointments" message="No appointments match this view." />;
   return <div className="grid gap-4">{appointments.map((appointment) => (
-    <ListRowCard key={appointment.id} density="dense" leading={<div className="rounded-md bg-primary/10 p-2 text-primary"><UserCheck className="h-4 w-4" /></div>}
+    <ListRowCard key={appointment.id} density="dense" leading={<div className="rounded-md bg-primary/10 p-2 text-primary-text"><UserCheck className="h-4 w-4" /></div>}
       actions={appointment.isActive ? <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={() => onEnd(appointment)} disabled={endingId === appointment.id}><Ban className="mr-1.5 h-3.5 w-3.5" />{endingId === appointment.id ? "Ending…" : mode === "admin" ? "End appointment" : "End & reclaim seat"}</Button> : null}>
       <div className="space-y-1.5"><p className="truncate text-sm font-semibold tracking-tight">{appointment.officeName}{appointment.officeCode ? ` (${appointment.officeCode})` : ""}</p><div className="flex flex-wrap items-center gap-1.5"><span className="text-xs text-muted-foreground">{appointment.actingUserName} acting for {appointment.principalName || "the vacant office"}</span><Badge variant={appointment.isActive ? "default" : "secondary"} className="text-[10px]">{appointment.isActive ? appointment.isCurrentlyEffective ? "Active" : "Scheduled" : "Ended"}</Badge></div><p className="text-xs text-muted-foreground">From {formatDate(appointment.startsAt)} · Until {formatDate(appointment.endsAt)} · {appointment.itemsTransferred} transferred{!appointment.isActive ? ` · ${appointment.itemsReclaimed} reclaimed` : ""}</p>{appointment.reason ? <p className="text-xs text-muted-foreground">{appointment.reason}</p> : null}</div>
     </ListRowCard>
@@ -233,7 +233,7 @@ function RequestList({
   if (loading) return <LoadingState message="Loading acting requests…" />;
   if (!requests.length) return <EmptyState icon="inbox" title={mode === "admin" ? "No pending requests" : "No acting requests"} message={mode === "admin" ? "There are no pending acting requests." : "Office members can request help when a seat holder is unreachable."} />;
   return <div className="space-y-4">{requests.map((request) => mode === "admin" ? (
-    <ListRowCard key={request.id} density="dense" leading={<div className="rounded-md bg-primary/10 p-2 text-primary"><UserCheck className="h-4 w-4" /></div>}
+    <ListRowCard key={request.id} density="dense" leading={<div className="rounded-md bg-primary/10 p-2 text-primary-text"><UserCheck className="h-4 w-4" /></div>}
       actions={<div className="flex flex-wrap gap-1"><Button size="sm" className="h-8 px-2.5 text-xs" onClick={() => onAppoint?.(request)}>Appoint</Button><Button size="sm" variant="outline" className="h-8 px-2.5 text-xs" onClick={() => onDismiss?.(request)} disabled={dismissingId === request.id}>{dismissingId === request.id ? "Dismissing…" : "Dismiss"}</Button></div>}>
       <div className="space-y-1.5"><p className="truncate text-sm font-semibold tracking-tight">{request.officeName}</p><span className="text-xs text-muted-foreground">For {request.principalName} · requested by {request.requestedByName}</span><Badge className="ml-2 text-[10px]">{request.pendingItemCount} open items</Badge><p className="text-xs text-muted-foreground">{request.reason}</p>{request.suggestedActingUserName ? <p className="text-xs text-muted-foreground">Suggested: {request.suggestedActingUserName}</p> : null}</div>
     </ListRowCard>

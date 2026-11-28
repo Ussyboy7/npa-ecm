@@ -52,7 +52,7 @@ export function CorrespondenceContextCard({
 
   return (
     <div className="flex flex-wrap items-start gap-3 rounded-2xl border border-border/60 bg-muted/30 p-4">
-      <FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+      <FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold leading-snug">{correspondence.subject}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">

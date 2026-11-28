@@ -143,7 +143,7 @@ function SentCorrespondenceCardContent({
                 ? "text-destructive"
                 : item.priority === "high"
                   ? "text-warning"
-                  : "text-primary",
+                  : "text-primary-text",
             )}
           />
         </div>

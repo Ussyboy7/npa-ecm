@@ -5,16 +5,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useOrganizationCatalogs } from "@/hooks/use-organization-catalogs";
 import { useUserLookup } from "@/hooks/use-user-lookup";
 import { apiFetch } from "@/lib/api/dms";
@@ -211,7 +202,7 @@ export function DocumentAccessCard({
     <div className="rounded-xl bg-muted/30 px-3 py-2.5 space-y-2.5 min-w-0">
       <div className="flex items-center justify-between gap-2 min-w-0">
         <p className="text-[13px] font-semibold tracking-tight flex items-center gap-1.5 min-w-0 truncate">
-          <Users className="h-3.5 w-3.5 text-primary shrink-0" />
+          <Users className="h-3.5 w-3.5 text-primary-text shrink-0" />
           Access
           {accessCount > 0 ? (
             <Badge variant="secondary" className="h-4 px-1.5 text-[10px] tabular-nums">
@@ -339,35 +330,23 @@ export function DocumentAccessCard({
         </ul>
       )}
 
-      <AlertDialog
+      <ConfirmDialog
         open={Boolean(permissionToRemove)}
         onOpenChange={(open) => {
           if (!open) setPermissionToRemove(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this access?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {permissionToRemove
-                ? `${describeGrant(permissionToRemove, lookups).title} will no longer be able to open this document.`
-                : ""}{" "}
-              You can grant it again later.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (permissionToRemove) void removePermission(permissionToRemove);
-              }}
-            >
-              Remove access
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Remove this access?"
+        description={
+          permissionToRemove
+            ? `${describeGrant(permissionToRemove, lookups).title} will no longer be able to open this document.`
+            : undefined
+        }
+        confirmLabel="Remove access"
+        tone="destructive"
+        onConfirm={() => {
+          if (permissionToRemove) void removePermission(permissionToRemove);
+        }}
+      />
     </div>
   );
 }

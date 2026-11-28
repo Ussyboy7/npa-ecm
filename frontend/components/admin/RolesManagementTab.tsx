@@ -20,16 +20,7 @@ import { useOrganization, Role } from "@/contexts/OrganizationContext";
 import { RoleFormModal } from "@/components/admin/RoleFormModal";
 import { RoleTableSkeleton } from "@/components/admin/RoleTableSkeleton";
 import { toast } from "@/components/ui/sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Tooltip,
   TooltipContent,
@@ -208,7 +199,7 @@ export const RolesManagementTab = forwardRef<
                       <TableRow key={role.id} className="hover:bg-muted/50">
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <Shield className="h-4 w-4 text-primary" />
+                            <Shield className="h-4 w-4 text-primary-text" />
                             <span className="font-medium">{role.name}</span>
                             {role.isSystem ? (
                               <Badge variant="outline" className="gap-1 text-[10px]">
@@ -306,53 +297,17 @@ export const RolesManagementTab = forwardRef<
           }}
         />
 
-        <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {roleToDelete && (roleToDelete.userCount ?? 0) > 0
-                  ? "Warning: Role is assigned to users"
-                  : "Delete Role"}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {roleToDelete && (roleToDelete.userCount ?? 0) > 0 ? (
-                  <div className="space-y-2">
-                    <p>
-                      This role is assigned to <strong>{roleToDelete.userCount}</strong> user(s)
-                      {typeof roleToDelete.activeUserCount === "number"
-                        ? ` (${roleToDelete.activeUserCount} active)`
-                        : ""}
-                      .
-                    </p>
-                    <p>Deleting <strong>"{roleToDelete.name}"</strong> will:</p>
-                    <ul className="list-disc list-inside space-y-1 text-sm">
-                      <li>Remove the role from all {roleToDelete.userCount} user(s)</li>
-                      <li>These users will lose all permissions associated with this role</li>
-                      <li>This action cannot be undone</li>
-                    </ul>
-                    <p className="pt-2">Are you sure you want to continue?</p>
-                  </div>
-                ) : (
-                  <>
-                    Are you sure you want to delete the role <strong>"{roleToDelete?.name}"</strong>?
-                    <br />
-                    <br />
-                    This action cannot be undone.
-                  </>
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleDeleteConfirm}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                Delete Role
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open={showDeleteConfirm}
+          onOpenChange={setShowDeleteConfirm}
+          title={roleToDelete && (roleToDelete.userCount ?? 0) > 0 ? "Delete a role assigned to users?" : "Delete this role?"}
+          description={roleToDelete && (roleToDelete.userCount ?? 0) > 0
+            ? `Deleting ${roleToDelete.name} removes it from ${roleToDelete.userCount} user(s)${typeof roleToDelete.activeUserCount === "number" ? ` (${roleToDelete.activeUserCount} active)` : ""}. Those users will lose the permissions granted by this role. This cannot be undone.`
+            : `Permanently delete ${roleToDelete?.name ?? "this role"}. This cannot be undone.`}
+          confirmLabel="Delete role"
+          tone="destructive"
+          onConfirm={handleDeleteConfirm}
+        />
       </div>
     </ClientErrorBoundary>
   );

@@ -6,10 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { FileCheck, Loader2, Plus, Search, Eye } from "lucide-react";
 import { getFormTemplates, type FormTemplate } from "@/lib/api/forms";
 import { CreateFormDocumentDialog } from "@/components/dms/CreateFormDocumentDialog";
 import { StatStrip } from "@/components/shared/StatStrip";
+import { QueuePageShell } from "@/components/shared/QueuePageShell";
+import { ListRowCard } from "@/components/shared/ListRowCard";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { appType } from "@/lib/app-type";
 import { cn } from "@/lib/utils";
 import { logError } from "@/lib/client-logger";
 
@@ -40,7 +45,7 @@ const FormsTemplatesPage = () => {
   }, []);
 
   const categories = useMemo(() => {
-    const cats = new Set(templates.map((t) => t.category).filter(Boolean));
+    const cats = new Set(templates.map((template) => template.category).filter(Boolean));
     return Array.from(cats);
   }, [templates]);
 
@@ -83,269 +88,254 @@ const FormsTemplatesPage = () => {
     return normalized === "main" || normalized === templateName;
   };
 
-  const getTemplateCategoryStyle = (category: string) => {
-    switch (category) {
-      case "audit":
-        return {
-          badge: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
-          border: "border-l-amber-500",
-        };
-      case "finance":
-        return {
-          badge: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
-          border: "border-l-emerald-500",
-        };
-      case "procurement":
-        return {
-          badge: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20",
-          border: "border-l-blue-500",
-        };
-      default:
-        return {
-          badge: "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/20",
-          border: "border-l-slate-500",
-        };
-    }
-  };
-
   const handleStartFromTemplate = (template: FormTemplate) => {
     setSelectedTemplate(template);
     setCreateDialogOpen(true);
   };
 
+  const categoryOptions = [
+    { value: "all", label: "All" },
+    ...categories.map((category) => ({ value: category, label: category })),
+  ];
+
   return (
     <>
-      <div className="container mx-auto p-6 space-y-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-bold">Form Templates</h1>
-            <p className="text-muted-foreground mt-1">Browse organization-wide templates and start a new form.</p>
-          </div>
+      <QueuePageShell
+        title="Form templates"
+        subtitle="Organization-wide forms you can start from."
+        actions={
           <Button variant="outline" size="compact" onClick={() => router.push("/dms")}>
-            Back to Documents
+            Back to documents
           </Button>
-        </div>
-
-        <StatStrip
-          items={[
-            { key: "total", label: "Total Templates", value: templates.length },
-            { key: "categories", label: "Categories", value: categories.length },
-          ]}
-        />
-
+        }
+        stats={
+          <StatStrip
+            items={[
+              { key: "total", label: "Templates", value: templates.length },
+              { key: "categories", label: "Categories", value: categories.length },
+            ]}
+          />
+        }
+      >
         <div className="rounded-xl bg-muted/30 p-2">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[200px] flex-1 max-w-sm">
-              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <div className="relative min-w-[200px] max-w-sm flex-1">
+              <Search
+                className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
               <Input
-                placeholder="Search templates..."
+                placeholder="Search templates"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(event) => setSearchQuery(event.target.value)}
                 className="h-8 pl-8 text-xs"
+                aria-label="Search form templates"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-1">
-              <button
-                onClick={() => setCategoryFilter("all")}
-                className={`h-8 rounded-md px-2.5 text-xs font-medium transition-colors ${
-                  categoryFilter === "all"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground hover:bg-muted/80"
-                }`}
-              >
-                All
-              </button>
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  onClick={() => setCategoryFilter(category)}
-                  className={`h-8 rounded-md px-2.5 text-xs font-medium capitalize transition-colors ${
-                    categoryFilter === category
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
+            {categories.length > 0 ? (
+              <SegmentedControl
+                value={categoryFilter}
+                onValueChange={(value) => setCategoryFilter(value)}
+                options={categoryOptions.map((option) => ({
+                  ...option,
+                  label: option.label.charAt(0).toUpperCase() + option.label.slice(1),
+                }))}
+                ariaLabel="Filter templates by category"
+                tone="quiet"
+                size="sm"
+                className="sm:ml-auto sm:w-auto"
+              />
+            ) : null}
           </div>
         </div>
 
         {loading ? (
-          <div className="overflow-x-auto rounded-xl border border-border/60">
-            <div className="py-12 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading templates...
-            </div>
+          <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Loading templates…
           </div>
         ) : visibleTemplates.length === 0 ? (
-          <div className="overflow-x-auto rounded-xl border border-border/60">
-            <div className="py-12 text-center">
-              <FileCheck className="h-12 w-12 mx-auto mb-3 text-muted-foreground opacity-50" />
-              <p className="text-sm text-muted-foreground">No templates match your filters.</p>
-            </div>
-          </div>
+          <EmptyState
+            icon="file"
+            title="No templates found"
+            message="No templates match this search or category. Clear the filters to see every template."
+            variant="muted"
+          />
         ) : (
-          <div className="space-y-3">
-            {visibleTemplates.map((template) => (
-              <div
-                key={template.id}
-                className={cn(
-                  "rounded-xl border border-border/60 border-l-4 hover:bg-muted/20 transition-colors cursor-pointer",
-                  getTemplateCategoryStyle(template.category).border,
-                )}
-                onClick={() => handleStartFromTemplate(template)}
-              >
-                <div className="p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 flex-wrap min-w-0">
-                          <p className="font-semibold text-foreground truncate">{template.name}</p>
-                          <Badge variant="outline" className={`text-[10px] px-1.5 py-0 capitalize ${getTemplateCategoryStyle(template.category).badge}`}>
-                            {template.category}
-                          </Badge>
-                        </div>
-                        <div className="flex items-center gap-1 flex-shrink-0">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 w-7 p-0"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPreviewTemplate(template);
-                            }}
-                            title="Preview template"
-                          >
-                            <Eye className="h-4 w-4 text-muted-foreground hover:text-primary" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 w-7 p-0"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleStartFromTemplate(template);
-                            }}
-                            title="Start form"
-                          >
-                            <Plus className="h-4 w-4 text-muted-foreground hover:text-primary" />
-                          </Button>
-                        </div>
-                      </div>
-                      {(() => {
-                        const metrics = getTemplateMetrics(template);
-                        return (
-                          <>
-                            {template.description && (
-                              <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{template.description}</p>
-                            )}
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2 flex-wrap">
-                              <span>{metrics.required} required</span>
-                              <span>•</span>
-                              <span>{metrics.total} fields</span>
-                              <span>•</span>
-                              <span>{metrics.sections} section{metrics.sections === 1 ? "" : "s"}</span>
-                            </div>
-                          </>
-                        );
-                      })()}
-                    </div>
+          <div className="space-y-2">
+            {visibleTemplates.map((template) => {
+              const metrics = getTemplateMetrics(template);
+              return (
+                <ListRowCard
+                  key={template.id}
+                  density="compact"
+                  onRowClick={() => handleStartFromTemplate(template)}
+                  leading={
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/50">
+                      <FileCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    </span>
+                  }
+                  actions={
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        aria-label={`Preview ${template.name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setPreviewTemplate(template);
+                        }}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        aria-label={`Start a form from ${template.name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleStartFromTemplate(template);
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </Button>
+                    </>
+                  }
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className={cn(appType.itemTitle, "truncate")}>{template.name}</p>
+                    <Badge variant="secondary" className="h-5 px-1.5 text-[10px] capitalize">
+                      {template.category}
+                    </Badge>
                   </div>
-                </div>
-              </div>
-            ))}
+                  {template.description ? (
+                    <p className={cn(appType.meta, "mt-0.5 line-clamp-2")}>{template.description}</p>
+                  ) : null}
+                  <div className={cn(appType.caption, "mt-1 flex flex-wrap items-center gap-1.5")}>
+                    <span>{metrics.required} required</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{metrics.total} fields</span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {metrics.sections} section{metrics.sections === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                </ListRowCard>
+              );
+            })}
           </div>
         )}
+      </QueuePageShell>
 
-        <Dialog open={!!previewTemplate} onOpenChange={(open) => !open && setPreviewTemplate(null)}>
-          <DialogContent size="lg">
-            <DialogHeader>
-              <DialogTitle>{previewTemplate?.name}</DialogTitle>
-              <DialogDescription>{previewTemplate?.description || "No template description provided."}</DialogDescription>
-            </DialogHeader>
-            {previewTemplate && (
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 text-sm">
-                  <Badge variant="outline" className="capitalize">{previewTemplate.category}</Badge>
-                  <span className="text-muted-foreground">
-                    {getTemplateMetrics(previewTemplate).required} required • {getTemplateMetrics(previewTemplate).total} fields
-                    {getTemplateMetrics(previewTemplate).sections > 1 && (
-                      <> • {getTemplateMetrics(previewTemplate).sections} sections</>
-                    )}
-                  </span>
-                </div>
-                {(previewTemplate.structure?.sections || []).length > 0 ? (
-                  <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
-                    {previewTemplate.structure.sections?.map((section) => (
-                      <div key={section.id} className="rounded-xl border border-border/60 p-3 space-y-2">
-                        {!isGenericSectionTitle(previewTemplate, section.title) && (
-                          <p className="text-sm font-medium">{section.title}</p>
-                        )}
-                        <div className="space-y-1.5">
-                          {getSectionFields(previewTemplate, section.fields)
-                            .slice(0, 5)
-                            .map((field) => (
-                              <div key={field.id} className="rounded-lg border border-border/60 p-2 flex items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                  <p className="text-sm truncate">{field.label}</p>
-                                  <p className="text-xs text-muted-foreground capitalize">{field.type}</p>
-                                </div>
-                                {field.required && <Badge variant="outline">Required</Badge>}
-                              </div>
-                            ))}
-                          {getSectionFields(previewTemplate, section.fields).length > 5 && (
-                            <p className="text-xs text-muted-foreground">
-                              +{getSectionFields(previewTemplate, section.fields).length - 5} more field
-                              {getSectionFields(previewTemplate, section.fields).length - 5 === 1 ? "" : "s"}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="max-h-[340px] overflow-y-auto pr-1 space-y-2">
-                    {(previewTemplate.structure?.fields || []).map((field) => (
-                      <div key={field.id} className="rounded-lg border border-border/60 p-2 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-sm truncate">{field.label}</p>
-                          <p className="text-xs text-muted-foreground capitalize">{field.type}</p>
-                        </div>
-                        {field.required && <Badge variant="outline">Required</Badge>}
-                      </div>
-                    ))}
-                  </div>
-                )}
+      <Dialog open={!!previewTemplate} onOpenChange={(open) => !open && setPreviewTemplate(null)}>
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>{previewTemplate?.name}</DialogTitle>
+            <DialogDescription>
+              {previewTemplate?.description || "No template description provided."}
+            </DialogDescription>
+          </DialogHeader>
+          {previewTemplate && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-sm">
+                <Badge variant="secondary" className="capitalize">
+                  {previewTemplate.category}
+                </Badge>
+                <span className="text-muted-foreground">
+                  {getTemplateMetrics(previewTemplate).required} required ·{" "}
+                  {getTemplateMetrics(previewTemplate).total} fields
+                  {getTemplateMetrics(previewTemplate).sections > 1 && (
+                    <> · {getTemplateMetrics(previewTemplate).sections} sections</>
+                  )}
+                </span>
               </div>
-            )}
-            <DialogFooter>
-              <Button variant="outline" size="compact" onClick={() => setPreviewTemplate(null)}>Close</Button>
-              {previewTemplate && (
-                <Button
-                  size="compact"
-                  onClick={() => {
-                    const selected = previewTemplate;
-                    setPreviewTemplate(null);
-                    handleStartFromTemplate(selected);
-                  }}
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Start Form
-                </Button>
+              {(previewTemplate.structure?.sections || []).length > 0 ? (
+                <div className="max-h-[340px] space-y-2 overflow-y-auto pr-1">
+                  {previewTemplate.structure.sections?.map((section) => (
+                    <div key={section.id} className="space-y-2 rounded-xl bg-muted/30 p-3">
+                      {!isGenericSectionTitle(previewTemplate, section.title) && (
+                        <p className={appType.panelTitle}>{section.title}</p>
+                      )}
+                      <div className="space-y-1.5">
+                        {getSectionFields(previewTemplate, section.fields)
+                          .slice(0, 5)
+                          .map((field) => (
+                            <div
+                              key={field.id}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background p-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="truncate text-[13px]">{field.label}</p>
+                                <p className={cn(appType.caption, "capitalize")}>{field.type}</p>
+                              </div>
+                              {field.required && (
+                                <Badge variant="outline" className="text-[10px]">
+                                  Required
+                                </Badge>
+                              )}
+                            </div>
+                          ))}
+                        {getSectionFields(previewTemplate, section.fields).length > 5 && (
+                          <p className={appType.caption}>
+                            +{getSectionFields(previewTemplate, section.fields).length - 5} more field
+                            {getSectionFields(previewTemplate, section.fields).length - 5 === 1 ? "" : "s"}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="max-h-[340px] space-y-1.5 overflow-y-auto pr-1">
+                  {(previewTemplate.structure?.fields || []).map((field) => (
+                    <div
+                      key={field.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border/60 p-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px]">{field.label}</p>
+                        <p className={cn(appType.caption, "capitalize")}>{field.type}</p>
+                      </div>
+                      {field.required && (
+                        <Badge variant="outline" className="text-[10px]">
+                          Required
+                        </Badge>
+                      )}
+                    </div>
+                  ))}
+                </div>
               )}
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" size="compact" onClick={() => setPreviewTemplate(null)}>
+              Cancel
+            </Button>
+            {previewTemplate && (
+              <Button
+                size="compact"
+                onClick={() => {
+                  const selected = previewTemplate;
+                  setPreviewTemplate(null);
+                  handleStartFromTemplate(selected);
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Start form
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-        <CreateFormDocumentDialog
-          open={createDialogOpen}
-          onOpenChange={setCreateDialogOpen}
-          onComplete={(documentId) => router.push(`/forms/${documentId}`)}
-          initialTemplate={selectedTemplate}
-        />
-      </div>
+      <CreateFormDocumentDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+        onComplete={(documentId) => router.push(`/forms/${documentId}`)}
+        initialTemplate={selectedTemplate}
+      />
     </>
   );
 };

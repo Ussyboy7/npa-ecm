@@ -117,7 +117,7 @@ function InboxCorrespondenceCardContent({ corr, userOrgIds }: InboxCorrespondenc
                 ? "text-destructive"
                 : corr.priority === "high"
                   ? "text-warning"
-                  : "text-primary",
+                  : "text-primary-text",
             )}
           />
           {ccInfo.isCC && (

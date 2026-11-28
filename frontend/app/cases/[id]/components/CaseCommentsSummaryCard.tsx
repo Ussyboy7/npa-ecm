@@ -53,7 +53,7 @@ export function CaseCommentsSummaryCard({
   return (
     <CaseRailCard
       title="Comments"
-      icon={<MessageSquare className="h-3.5 w-3.5 text-primary shrink-0" />}
+      icon={<MessageSquare className="h-3.5 w-3.5 text-primary-text shrink-0" />}
       action={
         <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
           {openCount > 0 ? `${openCount} open` : `${count}`}

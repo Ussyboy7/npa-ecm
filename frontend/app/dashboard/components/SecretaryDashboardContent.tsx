@@ -301,7 +301,7 @@ const SecretaryDashboardContent = () => {
                     leading={
                       <div className={cn(correspondenceQueueLeadingBoxClass, 'bg-primary/10')}>
                         <UserCheck
-                          className={cn(correspondenceQueueLeadingIconClass, 'text-primary')}
+                          className={cn(correspondenceQueueLeadingIconClass, 'text-primary-text')}
                         />
                       </div>
                     }

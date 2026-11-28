@@ -455,6 +455,7 @@ export const mapApiMinute = (item: ApiMinute): Minute => {
     isRecalled: asBoolean(item.is_recalled, false),
     recalledAt: asStringOptional(item.recalled_at),
     recallReason: asStringOptional(item.recall_reason),
+    recalledByName: asStringOptional(item.recalled_by_name),
     canBeRecalled: asBoolean(item.can_be_recalled, false),
     // Purpose-based routing
     purpose: asOneOfOptional(item.purpose, ['action', 'information', 'comment', 'approval'] as const) ?? 'action',
@@ -485,6 +486,8 @@ export const mapApiMinute = (item: ApiMinute): Minute => {
           officeTitle: asString(sealDataObj.office_title),
           sealedAt: asString(sealDataObj.sealed_at),
           isValid: typeof sealDataObj.is_valid === 'boolean' ? sealDataObj.is_valid : true,
+          invalidatedAt: asStringOptional(sealDataObj.invalidated_at),
+          invalidatedReason: asStringOptional(sealDataObj.invalidated_reason),
           sealImageUrl: asStringOptional(sealDataObj.seal_image_url),
           signatureImageUrl: asStringOptional(sealDataObj.signature_image_url),
         }

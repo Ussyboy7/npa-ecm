@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback, useRef, Suspense } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,31 +15,21 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { usePagination } from '@/hooks/use-pagination';
 import { PaginationControls } from '@/components/shared/PaginationControls';
-import { ListRowCard } from '@/components/shared/ListRowCard';
-import { ListSkeleton } from '@/components/shared/PageSkeleton';
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from '@/components/shared/ErrorState';
 import { QueuePageShell } from '@/components/shared/QueuePageShell';
 import { StatStrip } from '@/components/shared/StatStrip';
-import {
-  correspondenceQueueBadgeClass,
-  correspondenceQueueDateClass,
-  correspondenceQueueLeadingBoxClass,
-  correspondenceQueueLeadingIconClass,
-  correspondenceQueueListStackClass,
-  correspondenceQueueMetaIconClass,
-  correspondenceQueueMetaItemClass,
-  correspondenceQueueMetaRowClass,
-  correspondenceQueueSubjectClass,
-  registryQueueEmptyIconClass,
-} from '@/components/shared/registry-queue-styles';
+import { registryQueueEmptyIconClass } from '@/components/shared/registry-queue-styles';
+import { getCorrespondenceStatusBadge } from '@/lib/status-badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { Shield, Search, FileText, QrCode, ExternalLink, RefreshCw, Download, AlertCircle, MoreVertical, Printer, Loader2 } from "lucide-react";
+import { Shield, Search, FileText, QrCode, ExternalLink, RefreshCw, Download, MoreVertical, Printer, Loader2 } from "lucide-react";
 
 import { apiFetch } from "@/lib/api-client";
 import { logError } from "@/lib/client-logger";
@@ -60,6 +51,18 @@ import { HubTabList, type HubTabLink } from "@/components/admin/HubTabList";
 import { useSidebarVisibility } from "@/hooks/use-sidebar-visibility";
 import { PermissionDeniedCard } from "@/components/shared/PermissionDeniedCard";
 
+type SealStatus = 'valid' | 'invalid' | 'none';
+
+const RECORD_STATUS_OPTIONS = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'in-progress', label: 'In progress' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'dispatched', label: 'Dispatched' },
+  { value: 'acknowledged', label: 'Acknowledged' },
+  { value: 'archived', label: 'Archived' },
+  { value: 'withdrawn', label: 'Withdrawn' },
+] as const;
+
 interface ExecutiveApproval {
   id: string;
   correspondenceId: string;
@@ -72,7 +75,9 @@ interface ExecutiveApproval {
   sealedAt: string;
   serialNumber: string;
   verificationUrl: string;
-  isValid: boolean;
+  sealStatus: SealStatus;
+  approvalRole: 'approval' | 'endorsement' | '';
+  recordStatus: string;
   sealData?: {
     id: string;
     serialNumber: string;
@@ -116,6 +121,13 @@ function ApprovalsForm() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filterRole, setFilterRole] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  // Each register has its own role vocabulary; a value carried over from the
+  // other tab falls back to "All Roles" instead of filtering nothing.
+  // Only the MD records an executive approval; ED actions on that track are
+  // departmental endorsements, so ED is not an executive-register role.
+  const effectiveRoleFilter = isDepartmental
+    ? (['approval', 'endorsement'].includes(filterRole) ? filterRole : 'all')
+    : (filterRole === 'md' ? filterRole : 'all');
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('sealedAt');
@@ -147,7 +159,15 @@ function ApprovalsForm() {
     const restoredSearch = restore('search', setSearchQuery, '');
     setDebouncedSearch((restoredSearch ?? '').trim());
     restore('role', v => setFilterRole(v), 'all');
-    restore('status', v => setFilterStatus(v), 'all');
+    // Older links/saved filters used seal validity here; those values no longer
+    // map to a record status, so fall back to "All Statuses".
+    restore(
+      'status',
+      v => setFilterStatus(
+        v === 'all' || RECORD_STATUS_OPTIONS.some((option) => option.value === v) ? v : 'all',
+      ),
+      'all',
+    );
     restore('dateFrom', v => setDateFrom(v), '');
     restore('dateTo', v => setDateTo(v), '');
     restore('sortBy', v => setSortBy(v), 'sealedAt');
@@ -179,7 +199,7 @@ function ApprovalsForm() {
     const params = new URLSearchParams();
     if (level === 'departmental') params.set('level', 'departmental');
     if (searchQuery) params.set('search', searchQuery);
-    if (filterRole !== 'all') params.set('role', filterRole);
+    if (effectiveRoleFilter !== 'all') params.set('role', effectiveRoleFilter);
     if (filterStatus !== 'all') params.set('status', filterStatus);
     if (dateFrom) params.set('dateFrom', dateFrom);
     if (dateTo) params.set('dateTo', dateTo);
@@ -188,7 +208,7 @@ function ApprovalsForm() {
 
     const newUrl = params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname;
     window.history.replaceState({}, '', newUrl);
-  }, [level, searchQuery, filterRole, filterStatus, dateFrom, dateTo, sortBy, sortOrder]);
+  }, [level, searchQuery, effectiveRoleFilter, filterStatus, dateFrom, dateTo, sortBy, sortOrder]);
 
   // Reset page when filters change - will be added after pagination is defined
 
@@ -198,7 +218,6 @@ function ApprovalsForm() {
       'sealedAt-asc': 'timestamp',
       'reference-asc': 'correspondence_details__reference_number',
       'reference-desc': '-correspondence_details__reference_number',
-      'status-desc': '-seal_data__is_valid',
     };
     const orderingKey = `${sortBy}-${sortOrder}`;
     const ordering = orderingMap[orderingKey] || '-timestamp';
@@ -208,26 +227,20 @@ function ApprovalsForm() {
       approval_level: level,
       ordering,
     });
-    // For executive register, scope to final approvals (MD). For departmental, include both approval and endorsement.
-    // Backend distinguishes via approval_role; level alone suffices for register, but we keep role filter explicit for executive.
-    if (level === 'executive' && filterRole === 'all') {
-      // executive register = executive + approval (endorsement is departmental)
-      // Let backend return all executive+approval; if filterRole is explicit, use it instead.
-    }
     if (debouncedSearch) {
       params.append('search', debouncedSearch);
     }
-    // Role filter maps to approval_role for departmental history
-    if (isDepartmental && filterRole !== 'all') {
-      // filterRole values are md/ed etc UI; for departmental we map endorsement/approval via role param if needed
-      // Keep as no-op for executive; departmental uses approval_role explicit via filterRole custom values
-      if (filterRole === 'endorsement' || filterRole === 'approval') {
-        params.append('approval_role', filterRole);
-      }
+    // Seal validity is a register column, never a filter. The role control maps
+    // to the signer's grade on the executive track and to the decision on the
+    // departmental track.
+    if (!isDepartmental && effectiveRoleFilter === 'md') {
+      params.append('signer_grade', 'md');
     }
-    if (filterStatus !== 'all' && !isDepartmental) {
-      const isValid = filterStatus === 'valid' ? 'true' : 'false';
-      params.append('is_valid', isValid);
+    if (isDepartmental && effectiveRoleFilter !== 'all') {
+      params.append('approval_role', effectiveRoleFilter);
+    }
+    if (filterStatus !== 'all') {
+      params.append('correspondence_status', filterStatus);
     }
     if (dateFrom) {
       params.append('date_from', dateFrom);
@@ -236,7 +249,7 @@ function ApprovalsForm() {
       params.append('date_to', dateTo);
     }
     return params;
-  }, [level, isDepartmental, debouncedSearch, filterStatus, filterRole, dateFrom, dateTo, sortBy, sortOrder]);
+  }, [level, isDepartmental, debouncedSearch, filterStatus, effectiveRoleFilter, dateFrom, dateTo, sortBy, sortOrder]);
 
   const loadApprovals = useCallback(async (page: number = 1, pageSize: number = 25, soft = false) => {
     const requestId = ++approvalsRequestRef.current;
@@ -256,10 +269,16 @@ function ApprovalsForm() {
       
       // Map minutes to executive approvals (all should have seal_data since we filtered)
       const executiveApprovals = minutes
-        .map((m: Record<string, unknown>) => {
+        .map((m: Record<string, unknown>): ExecutiveApproval => {
           const correspondenceDetails = (m.correspondence_details as Record<string, unknown>) || {};
           const user = (m.user as Record<string, unknown>) || {};
           const sealData = (m.seal_data as Record<string, unknown>) || {};
+          const hasSeal = Object.keys(sealData).length > 0;
+          const sealStatus: SealStatus = !hasSeal
+            ? 'none'
+            : sealData.is_valid === false
+              ? 'invalid'
+              : 'valid';
           return {
             id: String(m.id || ""),
             correspondenceId: String(m.correspondence || ""),
@@ -274,19 +293,21 @@ function ApprovalsForm() {
             sealedAt: (sealData.sealed_at as string) || (m.timestamp as string),
             serialNumber: (sealData.serial_number as string) || "N/A",
             verificationUrl: (sealData.verification_url as string) || "",
-            isValid: (sealData.is_valid as boolean) ?? true,
-            sealData: sealData && Object.keys(sealData).length > 0 ? {
+            sealStatus,
+            approvalRole: (m.approval_role as 'approval' | 'endorsement' | undefined) ?? '',
+            recordStatus: (correspondenceDetails.status as string) || '',
+            sealData: hasSeal ? {
               id: String(sealData.id),
               serialNumber: (sealData.serial_number as string) ?? '',
               verificationUrl: (sealData.verification_url as string) ?? '',
               sealedBy: (sealData.sealed_by as string) ?? '',
               officeName: (sealData.office_name as string) ?? '',
-            officeTitle: (sealData.office_title as string) ?? '',
-            sealedAt: (sealData.sealed_at as string) ?? '',
-            isValid: (sealData.is_valid as boolean) ?? true,
-            sealImageUrl: (sealData.seal_image_url as string | undefined) ?? undefined,
-            signatureImageUrl: (sealData.signature_image_url as string | undefined) ?? undefined,
-          } : undefined,
+              officeTitle: (sealData.office_title as string) ?? '',
+              sealedAt: (sealData.sealed_at as string) ?? '',
+              isValid: sealStatus !== 'invalid',
+              sealImageUrl: (sealData.seal_image_url as string | undefined) ?? undefined,
+              signatureImageUrl: (sealData.signature_image_url as string | undefined) ?? undefined,
+            } : undefined,
           };
         });
       
@@ -364,7 +385,10 @@ function ApprovalsForm() {
             'Office Title': (sealData.office_title as string) || 'N/A',
             'Serial Number': (sealData.serial_number as string) || 'N/A',
             'Sealed At': formatDateTime((sealData.sealed_at as string) || (m.timestamp as string) || ''),
-            'Status': (sealData.is_valid as boolean) ? 'Valid' : 'Invalid',
+            'Seal status': Object.keys(sealData).length === 0
+              ? 'Not sealed'
+              : sealData.is_valid === false ? 'Invalid' : 'Valid',
+            'Record status': (correspondenceDetails.status as string) || '',
             'Verification URL': (sealData.verification_url as string) || '',
           };
         });
@@ -378,7 +402,8 @@ function ApprovalsForm() {
         { key: 'Office Title', label: 'Office Title' },
         { key: 'Serial Number', label: 'Serial Number' },
         { key: 'Sealed At', label: 'Sealed At' },
-        { key: 'Status', label: 'Status' },
+        { key: 'Seal status', label: 'Seal status' },
+        { key: 'Record status', label: 'Record status' },
         { key: 'Verification URL', label: 'Verification URL' },
       ], {
         filename: `executive-approvals-${new Date().toISOString().split('T')[0]}.csv`,
@@ -425,7 +450,7 @@ function ApprovalsForm() {
     const params = new URLSearchParams();
     if (level === 'departmental') params.set('level', 'departmental');
     if (searchQuery) params.set('search', searchQuery);
-    if (filterRole !== 'all') params.set('role', filterRole);
+    if (effectiveRoleFilter !== 'all') params.set('role', effectiveRoleFilter);
     if (filterStatus !== 'all') params.set('status', filterStatus);
     if (dateFrom) params.set('dateFrom', dateFrom);
     if (dateTo) params.set('dateTo', dateTo);
@@ -436,11 +461,11 @@ function ApprovalsForm() {
 
     const newUrl = params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname;
     window.history.replaceState({}, '', newUrl);
-  }, [level, searchQuery, filterRole, filterStatus, dateFrom, dateTo, sortBy, sortOrder, pagination.page, pagination.pageSize]);
+  }, [level, searchQuery, effectiveRoleFilter, filterStatus, dateFrom, dateTo, sortBy, sortOrder, pagination.page, pagination.pageSize]);
 
   const hasActiveFilters = useMemo(() => {
-    return !!(debouncedSearch || filterRole !== "all" || filterStatus !== "all" || dateFrom || dateTo);
-  }, [debouncedSearch, filterRole, filterStatus, dateFrom, dateTo]);
+    return !!(debouncedSearch || effectiveRoleFilter !== "all" || filterStatus !== "all" || dateFrom || dateTo);
+  }, [debouncedSearch, effectiveRoleFilter, filterStatus, dateFrom, dateTo]);
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -457,8 +482,10 @@ function ApprovalsForm() {
     const filtered = filteredApprovals;
     return {
       total: count,
-      valid: filtered.filter((a) => a.isValid).length,
-      invalid: filtered.filter((a) => !a.isValid).length,
+      valid: filtered.filter((a) => a.sealStatus === 'valid').length,
+      invalid: filtered.filter((a) => a.sealStatus === 'invalid').length,
+      endorsements: filtered.filter((a) => a.approvalRole === 'endorsement').length,
+      approvals: filtered.filter((a) => a.approvalRole === 'approval').length,
       thisMonth: filtered.filter((a) => {
         const date = new Date(a.sealedAt);
         const now = new Date();
@@ -473,11 +500,7 @@ function ApprovalsForm() {
         ? `${approval.officeName} - ${approval.officeTitle}`
         : approval.officeName || approval.officeTitle;
 
-    const openApprovalPdf = async (e?: React.MouseEvent) => {
-      if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+    const openApprovalPdf = async () => {
       try {
         setPdfLoadingId(approval.id);
         const pdfBlob = await apiFetch<Blob>(`/correspondence/minutes/${approval.id}/approval-pdf/`, {
@@ -504,119 +527,148 @@ function ApprovalsForm() {
         ? `${window.location.origin}/verify/${approval.serialNumber}`
         : approval.verificationUrl;
 
+    const sealLabel =
+      approval.sealStatus === 'valid'
+        ? 'Valid'
+        : approval.sealStatus === 'invalid'
+          ? 'Invalid'
+          : 'Not sealed';
+    const decisionLabel =
+      approval.approvalRole === 'endorsement'
+        ? 'Endorsement'
+        : approval.approvalRole === 'approval'
+          ? 'Approval'
+          : '—';
+    const statusBadge = approval.recordStatus
+      ? getCorrespondenceStatusBadge(approval.recordStatus)
+      : null;
+
     return (
-      <div className="cursor-pointer" onClick={() => void openApprovalPdf()}>
-        <ListRowCard
-          density="compact"
-          leading={(
-            <div
-              className={cn(
-                correspondenceQueueLeadingBoxClass,
-                approval.isValid ? 'bg-emerald-500/10' : 'bg-destructive/10',
-              )}
+      <TableRow className="align-top">
+        <TableCell className="px-3 py-2">
+          <Link
+            href={`/correspondence/${approval.correspondenceId}`}
+            className="block min-w-0"
+            title={approval.correspondenceSubject}
+          >
+            <span className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground hover:text-primary-text">
+              {approval.correspondenceSubject}
+            </span>
+          </Link>
+          <span className="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground">
+            {approval.correspondenceReference}
+          </span>
+        </TableCell>
+        <TableCell className="px-3 py-2">
+          <span className="block truncate text-[13px] font-medium text-foreground">
+            {approval.sealedBy}
+          </span>
+          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+            {approval.sealedByRole}
+          </span>
+        </TableCell>
+        <TableCell className="px-3 py-2">
+          <span className="block truncate text-xs text-muted-foreground" title={officeDisplay}>
+            {officeDisplay}
+          </span>
+        </TableCell>
+        <TableCell className="px-3 py-2 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+          <span title={formatDateTime(approval.sealedAt)}>{formatDateShort(approval.sealedAt)}</span>
+        </TableCell>
+        <TableCell className="px-3 py-2">
+          {statusBadge ? (
+            <Badge
+              variant={statusBadge.variant}
+              className={cn('h-5 whitespace-nowrap px-1.5 text-[10px]', statusBadge.className)}
             >
-              <Shield
+              {statusBadge.label}
+            </Badge>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          )}
+        </TableCell>
+        <TableCell className="px-3 py-2">
+          {isDepartmental ? (
+            <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+              {decisionLabel}
+            </Badge>
+          ) : (
+            <div className="flex min-w-0 flex-col items-start gap-1">
+              <Badge
+                variant={approval.sealStatus === 'invalid' ? 'destructive' : 'outline'}
                 className={cn(
-                  correspondenceQueueLeadingIconClass,
-                  approval.isValid ? 'text-emerald-600' : 'text-destructive',
+                  'h-5 px-1.5 text-[10px]',
+                  approval.sealStatus === 'valid' &&
+                    'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                  approval.sealStatus === 'none' && 'text-muted-foreground',
                 )}
-              />
+              >
+                {sealLabel}
+              </Badge>
+              {approval.sealStatus !== 'none' && approval.serialNumber !== 'N/A' ? (
+                <span className="truncate font-mono text-[10px] text-muted-foreground" title={approval.serialNumber}>
+                  {approval.serialNumber}
+                </span>
+              ) : null}
             </div>
           )}
-          actions={(
-            <>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                    aria-label="Open approval PDF"
-                    disabled={pdfLoadingId === approval.id}
-                    onClick={(e) => void openApprovalPdf(e)}
-                  >
-                    {pdfLoadingId === approval.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <FileText className="h-4 w-4" />
-                    )}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="left">Open approval PDF</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                    aria-label="View correspondence"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      router.push(`/correspondence/${approval.correspondenceId}`);
-                    }}
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="left">View correspondence</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                    aria-label="Verify seal"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      window.open(verifyUrl, '_blank');
-                    }}
-                  >
-                    <QrCode className="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="left">Verify seal</TooltipContent>
-              </Tooltip>
-            </>
-          )}
-        >
-          <h4 className={correspondenceQueueSubjectClass}>{approval.correspondenceSubject}</h4>
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-              <Badge variant={approval.isValid ? 'default' : 'destructive'} className={correspondenceQueueBadgeClass}>
-                {approval.isValid ? 'Valid' : 'Invalid'}
-              </Badge>
-              <Badge variant="outline" className={cn(correspondenceQueueBadgeClass, 'gap-0.5')}>
-                <Shield className="h-2.5 w-2.5" />
-                {approval.sealedByRole}
-              </Badge>
-            </div>
-            <span className={correspondenceQueueDateClass}>{formatDateShort(approval.sealedAt)}</span>
+        </TableCell>
+        <TableCell className="px-3 py-2 text-right">
+          <div className="flex items-center justify-end gap-0.5">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                  aria-label="Open approval PDF"
+                  disabled={pdfLoadingId === approval.id}
+                  onClick={() => void openApprovalPdf()}
+                >
+                  {pdfLoadingId === approval.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileText className="h-4 w-4" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="left">Open approval PDF</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                  aria-label="View correspondence"
+                  onClick={() => router.push(`/correspondence/${approval.correspondenceId}`)}
+                >
+                  <ExternalLink className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="left">View correspondence</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                  aria-label="Verify seal"
+                  disabled={approval.sealStatus === 'none'}
+                  onClick={() => window.open(verifyUrl, '_blank')}
+                >
+                  <QrCode className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="left">Verify seal</TooltipContent>
+            </Tooltip>
           </div>
-          <div className={cn(correspondenceQueueMetaRowClass, 'mt-1')}>
-            <span className={correspondenceQueueMetaItemClass}>
-              <FileText className={correspondenceQueueMetaIconClass} />
-              <span className="truncate">Ref: {approval.correspondenceReference}</span>
-            </span>
-            <span className={correspondenceQueueMetaItemClass}>
-              <Shield className={correspondenceQueueMetaIconClass} />
-              <span className="truncate">Executive: {approval.sealedBy}</span>
-            </span>
-            <span className={correspondenceQueueMetaItemClass}>
-              <AlertCircle className={correspondenceQueueMetaIconClass} />
-              <span className="truncate">Office: {officeDisplay}</span>
-            </span>
-            <span className={correspondenceQueueMetaItemClass}>
-              <QrCode className={correspondenceQueueMetaIconClass} />
-              <span className="truncate font-mono text-[10px]">Serial: {approval.serialNumber}</span>
-            </span>
-          </div>
-        </ListRowCard>
-      </div>
+        </TableCell>
+      </TableRow>
     );
   };
 
@@ -647,7 +699,12 @@ function ApprovalsForm() {
         )}
         stats={(
           <StatStrip
-            items={[
+            items={isDepartmental ? [
+              { key: 'total', label: 'Total approvals', value: statistics.total },
+              { key: 'endorsements', label: 'Endorsements (page)', value: statistics.endorsements },
+              { key: 'approvals', label: 'Final approvals (page)', value: statistics.approvals },
+              { key: 'thisMonth', label: 'This month (page)', value: statistics.thisMonth },
+            ] : [
               { key: 'total', label: 'Total approvals', value: statistics.total },
               { key: 'valid', label: 'Valid (page)', value: statistics.valid },
               { key: 'invalid', label: 'Invalid (page)', value: statistics.invalid },
@@ -666,8 +723,8 @@ function ApprovalsForm() {
               <Input placeholder="Search approvals..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-8 pl-8 text-xs" />
             </div>
             {isDepartmental ? (
-              <Select value={filterRole} onValueChange={setFilterRole}>
-                <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Role" /></SelectTrigger>
+              <Select value={effectiveRoleFilter} onValueChange={setFilterRole}>
+                <SelectTrigger className="h-8 w-[140px] text-xs" aria-label="Filter by role"><SelectValue placeholder="All Roles" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Roles</SelectItem>
                   <SelectItem value="approval">Final Approval</SelectItem>
@@ -675,25 +732,23 @@ function ApprovalsForm() {
                 </SelectContent>
               </Select>
             ) : (
-              <Select value={filterRole} onValueChange={setFilterRole}>
-                <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Role" /></SelectTrigger>
+              <Select value={effectiveRoleFilter} onValueChange={setFilterRole}>
+                <SelectTrigger className="h-8 w-[130px] text-xs" aria-label="Filter by role"><SelectValue placeholder="All Roles" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Roles</SelectItem>
-                  <SelectItem value="managing director">MD</SelectItem>
-                  <SelectItem value="executive director">ED</SelectItem>
+                  <SelectItem value="md">MD</SelectItem>
                 </SelectContent>
               </Select>
             )}
-            {!isDepartmental && (
-              <Select value={filterStatus} onValueChange={setFilterStatus}>
-                <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="valid">Valid</SelectItem>
-                  <SelectItem value="invalid">Invalid</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger className="h-8 w-[130px] text-xs" aria-label="Filter by record status"><SelectValue placeholder="All Statuses" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                {RECORD_STATUS_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <DateRangePicker dateFrom={dateFrom} dateTo={dateTo} onDateFromChange={setDateFrom} onDateToChange={setDateTo} />
             <Select value={`${sortBy}-${sortOrder}`} onValueChange={(value) => { const [by, order] = value.split('-'); setSortBy(by); setSortOrder(order as 'asc' | 'desc'); }}>
               <SelectTrigger className="h-8 w-[150px] text-xs"><SelectValue /></SelectTrigger>
@@ -702,7 +757,6 @@ function ApprovalsForm() {
                 <SelectItem value="sealedAt-asc">Oldest first</SelectItem>
                 <SelectItem value="reference-asc">Reference A–Z</SelectItem>
                 <SelectItem value="reference-desc">Reference Z–A</SelectItem>
-                <SelectItem value="status-desc">Valid first</SelectItem>
               </SelectContent>
             </Select>
             {hasActiveFilters && <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 text-xs">Clear</Button>}
@@ -710,7 +764,20 @@ function ApprovalsForm() {
       </div>
 
         {loading && !refreshing ? (
-          <ListSkeleton rows={5} />
+          <div className="overflow-hidden rounded-xl border border-border/60" aria-busy="true" aria-live="polite">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex h-12 items-center gap-4 border-b border-border/60 px-3 last:border-0"
+              >
+                <Skeleton className="h-3.5 w-1/3" />
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-3 w-28" />
+                <Skeleton className="h-5 w-16 rounded-full" />
+              </div>
+            ))}
+            <span className="sr-only">Loading…</span>
+          </div>
         ) : error ? (
           <ErrorState
             title={isDepartmental ? "Error loading departmental approvals" : "Error loading executive approvals"}
@@ -734,11 +801,38 @@ function ApprovalsForm() {
             onAction={hasActiveFilters ? clearFilters : undefined}
           />
         ) : (
-          <div className={correspondenceQueueListStackClass}>
-            {filteredApprovals.map((approval) => (
-              <ApprovalRow key={approval.id} approval={approval} />
-            ))}
-          </div>
+          <>
+            <p className="text-[11px] text-muted-foreground sm:hidden">
+              Swipe the table sideways to see all columns.
+            </p>
+            <div className="overflow-hidden rounded-xl border border-border/60">
+              <Table
+                aria-label={isDepartmental ? 'Departmental approvals register' : 'Executive approvals register'}
+                className="min-w-[1050px]"
+              >
+                <TableHeader>
+                  <TableRow className="h-8 hover:bg-transparent">
+                    <TableHead className="h-8 min-w-[240px] px-3 text-xs">Document</TableHead>
+                    <TableHead className="h-8 w-[160px] px-3 text-xs">Executive</TableHead>
+                    <TableHead className="h-8 w-[190px] px-3 text-xs">Office</TableHead>
+                    <TableHead className="h-8 w-[100px] px-3 text-xs">Sealed</TableHead>
+                    <TableHead className="h-8 w-[110px] px-3 text-xs">Status</TableHead>
+                    <TableHead className="h-8 w-[150px] px-3 text-xs">
+                      {isDepartmental ? 'Decision' : 'Seal'}
+                    </TableHead>
+                    <TableHead className="h-8 w-[110px] px-3 text-right text-xs">
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredApprovals.map((approval) => (
+                    <ApprovalRow key={approval.id} approval={approval} />
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
 
         {count > 0 && (

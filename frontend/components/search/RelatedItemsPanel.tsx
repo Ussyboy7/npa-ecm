@@ -94,7 +94,7 @@ export function RelatedItemsPanel({ type, id, compact = false }: RelatedItemsPan
     return (
       <div className="rounded-xl bg-muted/30 border border-border/40 px-3 py-2.5 space-y-3 min-w-0 overflow-hidden">
         <p className="text-[13px] font-semibold tracking-tight flex items-center gap-1.5">
-          <Link2 className="h-3.5 w-3.5 text-primary shrink-0" />
+          <Link2 className="h-3.5 w-3.5 text-primary-text shrink-0" />
           Related
         </p>
         {duplicates.length > 0 && (

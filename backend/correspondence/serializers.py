@@ -233,6 +233,7 @@ class MinuteSerializer(serializers.ModelSerializer):
 
     can_be_edited = serializers.SerializerMethodField()
     can_be_recalled = serializers.SerializerMethodField()
+    recalled_by_name = serializers.SerializerMethodField()
     is_dispatched = serializers.SerializerMethodField()
     is_acknowledged = serializers.SerializerMethodField()
     seal_data = serializers.SerializerMethodField()
@@ -312,6 +313,7 @@ class MinuteSerializer(serializers.ModelSerializer):
             "is_recalled",
             "recalled_at",
             "recall_reason",
+            "recalled_by_name",
             "can_be_recalled",
             # Per-minute dispatch/acknowledge lifecycle
             "is_dispatched",
@@ -391,6 +393,24 @@ class MinuteSerializer(serializers.ModelSerializer):
     def get_can_be_recalled(self, obj):
         """Check if minute can still be recalled."""
         return obj.can_be_recalled()
+
+    def get_recalled_by_name(self, obj):
+        """Who recalled this minute, read back from its recall audit entry."""
+        if not (obj.is_recalled or obj.recalled_at):
+            return None
+        from audit.models import ActivityLog
+
+        entry = (
+            ActivityLog.objects.filter(
+                action="minute_recalled", metadata__minute_id=str(obj.id)
+            )
+            .select_related("user")
+            .order_by("-timestamp")
+            .first()
+        )
+        if entry is None or entry.user is None:
+            return None
+        return entry.user.get_full_name() or entry.user.username
 
     def get_is_dispatched(self, obj):
         """Check if minute has been dispatched."""
@@ -500,6 +520,17 @@ class MinuteSerializer(serializers.ModelSerializer):
                 f"/api/v1/accounts/seal/signature-image/{seal.serial_number}/"
             )
         
+        revoked_at = seal.invalidated_at
+        revoked_reason = seal.invalidated_reason
+        if obj.is_recalled:
+            # A recall withdraws the approval even if an older row never had its
+            # seal invalidated, so the thread must never call it sealed.
+            revoked_at = revoked_at or obj.recalled_at
+            revoked_reason = revoked_reason or "Approval recalled"
+            is_valid = False
+        else:
+            is_valid = seal.is_valid
+
         return {
             "id": str(seal.id),
             "serial_number": seal.serial_number,
@@ -508,7 +539,9 @@ class MinuteSerializer(serializers.ModelSerializer):
             "office_name": seal.office_name,
             "office_title": seal.office_title,
             "sealed_at": seal.sealed_at.isoformat() if seal.sealed_at else None,
-            "is_valid": seal.is_valid,
+            "is_valid": is_valid,
+            "invalidated_at": revoked_at.isoformat() if revoked_at else None,
+            "invalidated_reason": revoked_reason,
             "seal_image_url": seal_image_url,
             "signature_image_url": signature_image_url,
         }

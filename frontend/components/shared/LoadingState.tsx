@@ -22,7 +22,7 @@ export const LoadingState = ({
     <Card className="border-dashed">
       <CardContent className="p-6">
         <div className="flex flex-col items-center justify-center gap-3 py-8">
-          <Loader2 className={`${sizeClasses[size]} animate-spin text-primary`} />
+          <Loader2 className={`${sizeClasses[size]} animate-spin text-primary-text`} />
           <p className="text-sm text-muted-foreground">{message}</p>
         </div>
       </CardContent>

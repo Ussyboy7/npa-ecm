@@ -222,7 +222,9 @@ def seat_office_ids(user) -> tuple:
     return tuple(membership.office_id for membership in seat_memberships(user))
 
 
-def correspondence_seat_addressed_q(user, memberships=None) -> Q:
+def correspondence_seat_addressed_q(
+    user, memberships=None, *, include_office_branches: bool = True
+) -> Q:
     """Correspondence addressed to the user's office seats or their CC'd unit.
 
     Routing to an office (a parallel branch, or a minute with no named person)
@@ -230,6 +232,11 @@ def correspondence_seat_addressed_q(user, memberships=None) -> Q:
     seats, not to a person. They must open for the seat holders. Staff
     memberships deliberately do not qualify: a record addressed to an office
     belongs to whoever can act for it.
+
+    ``include_office_branches=False`` is for personal listing only: a parallel
+    branch is assigned to the office and lives in its Office Inbox, so it must
+    not also seed each seat holder's My Inbox. Access still uses the default,
+    which keeps the record openable by the seat.
     """
     from correspondence.models import CorrespondenceDistribution, Minute
 
@@ -238,10 +245,13 @@ def correspondence_seat_addressed_q(user, memberships=None) -> Q:
 
     addressed = Q(pk__in=[])
     if seat_ids:
+        minute_filter = Q(to_office_id__in=seat_ids, is_recalled=False)
+        if not include_office_branches:
+            minute_filter &= ~Q(is_parallel_branch=True)
         addressed |= Q(
-            id__in=Minute.objects.filter(
-                to_office_id__in=seat_ids, is_recalled=False
-            ).values("correspondence_id")
+            id__in=Minute.objects.filter(minute_filter).values(
+                "correspondence_id"
+            )
         )
         addressed |= Q(
             id__in=CorrespondenceDistribution.objects.filter(

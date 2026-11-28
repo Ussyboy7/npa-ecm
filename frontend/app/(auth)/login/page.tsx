@@ -205,7 +205,7 @@ function LoginForm() {
             />
           </div>
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-primary dark:text-primary-foreground/90">
+            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-primary-text dark:text-primary-foreground/90">
               {NPA_BRAND_NAME}
             </p>
             <h1 className="text-2xl font-semibold text-foreground dark:text-primary-foreground">
@@ -215,7 +215,7 @@ function LoginForm() {
         </div>
 
         <div className="space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 dark:bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-primary dark:text-white/90">
+          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 dark:bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-primary-text dark:text-white/90">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             Secure Workflow Hub
           </div>
@@ -232,7 +232,7 @@ function LoginForm() {
         <div className="space-y-3 text-sm text-muted-foreground dark:text-white/85">
           <p>
             Contact Programme Office:{" "}
-            <a className="underline text-primary hover:opacity-80 dark:hover:text-white" href={`mailto:${NPA_ECM_CONTACT_EMAIL}`}>
+            <a className="underline text-primary-text hover:opacity-80 dark:hover:text-white" href={`mailto:${NPA_ECM_CONTACT_EMAIL}`}>
               {NPA_ECM_CONTACT_EMAIL}
             </a>
           </p>
@@ -379,7 +379,7 @@ function LoginForm() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-sm"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground rounded-sm"
                       aria-label={showPassword ? "Hide password" : "Show password"}
                       aria-pressed={showPassword}
                     >
@@ -402,7 +402,7 @@ function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setShowForgotPassword(true)}
-                    className="text-sm font-medium text-primary hover:text-primary/80"
+                    className="text-sm font-medium text-primary-text hover:underline"
                   >
                     Forgot password?
                   </button>
@@ -448,7 +448,7 @@ function LoginForm() {
                 Email:{" "}
                 <a
                   href={`mailto:${NPA_ECM_CONTACT_EMAIL}?subject=Password Reset Request&body=Please assist with resetting my ECM account password.`}
-                  className="text-primary hover:underline"
+                  className="text-primary-text hover:underline"
                 >
                   {NPA_ECM_CONTACT_EMAIL}
                 </a>

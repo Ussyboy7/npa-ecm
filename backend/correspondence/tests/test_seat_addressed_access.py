@@ -19,6 +19,7 @@ from organization.models import Directorate, Division, Office, OfficeMembership,
 
 DETAIL = "api_v1:correspondence-detail"
 MY_INBOX = "api_v1:correspondence-my-inbox"
+OFFICE_INBOX = "api_v1:correspondence-office-inbox"
 SIDEBAR = "api_v1:correspondence-sidebar-counts"
 MINUTES = "api_v1:minute-list"
 PARALLEL_ROUTE = "api_v1:minute-parallel-route"
@@ -141,6 +142,12 @@ class SeatAddressedAccessTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
         return response.data["myInbox"]
 
+    def _office_inbox_refs(self, user):
+        self.client.force_authenticate(user=user)
+        response = self.client.get(reverse(OFFICE_INBOX))
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
+        return {item["reference_number"] for item in response.data.get("results", [])}
+
     def test_office_branch_opens_for_seat_holders_but_not_staff(self):
         self._parallel_route([self.office_a, self.office_b])
 
@@ -165,14 +172,33 @@ class SeatAddressedAccessTests(TestCase):
         self.assertIn(str(branch_a.id), ids)
         self.assertNotIn(str(branch_b.id), ids)
 
-    def test_my_inbox_and_sidebar_use_the_same_office_seat_rule(self):
+    def test_office_branch_is_in_office_inbox_but_not_personal_inbox(self):
         self._parallel_route([self.office_a, self.office_b])
 
-        self.assertIn(self.correspondence.reference_number, self._inbox_refs(self.principal_a))
-        self.assertEqual(self._sidebar_my_inbox(self.principal_a), 1)
+        self.assertIn(
+            self.correspondence.reference_number,
+            self._office_inbox_refs(self.principal_a),
+        )
+        self.assertNotIn(self.correspondence.reference_number, self._inbox_refs(self.principal_a))
+        self.assertEqual(self._sidebar_my_inbox(self.principal_a), 0)
+        # Listed for the office, but still openable by its seat holders.
+        self.assertEqual(self._detail_status(self.principal_a), status.HTTP_200_OK)
 
         self.assertNotIn(self.correspondence.reference_number, self._inbox_refs(self.staff_a))
         self.assertEqual(self._sidebar_my_inbox(self.staff_a), 0)
+
+    def test_personal_assignment_keeps_record_in_my_inbox(self):
+        self._parallel_route([self.office_a, self.office_b])
+        CorrespondenceDistribution.objects.create(
+            correspondence=self.correspondence,
+            recipient_type=CorrespondenceDistribution.RecipientType.USER,
+            user=self.principal_a,
+            purpose=CorrespondenceDistribution.Purpose.INFORMATION,
+            added_by=self.md,
+        )
+
+        self.assertIn(self.correspondence.reference_number, self._inbox_refs(self.principal_a))
+        self.assertEqual(self._sidebar_my_inbox(self.principal_a), 1)
 
     def test_office_distribution_opens_for_seat_holders_but_not_staff(self):
         CorrespondenceDistribution.objects.create(

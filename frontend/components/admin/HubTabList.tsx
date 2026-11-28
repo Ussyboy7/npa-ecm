@@ -26,7 +26,8 @@ export function HubTabList({ tabs, className, appearance = "default" }: HubTabLi
   return (
     <div
       className={cn(
-        "inline-flex h-9 max-w-full flex-wrap items-center justify-start gap-1 p-1 text-muted-foreground",
+        // Block-level so stacked lists (hub tabs + section tabs) sit on separate rows.
+        "flex h-9 w-fit max-w-full flex-wrap items-center justify-start gap-1 p-1 text-muted-foreground",
         appearance === "outlined"
           ? "h-auto w-fit rounded-xl border border-border/60 bg-card/60"
           : "rounded-lg bg-muted",

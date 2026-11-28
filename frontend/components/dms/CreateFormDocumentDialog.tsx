@@ -210,7 +210,7 @@ export function CreateFormDocumentDialog({
       <DialogContent size="lg" height="fill">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileCheck className="h-5 w-5 text-primary" />
+            <FileCheck className="h-5 w-5 text-primary-text" />
             Start Form
           </DialogTitle>
           <DialogDescription>

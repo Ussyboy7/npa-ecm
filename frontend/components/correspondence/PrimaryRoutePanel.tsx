@@ -216,7 +216,7 @@ export function PrimaryRoutePanel({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10">
-                  <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <Users className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
                 </span>
                 <div>
                   <Label className="text-sm font-semibold">Recipients</Label>

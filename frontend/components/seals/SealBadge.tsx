@@ -23,6 +23,8 @@ export interface SealData {
   officeTitle: string;
   sealedAt: string;
   isValid: boolean;
+  invalidatedAt?: string | null;
+  invalidatedReason?: string | null;
   sealImageUrl?: string;
   signatureImageUrl?: string;
 }
@@ -44,6 +46,7 @@ export function SealBadge({ sealData, size = "sm", showDetails = false }: SealBa
   };
 
   const verificationUrl = getVerificationUrl();
+  const isValid = sealData.isValid;
 
   const formatDate = (dateString: string) =>
     formatDateTime(dateString, 'en-NG', {
@@ -65,19 +68,24 @@ export function SealBadge({ sealData, size = "sm", showDetails = false }: SealBa
       <Tooltip>
         <TooltipTrigger asChild>
             <Badge
-              variant={sealData.isValid ? "default" : "destructive"}
-              className={`${sizeClasses[size]} gap-1 cursor-pointer bg-emerald-600 hover:bg-emerald-700`}
+              variant={isValid ? "default" : "destructive"}
+              className={`${sizeClasses[size]} gap-1 cursor-pointer ${isValid ? "bg-emerald-600 hover:bg-emerald-700" : ""}`}
             >
               <Shield className="h-3 w-3" />
-              Sealed
+              {isValid ? "Sealed" : "Revoked"}
             </Badge>
           </TooltipTrigger>
           <TooltipContent side="top" className="max-w-xs">
             <div className="space-y-1 text-xs">
-              <p className="font-semibold">Digital Executive Seal</p>
+              <p className="font-semibold">
+                {isValid ? "Digital Executive Seal" : "Digital seal revoked"}
+              </p>
               <p className="text-muted-foreground">Serial: {sealData.serialNumber}</p>
               <p className="text-muted-foreground">By: {sealData.sealedBy}</p>
               <p className="text-muted-foreground">{formatDate(sealData.sealedAt)}</p>
+              {!isValid && sealData.invalidatedReason ? (
+                <p className="text-red-600 dark:text-red-400">{sealData.invalidatedReason}</p>
+              ) : null}
             </div>
           </TooltipContent>
         </Tooltip>
@@ -88,45 +96,62 @@ export function SealBadge({ sealData, size = "sm", showDetails = false }: SealBa
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Badge
-          variant={sealData.isValid ? "default" : "destructive"}
-          className={`${sizeClasses[size]} gap-1 cursor-pointer bg-emerald-600 hover:bg-emerald-700`}
+          variant={isValid ? "default" : "destructive"}
+          className={`${sizeClasses[size]} gap-1 cursor-pointer ${isValid ? "bg-emerald-600 hover:bg-emerald-700" : ""}`}
         >
           <Shield className="h-3 w-3" />
-          Sealed
+          {isValid ? "Sealed" : "Revoked"}
         </Badge>
       </DialogTrigger>
       <DialogContent size="md" height="fill">
         <DialogHeader className="flex-shrink-0">
           <DialogTitle className="flex items-center gap-2">
-            <Shield className="h-5 w-5 text-emerald-600" />
-            Digital Executive Seal
+            <Shield className={`h-5 w-5 ${isValid ? "text-emerald-600" : "text-red-600"}`} />
+            {isValid ? "Digital Executive Seal" : "Digital seal revoked"}
           </DialogTitle>
         </DialogHeader>
-          <DialogDescription>Verify this executive's digital seal.</DialogDescription>
+          <DialogDescription>
+            {isValid
+              ? "Verify this executive's digital seal."
+              : "This seal was revoked and no longer certifies the document."}
+          </DialogDescription>
         <div className="flex-1 overflow-y-auto pr-2 space-y-5">
-          {/* Seal Preview - Centered */}
-          <div className="flex justify-center p-3 doc-paper rounded-lg border border-emerald-200 dark:border-emerald-800">
-            {sealData.sealImageUrl ? (
-              <img
-                src={sealData.sealImageUrl}
-                alt={`Digital seal ${sealData.serialNumber}`}
-                width={240}
-                height={240}
-                className="h-[240px] w-[240px] object-contain"
-              />
-            ) : (
-              <DigitalSealPreview
-                officeName={sealData.officeName}
-                officeTitle={sealData.officeTitle}
-                serialNumber={sealData.serialNumber}
-                signatureText={sealData.sealedBy}
-                timestamp={sealData.sealedAt}
-                size={240}
-                showQR={true}
-                verificationBaseUrl={typeof window !== 'undefined' ? window.location.origin : undefined}
-              />
-            )}
-          </div>
+          {/* Seal Preview - Centered. A revoked seal is never rendered as artwork. */}
+          {isValid ? (
+            <div className="flex justify-center p-3 doc-paper rounded-lg border border-emerald-200 dark:border-emerald-800">
+              {sealData.sealImageUrl ? (
+                <img
+                  src={sealData.sealImageUrl}
+                  alt={`Digital seal ${sealData.serialNumber}`}
+                  width={240}
+                  height={240}
+                  className="h-[240px] w-[240px] object-contain"
+                />
+              ) : (
+                <DigitalSealPreview
+                  officeName={sealData.officeName}
+                  officeTitle={sealData.officeTitle}
+                  serialNumber={sealData.serialNumber}
+                  signatureText={sealData.sealedBy}
+                  timestamp={sealData.sealedAt}
+                  size={240}
+                  showQR={true}
+                  verificationBaseUrl={typeof window !== 'undefined' ? window.location.origin : undefined}
+                />
+              )}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-center dark:border-red-900 dark:bg-red-950/40">
+              <p className="text-sm font-semibold text-red-700 dark:text-red-400">
+                {sealData.invalidatedReason || "This seal is no longer valid."}
+              </p>
+              {sealData.invalidatedAt ? (
+                <p className="mt-1 text-xs text-red-600 dark:text-red-300">
+                  Revoked {formatDate(sealData.invalidatedAt)}
+                </p>
+              ) : null}
+            </div>
+          )}
           
           {/* Seal Info - Grid Layout */}
           <div className="grid grid-cols-1 gap-3">
@@ -146,8 +171,11 @@ export function SealBadge({ sealData, size = "sm", showDetails = false }: SealBa
 
           {/* Status Badge and Actions - Centered */}
           <div className="flex items-center justify-center gap-3 pt-3 border-t">
-            <Badge variant={sealData.isValid ? "default" : "destructive"} className="bg-emerald-600">
-              {sealData.isValid ? "✓ Valid" : "✗ Invalid"}
+            <Badge
+              variant={isValid ? "default" : "destructive"}
+              className={isValid ? "bg-emerald-600" : ""}
+            >
+              {isValid ? "✓ Valid" : "Revoked"}
             </Badge>
             
             <Link href={verificationUrl} target="_blank" rel="noopener noreferrer">

@@ -244,7 +244,7 @@ export const AccessActivityCard = ({
         <div className="rounded-xl bg-muted/30 px-3 py-2.5 space-y-2 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between gap-2 min-w-0">
             <p className="text-[13px] font-semibold tracking-tight flex items-center gap-1.5 min-w-0 truncate">
-              <Activity className="h-3.5 w-3.5 text-primary shrink-0" />
+              <Activity className="h-3.5 w-3.5 text-primary-text shrink-0" />
               Activity
             </p>
             <Badge variant="outline" className="text-[10px] h-5 shrink-0">
@@ -284,7 +284,7 @@ export const AccessActivityCard = ({
           <div className="flex items-center justify-between">
             <div>
               <p className="text-base font-semibold flex items-center gap-2">
-                <Activity className="h-4 w-4 text-primary" />
+                <Activity className="h-4 w-4 text-primary-text" />
                 Access Activity
               </p>
               <p className="text-xs text-muted-foreground mt-1">Recent views, downloads, and prints</p>
@@ -493,13 +493,13 @@ export const AccessActivityCard = ({
                             className="p-0.5 hover:bg-muted rounded transition-colors cursor-pointer"
                             title="View activity details"
                           >
-                            <ActionIcon className="h-3.5 w-3.5 text-muted-foreground hover:text-primary flex-shrink-0" />
+                            <ActionIcon className="h-3.5 w-3.5 text-muted-foreground hover:text-primary-text flex-shrink-0" />
                           </button>
                         ) : (
-                          <ActionIcon className="h-3.5 w-3.5 text-primary flex-shrink-0" />
+                          <ActionIcon className="h-3.5 w-3.5 text-primary-text flex-shrink-0" />
                         )}
                         <Avatar className="h-5 w-5 flex-shrink-0">
-                          <AvatarFallback className="text-[9px] bg-primary/10 text-primary">
+                          <AvatarFallback className="text-[9px] bg-primary/10 text-primary-text">
                             {getDisplayUserInitials(log)}
                           </AvatarFallback>
                         </Avatar>

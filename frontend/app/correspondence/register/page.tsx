@@ -6,12 +6,11 @@ import { useMemo, useRef, useReducer, useEffect, useCallback, useState, Suspense
 import { useAbortController } from '@/hooks/use-abort-controller';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from "@/components/ui/sonner";
 import { apiFetch } from '@/lib/api-client';
 import { toDateInputValue } from '@/lib/datetime';
-import { AlertCircle, ArrowLeft, FileText, Users, FolderOpen, Loader2, RefreshCw, Edit3 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Loader2, RefreshCw, History, Trash2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useOrganizationCatalogs } from '@/hooks/use-organization-catalogs';
 import { mapApiCorrespondence } from '@/lib/api/correspondence-mappers';
 import { useCorrespondence, CorrespondenceProvider } from '@/contexts/CorrespondenceContext';
@@ -24,24 +23,14 @@ import { PermissionDeniedCard } from '@/components/shared/PermissionDeniedCard';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { usePermissionCheck } from '@/hooks/use-permission-check';
 import { appType } from '@/lib/app-type';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { FORM_STEPS } from './register-constants';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { FORM_STEPS, type FormStep } from './register-constants';
 import {
   FormData,
   FlowType,
   validateFormData,
   validateStep,
   buildSubmissionFormData,
-  calculateCompletionPercentage,
   createDistributionEntries,
   getExistingCorrespondenceId,
 } from './register-utils';
@@ -51,7 +40,6 @@ import { OfficeSelectionCard } from './components/OfficeSelectionCard';
 import { BasicInfoStep } from './components/BasicInfoStep';
 import { PartiesStep } from './components/PartiesStep';
 import { DocumentsStep } from './components/DocumentsStep';
-import { RegistrationSummary } from './components/RegistrationSummary';
 
 // Force dynamic rendering - prevent static generation
 export const dynamic = 'force-dynamic';
@@ -82,7 +70,6 @@ const CorrespondenceRegisterForm = () => {
   const [loadingCorrespondence, setLoadingCorrespondence] = useState(!!editId);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [dismissedBanner, setDismissedBanner] = useState(false);
   const [referenceClassifications, setReferenceClassifications] = useState<
     Array<{ code: string; label: string }>
   >([]);
@@ -298,7 +285,7 @@ const CorrespondenceRegisterForm = () => {
     dispatch({ type: 'SET_HAS_DRAFT', payload: hasDraft });
   }, []);
 
-  const { clearDraft } = useDraftAutoSave(
+  const { clearDraft, restoredAt } = useDraftAutoSave(
     flowType,
     formData,
     distributions,
@@ -350,13 +337,6 @@ const CorrespondenceRegisterForm = () => {
     const membershipOfficeIds = new Set(userOfficeMemberships.map((membership) => membership.officeId));
     return activeOffices.filter((office) => membershipOfficeIds.has(office.id));
   }, [activeOffices, userOfficeMemberships, isSuperAdmin]);
-
-  const completionPercentage = useMemo(
-    () => calculateCompletionPercentage(formData, flowType, documentFiles, distributions, linkedDocumentIds.length),
-    [formData, flowType, documentFiles, distributions, linkedDocumentIds]
-  );
-
-  const selectedOfficeName = activeOffices.find((office) => office.id === formData.owningOfficeId)?.name;
 
   // Set primary office on mount (only on client after mounted)
   // Also auto-select if user has only one office membership
@@ -434,32 +414,41 @@ const CorrespondenceRegisterForm = () => {
     dispatch({ type: 'REMOVE_DOCUMENT_FILE', payload: index });
   }, []);
 
-  const goToNextStep = useCallback(() => {
-    if (validateOnStepChange) {
-      const stepErrors = validateStep(currentStep, formData, flowType, documentFiles, distributions, linkedDocumentIds.length);
-      if (Object.keys(stepErrors).length > 0) {
-        dispatch({ type: 'SET_ERRORS', payload: stepErrors });
-        toast.error('Please fix the errors in the current step before proceeding');
-        return;
+  const stepIndex = FORM_STEPS.findIndex((s) => s.id === currentStep);
+
+  /** Forward navigation validates the step being left; going back never does. */
+  const goToStep = useCallback(
+    (nextStep: FormStep) => {
+      if (nextStep === currentStep) return;
+      if (validateOnStepChange) {
+        const stepErrors = validateStep(
+          currentStep,
+          formData,
+          flowType,
+          documentFiles,
+          distributions,
+          linkedDocumentIds.length,
+        );
+        if (Object.keys(stepErrors).length > 0) {
+          dispatch({ type: 'SET_ERRORS', payload: stepErrors });
+          toast.error('Please fix the errors in the current step before moving on');
+          return;
+        }
       }
-    }
-    const currentIndex = FORM_STEPS.findIndex((s) => s.id === currentStep);
-    if (currentIndex < FORM_STEPS.length - 1) {
-      dispatch({ type: 'SET_STEP', payload: FORM_STEPS[currentIndex + 1].id });
-    }
-  }, [currentStep, formData, flowType, documentFiles, distributions, linkedDocumentIds, validateOnStepChange]);
+      dispatch({ type: 'SET_STEP', payload: nextStep });
+    },
+    [currentStep, formData, flowType, documentFiles, distributions, linkedDocumentIds, validateOnStepChange],
+  );
+
+  const goToNextStep = useCallback(() => {
+    const next = FORM_STEPS[stepIndex + 1];
+    if (next) goToStep(next.id);
+  }, [goToStep, stepIndex]);
 
   const goToPrevStep = useCallback(() => {
-    const currentIndex = FORM_STEPS.findIndex((s) => s.id === currentStep);
-    if (currentIndex > 0) {
-      dispatch({ type: 'SET_STEP', payload: FORM_STEPS[currentIndex - 1].id });
-    }
-  }, [currentStep]);
-
-  const handleSaveDraft = useCallback(() => {
-    // Draft is auto-saved, but we can show a toast
-    toast.success('Draft saved');
-  }, []);
+    const previous = FORM_STEPS[stepIndex - 1];
+    if (previous) dispatch({ type: 'SET_STEP', payload: previous.id });
+  }, [stepIndex]);
 
   const handleClearDraft = useCallback(() => {
     setShowResetConfirm(true);
@@ -656,7 +645,7 @@ const CorrespondenceRegisterForm = () => {
         <div className="container mx-auto p-6">
           <div className="flex items-center justify-center py-20">
             <div className="text-center space-y-4">
-              <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+              <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary-text" />
               <p className="text-muted-foreground">Verifying permissions...</p>
             </div>
           </div>
@@ -674,78 +663,78 @@ const CorrespondenceRegisterForm = () => {
         </div>
       ) : (
         <ErrorBoundary>
-          <div className="container mx-auto p-4 md:p-6 space-y-5 flex-1">
-        {/* Header */}
-        <div>
-          <h1 className={appType.pageTitleList}>
-            {editId ? 'Edit Correspondence' : 'Register Correspondence'}
-          </h1>
-          <p className={appType.pageSubtitle}>
-            {editId 
-              ? 'Update correspondence details and dispatch'
-                                : 'Capture and register inward or outward correspondence from your office'}
-          </p>
+          <div className="container mx-auto px-4 py-4 md:px-6 md:py-5 flex-1">
+        {/* One column: the form is the page. */}
+        <div className="mx-auto w-full max-w-5xl space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            <h1 className={appType.pageTitleList}>
+              {editId ? 'Edit Correspondence' : 'Register Correspondence'}
+            </h1>
+            <p className={appType.pageSubtitle}>
+              {editId
+                ? 'Update correspondence details and dispatch'
+                : 'Capture and register inward or outward correspondence from your office'}
+            </p>
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {hasDraft && !editId ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleClearDraft}
+                className="text-muted-foreground hover:text-destructive"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Discard draft
+              </Button>
+            ) : null}
+          </div>
         </div>
 
-        {hasDraft && !editId && !dismissedBanner && (
-          <div className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-            <Edit3 className="h-5 w-5 shrink-0" />
-            <p className="flex-1 text-sm font-medium">
-              You have unsaved drafts. Continue where you left off?
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                document.querySelector('[data-step-tabs]')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="shrink-0"
-            >
-              Continue Editing
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setDismissedBanner(true)}
-              className="shrink-0 text-amber-700 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-100"
-            >
-              Dismiss
-            </Button>
-          </div>
+        {restoredAt && !editId && (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Draft restored from{' '}
+            {new Date(restoredAt).toLocaleString(undefined, {
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </p>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-3 min-w-0">
-          {/* Main Form */}
-          <div className="lg:col-span-2 space-y-6 min-w-0">
-            {/* Office & Flow Selection */}
-            <OfficeSelectionCard
-              offices={membershipOffices}
-              selectedOfficeId={formData.owningOfficeId}
-              flowType={flowType}
-              error={errors.owningOfficeId}
-              onOfficeSelect={(officeId) => {
-                dispatch({
-                  type: 'UPDATE_FORM_DATA',
-                  payload: {
-                    owningOfficeId: officeId,
-                    referenceNumber: '',
-                  },
-                });
-                if (errors.owningOfficeId) handleErrorClear('owningOfficeId');
-              }}
-              onFlowTypeChange={(newFlowType) => {
-                dispatch({ type: 'SET_FLOW_TYPE', payload: newFlowType });
-              }}
-            />
+        {/* Flow, office, reference — one compact row instead of a card. */}
+        <OfficeSelectionCard
+          offices={membershipOffices}
+          selectedOfficeId={formData.owningOfficeId}
+          flowType={flowType}
+          error={errors.owningOfficeId}
+          referenceNumber={formData.referenceNumber}
+          onOfficeSelect={(officeId) => {
+            dispatch({
+              type: 'UPDATE_FORM_DATA',
+              payload: {
+                owningOfficeId: officeId,
+                referenceNumber: '',
+              },
+            });
+            if (errors.owningOfficeId) handleErrorClear('owningOfficeId');
+          }}
+          onFlowTypeChange={(newFlowType) => {
+            dispatch({ type: 'SET_FLOW_TYPE', payload: newFlowType });
+          }}
+        />
 
-            {/* Form Steps */}
             {loadingCorrespondence ? (
-              <div className="rounded-xl border border-border/60 py-12 text-center">
-                <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
+              <div className="rounded-2xl border border-border py-12 text-center">
+                <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary-text" />
                 <p className="text-muted-foreground">Loading correspondence...</p>
               </div>
             ) : loadError ? (
-              <div className="rounded-xl border border-border/60 py-12 text-center">
+              <div className="rounded-2xl border border-border py-12 text-center">
                 <AlertCircle className="h-12 w-12 mx-auto mb-4 text-destructive" />
                 <h3 className="text-lg font-semibold mb-2">Failed to Load Correspondence</h3>
                 <p className="text-muted-foreground mb-2">{loadError}</p>
@@ -767,50 +756,45 @@ const CorrespondenceRegisterForm = () => {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit}>
-                <div className="rounded-xl border border-border/60">
-                  <div className="border-b border-border/60 px-4 py-3 space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <h2 className={appType.panelTitle}>
-                        {editId ? 'Edit Correspondence' : 'Registration Details'}
-                      </h2>
-                      <span className={appType.meta}>
-                        {completionPercentage}% complete
-                      </span>
-                    </div>
-                    <Progress value={completionPercentage} className="h-1" />
-                  </div>
-                  <div className="space-y-5 p-4">
-                  <Tabs 
-                    data-step-tabs
-                    value={currentStep} 
-                    onValueChange={(v) => {
-                      const newStep = v as typeof currentStep;
-                      if (validateOnStepChange && newStep !== currentStep) {
-                        // Validate current step before switching
-                        const stepErrors = validateStep(currentStep, formData, flowType, documentFiles, distributions, linkedDocumentIds.length);
-                        if (Object.keys(stepErrors).length > 0) {
-                          dispatch({ type: 'SET_ERRORS', payload: stepErrors });
-                          toast.error('Please fix the errors in the current step before switching tabs');
-                          return;
-                        }
-                      }
-                      dispatch({ type: 'SET_STEP', payload: newStep });
-                    }}
-                  >
-                    <TabsList className="grid w-full grid-cols-3">
-                      {FORM_STEPS.map((step) => (
-                        <TabsTrigger key={step.id} value={step.id} className="gap-1.5 sm:gap-2">
-                          {step.id === 'basics' && <FileText className="h-4 w-4 shrink-0" />}
-                          {step.id === 'sender' && <Users className="h-4 w-4 shrink-0" />}
-                          {step.id === 'documents' && <FolderOpen className="h-4 w-4 shrink-0" />}
-                          <span className="truncate">{step.label}</span>
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
+              <form onSubmit={handleSubmit} className="space-y-3">
+                {/* Steps are page chrome, not tabs inside a card. */}
+                <div data-step-tabs className="flex flex-wrap items-center gap-1">
+                  {FORM_STEPS.map((step, index) => {
+                    const active = step.id === currentStep;
+                    return (
+                      <button
+                        key={step.id}
+                        type="button"
+                        onClick={() => goToStep(step.id)}
+                        aria-current={active ? 'step' : undefined}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors',
+                          active
+                            ? 'bg-foreground/[0.06] font-medium text-foreground'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'flex h-4 w-4 items-center justify-center rounded-full text-[10px] tabular-nums',
+                            active
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-muted text-muted-foreground',
+                          )}
+                          aria-hidden="true"
+                        >
+                          {index + 1}
+                        </span>
+                        {step.label}
+                      </button>
+                    );
+                  })}
+                </div>
 
-                    {/* Basic Info Tab */}
-                    <TabsContent value="basics" className="space-y-4 pt-4">
+                {/* One surface, one step at a time. */}
+                <section className="overflow-hidden rounded-2xl border border-border bg-background">
+                  <div className="p-4 sm:p-5">
+                    {currentStep === 'basics' && (
                       <BasicInfoStep
                         formData={formData}
                         referenceClassifications={referenceClassifications}
@@ -821,10 +805,8 @@ const CorrespondenceRegisterForm = () => {
                         onErrorClear={handleErrorClear}
                         onNext={goToNextStep}
                       />
-                    </TabsContent>
-
-                    {/* Sender/Recipient Tab */}
-                    <TabsContent value="sender" className="space-y-4 pt-4">
+                    )}
+                    {currentStep === 'sender' && (
                       <PartiesStep
                         formData={formData}
                         flowType={flowType}
@@ -839,10 +821,8 @@ const CorrespondenceRegisterForm = () => {
                         onPrev={goToPrevStep}
                         onNext={goToNextStep}
                       />
-                    </TabsContent>
-
-                    {/* Documents Tab */}
-                    <TabsContent value="documents" className="space-y-4 pt-4">
+                    )}
+                    {currentStep === 'documents' && (
                       <DocumentsStep
                         formData={formData}
                         documentFiles={documentFiles}
@@ -857,47 +837,22 @@ const CorrespondenceRegisterForm = () => {
                         onPrev={goToPrevStep}
                         onSubmit={() => handleSubmit()}
                       />
-                    </TabsContent>
-                  </Tabs>
+                    )}
                   </div>
-                </div>
-            </form>
+                </section>
+              </form>
             )}
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-4 min-w-0">
-            <RegistrationSummary
-              formData={formData}
-              flowType={flowType}
-              documentFiles={documentFiles}
-              selectedOfficeName={selectedOfficeName}
-              hasDraft={hasDraft}
-              onSaveDraft={handleSaveDraft}
-              onClearDraft={handleClearDraft}
-              onNavigateToInbox={() => router.push('/correspondence/inbox')}
-              onNavigateToRegistered={() => router.push('/correspondence/registered')}
-              onNavigateToDMS={() => router.push('/dms')}
-            />
-          </div>
-          </div>
         </div>
-        <AlertDialog open={showResetConfirm} onOpenChange={setShowResetConfirm}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Clear Draft?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This will clear all form data and remove the saved draft. This action cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={confirmClearDraft} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                Clear Draft
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        </div>
+        <ConfirmDialog
+          open={showResetConfirm}
+          onOpenChange={setShowResetConfirm}
+          title="Discard this draft?"
+          description="Every field is cleared and the saved draft is removed. This cannot be undone."
+          confirmLabel="Discard draft"
+          tone="destructive"
+          onConfirm={confirmClearDraft}
+        />
       </ErrorBoundary>
     )}
   </>

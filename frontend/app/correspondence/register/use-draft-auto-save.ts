@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { REGISTER_CONSTANTS } from './register-constants';
 import { logError } from '@/lib/client-logger';
 import { FormData, FlowType, DistributionState } from './register-utils';
-import { toast } from "@/components/ui/sonner";
 import { apiFetch } from '@/lib/api-client';
 import { invalidateSidebarCounts } from '@/hooks/use-sidebar-counts';
 
@@ -27,6 +26,54 @@ interface ServerDraft {
 
 const SERVER_SAVE_DEBOUNCE_MS = 3000;
 
+/**
+ * A draft only exists once the user has typed something. Selecting an office is
+ * automatic, so it must not create one — that used to leave every visit with a
+ * "draft from an earlier visit" banner and a server row per session.
+ */
+const draftSignature = (draft: {
+  formData: FormData;
+  directorateDistribution: string[];
+  divisionDistribution: string[];
+  departmentDistribution: string[];
+}) => {
+  const f = draft.formData;
+  return JSON.stringify([
+    f.subject?.trim() ?? '',
+    f.senderName?.trim() ?? '',
+    f.senderOrganization?.trim() ?? '',
+    f.senderReference?.trim() ?? '',
+    f.recipientName?.trim() ?? '',
+    f.remarks?.trim() ?? '',
+    f.letterDate ?? '',
+    f.dispatchDate ?? '',
+    f.receivedDate ?? '',
+    draft.directorateDistribution.length,
+    draft.divisionDistribution.length,
+    draft.departmentDistribution.length,
+  ]);
+};
+
+const hasUserContent = (draft: {
+  formData: FormData;
+  directorateDistribution: string[];
+  divisionDistribution: string[];
+  departmentDistribution: string[];
+}) => {
+  const f = draft.formData;
+  return Boolean(
+    (f.subject && f.subject.trim().length > 2) ||
+      (f.senderName && f.senderName.trim()) ||
+      (f.senderOrganization && f.senderOrganization.trim()) ||
+      (f.senderReference && f.senderReference.trim()) ||
+      (f.recipientName && f.recipientName.trim()) ||
+      (f.remarks && f.remarks.trim()) ||
+      draft.directorateDistribution.length ||
+      draft.divisionDistribution.length ||
+      draft.departmentDistribution.length
+  );
+};
+
 export const useDraftAutoSave = (
   flowType: FlowType,
   formData: FormData,
@@ -37,9 +84,23 @@ export const useDraftAutoSave = (
 ) => {
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const serverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const isInitialMountRef = useRef(true);
   const hasLoadedDraftRef = useRef(false);
   const draftIdRef = useRef<string | null>(null);
+  /** Signature of the state the user started from; unchanged state is never persisted. */
+  const cleanSignatureRef = useRef<string | null>(null);
+  const [restoredAt, setRestoredAt] = useState<string | null>(null);
+
+  const snapshot = useCallback(
+    () => ({
+      flowType,
+      formData,
+      directorateDistribution: distributions.directorates,
+      divisionDistribution: distributions.divisions,
+      departmentDistribution: distributions.departments,
+      savedAt: new Date().toISOString(),
+    }),
+    [flowType, formData, distributions]
+  );
 
   const saveDraftToServer = useCallback(async (data: DraftData) => {
     try {
@@ -72,19 +133,6 @@ export const useDraftAutoSave = (
     }
   }, []);
 
-  const isMeaningfulDraft = useCallback((d: DraftData) => {
-    const f = d.formData;
-    return Boolean(
-      (f.subject && f.subject.trim().length > 2) ||
-      (f.senderOrganization && f.senderOrganization.trim()) ||
-      (f.recipientName && f.recipientName.trim()) ||
-      f.owningOfficeId ||
-      d.directorateDistribution.length ||
-      d.divisionDistribution.length ||
-      d.departmentDistribution.length
-    );
-  }, []);
-
   const loadServerDraft = useCallback(async () => {
     try {
       const drafts = await apiFetch<{ results: ServerDraft[] }>(
@@ -96,10 +144,9 @@ export const useDraftAutoSave = (
       const latest = drafts.results[0];
       draftIdRef.current = latest.id;
 
-      const formDataRaw = latest.form_data as Record<string, unknown>;
-      const draft = formDataRaw as unknown as DraftData;
+      const draft = latest.form_data as unknown as DraftData;
 
-      if (!isMeaningfulDraft(draft)) return;
+      if (!hasUserContent(draft)) return;
 
       const localDraft = localStorage.getItem(REGISTER_CONSTANTS.DRAFT_KEY);
       if (localDraft) {
@@ -115,21 +162,16 @@ export const useDraftAutoSave = (
         }
       }
 
-      if (onDraftLoaded) {
-        onDraftLoaded(draft);
-      }
-      if (onHasDraftChange) {
-        onHasDraftChange(true);
-      }
-      toast.info('Server draft loaded', {
-        description: 'You have unsaved changes from a previous session',
-      });
+      onDraftLoaded?.(draft);
+      onHasDraftChange?.(true);
+      cleanSignatureRef.current = draftSignature(draft);
+      setRestoredAt(draft.savedAt || latest.updated_at);
     } catch (err) {
       logError('Failed to load server draft:', err);
     }
-  }, [onDraftLoaded, onHasDraftChange, isMeaningfulDraft]);
+  }, [onDraftLoaded, onHasDraftChange]);
 
-  // Load draft on mount (localStorage first, then server) — only if meaningful
+  // Load draft on mount (localStorage first, then server) — only if it has content.
   useEffect(() => {
     if (!mounted || hasLoadedDraftRef.current) return;
     hasLoadedDraftRef.current = true;
@@ -138,55 +180,52 @@ export const useDraftAutoSave = (
     if (savedDraft) {
       try {
         const draft = JSON.parse(savedDraft) as DraftData;
-        if (!isMeaningfulDraft(draft)) {
+        if (!hasUserContent(draft)) {
           localStorage.removeItem(REGISTER_CONSTANTS.DRAFT_KEY);
         } else {
-          if (onDraftLoaded) {
-            onDraftLoaded(draft);
-          }
-          if (onHasDraftChange) {
-            onHasDraftChange(true);
-          }
-          toast.info('Draft loaded', {
-            description: 'You have unsaved changes from a previous session',
-          });
+          onDraftLoaded?.(draft);
+          onHasDraftChange?.(true);
+          cleanSignatureRef.current = draftSignature(draft);
+          setRestoredAt(draft.savedAt);
         }
       } catch (err) {
         logError('Failed to load draft:', err);
+        localStorage.removeItem(REGISTER_CONSTANTS.DRAFT_KEY);
       }
     }
 
     void loadServerDraft();
+  }, [mounted, onDraftLoaded, onHasDraftChange, loadServerDraft]);
 
-    isInitialMountRef.current = false;
-  }, [mounted, onDraftLoaded, onHasDraftChange, loadServerDraft, isMeaningfulDraft]);
-
-  // Auto-save draft to localStorage with debounce — only if meaningful
+  // Remember the starting point once the auto-selected office has settled, so
+  // merely opening the page never counts as a change worth saving.
   useEffect(() => {
-    if (!mounted || isInitialMountRef.current) return;
+    if (!mounted || cleanSignatureRef.current !== null) return;
+    const timer = setTimeout(() => {
+      cleanSignatureRef.current = draftSignature(snapshot());
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [mounted, snapshot]);
+
+  // Persist locally, only once the form differs from the state we started in.
+  useEffect(() => {
+    if (!mounted) return;
 
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
 
     timeoutRef.current = setTimeout(() => {
-      const draft: DraftData = {
-        flowType,
-        formData,
-        directorateDistribution: distributions.directorates,
-        divisionDistribution: distributions.divisions,
-        departmentDistribution: distributions.departments,
-        savedAt: new Date().toISOString(),
-      };
-      if (!isMeaningfulDraft(draft)) {
+      const draft = snapshot();
+      if (!hasUserContent(draft)) {
         localStorage.removeItem(REGISTER_CONSTANTS.DRAFT_KEY);
-        if (onHasDraftChange) onHasDraftChange(false);
+        onHasDraftChange?.(false);
         return;
       }
+      // Untouched since load: keep whatever draft is already stored.
+      if (draftSignature(draft) === cleanSignatureRef.current) return;
       localStorage.setItem(REGISTER_CONSTANTS.DRAFT_KEY, JSON.stringify(draft));
-      if (onHasDraftChange) {
-        onHasDraftChange(true);
-      }
+      onHasDraftChange?.(true);
     }, REGISTER_CONSTANTS.DRAFT_SAVE_DEBOUNCE_MS);
 
     return () => {
@@ -194,25 +233,19 @@ export const useDraftAutoSave = (
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [flowType, formData, distributions, mounted, onHasDraftChange]);
+  }, [mounted, snapshot, onHasDraftChange]);
 
-  // Auto-save draft to server with longer debounce
+  // Persist to the server with a longer debounce, on the same condition.
   useEffect(() => {
-    if (!mounted || isInitialMountRef.current) return;
+    if (!mounted) return;
 
     if (serverTimeoutRef.current) {
       clearTimeout(serverTimeoutRef.current);
     }
 
     serverTimeoutRef.current = setTimeout(() => {
-      const draft: DraftData = {
-        flowType,
-        formData,
-        directorateDistribution: distributions.directorates,
-        divisionDistribution: distributions.divisions,
-        departmentDistribution: distributions.departments,
-        savedAt: new Date().toISOString(),
-      };
+      const draft = snapshot();
+      if (!hasUserContent(draft) || draftSignature(draft) === cleanSignatureRef.current) return;
       void saveDraftToServer(draft);
     }, SERVER_SAVE_DEBOUNCE_MS);
 
@@ -221,9 +254,9 @@ export const useDraftAutoSave = (
         clearTimeout(serverTimeoutRef.current);
       }
     };
-  }, [flowType, formData, distributions, mounted, saveDraftToServer]);
+  }, [mounted, snapshot, saveDraftToServer]);
 
-  const clearDraft = () => {
+  const clearDraft = useCallback(() => {
     localStorage.removeItem(REGISTER_CONSTANTS.DRAFT_KEY);
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
@@ -237,8 +270,11 @@ export const useDraftAutoSave = (
       }).catch(() => {});
       draftIdRef.current = null;
     }
+    setRestoredAt(null);
+    // The cleared form is the new baseline, so it is not re-saved immediately.
+    cleanSignatureRef.current = null;
     invalidateSidebarCounts();
-  };
+  }, []);
 
-  return { clearDraft };
+  return { clearDraft, restoredAt };
 };

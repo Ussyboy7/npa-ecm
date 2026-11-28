@@ -566,7 +566,7 @@ const MinuteDetailModalContent = ({ minute, open, onOpenChange, authorName, show
     switch (action) {
       case 'approve': return 'bg-success/10 text-success border-success/20';
       case 'forward': return 'bg-info/10 text-info border-info/20';
-      case 'treat': return 'bg-primary/10 text-primary border-primary/20';
+      case 'treat': return 'bg-primary/10 text-primary-text border-primary/20';
       case 'minute': return 'bg-secondary/10 text-secondary border-secondary/20';
       default: return 'bg-muted text-muted-foreground border-border';
     }
@@ -586,7 +586,7 @@ const MinuteDetailModalContent = ({ minute, open, onOpenChange, authorName, show
           <div className="mx-auto w-full max-w-2xl space-y-7 pb-2 pr-1">
             {/* Author and time */}
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-[12px] font-semibold text-primary">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-[12px] font-semibold text-primary-text">
                 {authorInitials}
               </div>
               <div className="min-w-0 flex-1">
@@ -826,7 +826,7 @@ const MinuteDetailModalContent = ({ minute, open, onOpenChange, authorName, show
                   <Separator />
                   <div>
                     <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
-                      <Users className="h-4 w-4 flex-shrink-0 text-primary" />
+                      <Users className="h-4 w-4 flex-shrink-0 text-primary-text" />
                       Distribution (CC)
                       {ccEntries.length > 0 && (
                         <span className="ml-auto text-[11px] font-normal text-muted-foreground">
@@ -989,7 +989,7 @@ const MinuteDetailModalContent = ({ minute, open, onOpenChange, authorName, show
                   <Separator />
                   <div>
                     <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
-                      <Paperclip className="h-4 w-4 text-primary" />
+                      <Paperclip className="h-4 w-4 text-primary-text" />
                       Attached Documents
                     </h4>
                     {loadingAttachments ? (
@@ -1141,7 +1141,7 @@ const MinuteDetailModalContent = ({ minute, open, onOpenChange, authorName, show
             <div className="min-h-[400px]">
               {loadingAttachments ? (
                 <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  <Loader2 className="h-8 w-8 animate-spin text-primary-text" />
                 </div>
               ) : previewAttachment && previewAttachment.fileType?.startsWith('image/') && previewImageUrl ? (
                 <div className="flex items-center justify-center p-4">
@@ -1195,7 +1195,7 @@ const MinuteDetailModalContent = ({ minute, open, onOpenChange, authorName, show
           <div className="flex-1 border-t overflow-y-auto">
             {loadingAttachments ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <Loader2 className="h-8 w-8 animate-spin text-primary-text" />
                 <span className="ml-3 text-sm text-muted-foreground">Loading document...</span>
               </div>
             ) : viewAttachment && viewAttachment.fileType?.startsWith('image/') && viewImageUrl ? (

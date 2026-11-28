@@ -157,7 +157,7 @@ export default function AssistantCalendarPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className={`${appType.pageTitleList} flex items-center gap-2`}>
-            <CalendarDays className="h-5 w-5 text-primary" />
+            <CalendarDays className="h-5 w-5 text-primary-text" />
             PA Calendar
           </h1>
           <p className={appType.pageSubtitle}>

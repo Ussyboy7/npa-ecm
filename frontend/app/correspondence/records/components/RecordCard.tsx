@@ -216,7 +216,7 @@ function RecordCardContent({ corr }: RecordCardProps) {
               correspondenceQueueBadgeClass,
               "whitespace-nowrap",
               archiveLevel === "directorate"
-                ? "bg-primary/10 text-primary"
+                ? "bg-primary/10 text-primary-text"
                 : archiveLevel === "division"
                   ? "bg-info/10 text-info"
                   : "",

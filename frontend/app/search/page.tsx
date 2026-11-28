@@ -55,19 +55,21 @@ function SearchForm() {
         ) : null}
         <Tabs value={context} onValueChange={handleContextChange} className="w-full space-y-5">
           <TabsList>
-            <TabsTrigger value="all" className="flex items-center gap-2">
+            {/* Icons are a desktop affordance: without them all four scopes fit
+                a 390px screen instead of scrolling out of view. */}
+            <TabsTrigger value="all" className="flex items-center gap-2 [&_svg]:hidden sm:[&_svg]:block">
               <Layers className="h-4 w-4" />
               All
             </TabsTrigger>
-            <TabsTrigger value="documents" className="flex items-center gap-2">
+            <TabsTrigger value="documents" className="flex items-center gap-2 [&_svg]:hidden sm:[&_svg]:block">
               <FileText className="h-4 w-4" />
               Documents
             </TabsTrigger>
-            <TabsTrigger value="correspondence" className="flex items-center gap-2">
+            <TabsTrigger value="correspondence" className="flex items-center gap-2 [&_svg]:hidden sm:[&_svg]:block">
               <Mail className="h-4 w-4" />
               Correspondence
             </TabsTrigger>
-            <TabsTrigger value="cases" className="flex items-center gap-2">
+            <TabsTrigger value="cases" className="flex items-center gap-2 [&_svg]:hidden sm:[&_svg]:block">
               <Briefcase className="h-4 w-4" />
               Cases
             </TabsTrigger>

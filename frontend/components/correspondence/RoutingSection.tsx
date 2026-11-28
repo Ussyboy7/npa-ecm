@@ -129,7 +129,7 @@ export const RoutingSection = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10">
-              <Send className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <Send className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
             </span>
             <div>
               <Label className="text-sm font-semibold">Route to *</Label>
@@ -244,7 +244,7 @@ export const RoutingSection = ({
 
                 {assistantList.length > 0 && (
                   <>
-                    <div className="px-2 py-1.5 text-xs font-semibold text-primary">
+                    <div className="px-2 py-1.5 text-xs font-semibold text-primary-text">
                       Assistants ({assistantList.length})
                     </div>
                     {assistantList.map((user) => {
@@ -375,9 +375,9 @@ export const RoutingSection = ({
           <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-background/70 p-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
               {routeType === "office" ? (
-                <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                <Building2 className="h-4 w-4 text-primary-text" aria-hidden="true" />
               ) : (
-                <UserIcon className="h-4 w-4 text-primary" aria-hidden="true" />
+                <UserIcon className="h-4 w-4 text-primary-text" aria-hidden="true" />
               )}
             </div>
             <div className="min-w-0 flex-1">

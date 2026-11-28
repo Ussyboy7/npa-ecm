@@ -63,7 +63,7 @@ export function AccessActivityDetailsDialog({
         <div className="space-y-4">
           <div className="space-y-3">
             <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-              <ActionIcon className="h-5 w-5 text-primary" />
+              <ActionIcon className="h-5 w-5 text-primary-text" />
               <div className="flex-1">
                 <p className="text-sm font-medium">Action</p>
                 <div className="flex items-center gap-2 mt-1">

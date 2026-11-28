@@ -35,12 +35,13 @@ export function ActingRequestDialog({ open, onOpenChange, memberOffices, offices
   const [reason, setReason] = useState("");
   const [candidates, setCandidates] = useState<ActingCandidate[]>([]);
   const [candidateLoading, setCandidateLoading] = useState(false);
+  const [candidatesFailed, setCandidatesFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [reasonTouched, setReasonTouched] = useState(false);
 
   const reset = () => {
     setOfficeId(""); setSuggestedId(""); setReason(""); setCandidates([]);
-    setReasonTouched(false);
+    setCandidatesFailed(false); setReasonTouched(false);
   };
   const close = () => {
     onOpenChange(false);
@@ -50,16 +51,21 @@ export function ActingRequestDialog({ open, onOpenChange, memberOffices, offices
   useEffect(() => {
     if (!open || !officeId) {
       setCandidates([]);
+      setCandidatesFailed(false);
       setCandidateLoading(false);
       return;
     }
     let ignore = false;
     setCandidateLoading(true);
+    setCandidatesFailed(false);
     void getEligibleActingCandidates({ office: officeId }).then((eligible) => {
       if (!ignore) setCandidates(eligible);
     }).catch((error: unknown) => {
       logError("Failed to load acting request candidates", error);
-      if (!ignore) setCandidates([]);
+      if (!ignore) {
+        setCandidates([]);
+        setCandidatesFailed(true);
+      }
     }).finally(() => {
       if (!ignore) setCandidateLoading(false);
     });
@@ -132,9 +138,15 @@ export function ActingRequestDialog({ open, onOpenChange, memberOffices, offices
               icon={<UserIcon className="h-4 w-4" />}
               ariaLabel="Suggested acting officer"
               className={sheetFieldClass}
-              disabled={!officeId || candidateLoading}
+              disabled={!officeId || candidateLoading || candidatesFailed}
             />
-            <p className={sheetCaptionClass}>Super Admin can appoint someone else.</p>
+            {officeId && !candidateLoading && candidatesFailed ? (
+              <p className={sheetErrorClass} role="alert">
+                Couldn&apos;t load eligible officers. Select the office again to retry.
+              </p>
+            ) : (
+              <p className={sheetCaptionClass}>Super Admin can appoint someone else.</p>
+            )}
           </div>
 
           <div className="space-y-2">

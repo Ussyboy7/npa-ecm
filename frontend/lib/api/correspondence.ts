@@ -122,6 +122,7 @@ export interface ApiMinute {
   is_recalled?: unknown;
   recalled_at?: unknown;
   recall_reason?: unknown;
+  recalled_by_name?: unknown;
   can_be_recalled?: unknown;
   purpose?: unknown;
   requires_response?: unknown;

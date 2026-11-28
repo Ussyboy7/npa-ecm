@@ -80,7 +80,7 @@ export const InboxItemCard = ({ corr, slaStatus, daysPending = 0 }: InboxItemCar
                 ? 'text-destructive'
                 : corr.priority === 'high'
                   ? 'text-warning'
-                  : 'text-primary',
+                  : 'text-primary-text',
             )}
           />
         </div>

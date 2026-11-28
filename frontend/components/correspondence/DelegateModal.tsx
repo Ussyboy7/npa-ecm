@@ -1,15 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -479,7 +470,7 @@ export const DelegateModal = ({
       <DialogContent size="xl" height="fill">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <UserCheck className="h-5 w-5 text-primary" />
+            <UserCheck className="h-5 w-5 text-primary-text" />
             Delegate to TA/PA
           </DialogTitle>
           <DialogDescription>
@@ -712,7 +703,7 @@ export const DelegateModal = ({
               {selectedAssistantData && (
                 <div className="p-3 bg-muted/50 border border-border rounded-lg space-y-2">
                   <div className="flex items-center gap-2">
-                    <Shield className="h-4 w-4 text-primary" />
+                    <Shield className="h-4 w-4 text-primary-text" />
                     <span className="text-sm font-medium">Granted Permissions</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -904,81 +895,55 @@ export const DelegateModal = ({
       </DialogContent>
 
       {/* Confirmation — a small alert, not a second form modal. */}
-      <AlertDialog open={showConfirmation} onOpenChange={setShowConfirmation}>
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delegate to {selectedAssistantData?.userName ?? 'this assistant'}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              They will act on your behalf within the permissions shown above.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+      <ConfirmDialog
+        open={showConfirmation}
+        onOpenChange={setShowConfirmation}
+        title={`Delegate to ${selectedAssistantData?.userName ?? 'this assistant'}?`}
+        description="They will act on your behalf within the permissions shown above."
+        confirmLabel="Confirm delegation"
+        busyLabel="Delegating…"
+        loading={isSubmitting}
+        preventClose
+        onConfirm={() => void handleConfirm()}
+      >
+        <div className="space-y-3">
+          <dl className="divide-y divide-border/60 rounded-xl border border-border/60 text-[13px]">
+            <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+              <dt className="text-muted-foreground">Assistant</dt>
+              <dd className="flex min-w-0 items-center gap-2">
+                <Badge
+                  variant={selectedAssistantData?.type === 'PA' ? 'default' : 'secondary'}
+                  className="text-[10px]"
+                >
+                  {selectedAssistantData?.type ?? 'PA'}
+                </Badge>
+                <span className="truncate font-medium">
+                  {selectedAssistantData?.type === 'PA' ? 'Personal Assistant' : 'Technical Assistant'}
+                </span>
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+              <dt className="text-muted-foreground">Ends</dt>
+              <dd className="font-medium">{getDurationDisplayText()}</dd>
+            </div>
+          </dl>
 
-          <div className="space-y-3">
-            <dl className="divide-y divide-border/60 rounded-xl border border-border/60 text-[13px]">
-              <div className="flex items-center justify-between gap-3 px-3 py-2.5">
-                <dt className="text-muted-foreground">Assistant</dt>
-                <dd className="flex min-w-0 items-center gap-2">
-                  <Badge
-                    variant={selectedAssistantData?.type === 'PA' ? 'default' : 'secondary'}
-                    className="text-[10px]"
-                  >
-                    {selectedAssistantData?.type ?? 'PA'}
-                  </Badge>
-                  <span className="truncate font-medium">
-                    {selectedAssistantData?.type === 'PA' ? 'Personal Assistant' : 'Technical Assistant'}
-                  </span>
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 px-3 py-2.5">
-                <dt className="text-muted-foreground">Ends</dt>
-                <dd className="font-medium">{getDurationDisplayText()}</dd>
-              </div>
-            </dl>
+          {delegationNotes && (
+            <div className="rounded-xl border border-border/60 px-3 py-2.5">
+              <p className="text-[11px] font-medium text-muted-foreground">Instructions</p>
+              <p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-wrap text-[13px] leading-relaxed">
+                {delegationNotes}
+              </p>
+            </div>
+          )}
 
-            {delegationNotes && (
-              <div className="rounded-xl border border-border/60 px-3 py-2.5">
-                <p className="text-[11px] font-medium text-muted-foreground">Instructions</p>
-                <p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-wrap text-[13px] leading-relaxed">
-                  {delegationNotes}
-                </p>
-              </div>
-            )}
-
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              {selectedAssistantData?.userName ?? 'The assistant'} is notified when you delegate and can
-              only use the permissions shown above. The delegation ends when its expiry passes, you
-              recall it, or the correspondence is completed.
-            </p>
-          </div>
-
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isSubmitting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isSubmitting}
-              onClick={(event) => {
-                // Keep the alert open while the request runs; handleConfirm
-                // closes it on success or failure.
-                event.preventDefault();
-                void handleConfirm();
-              }}
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Delegating...
-                </>
-              ) : (
-                <>
-                  <UserCheck className="h-4 w-4 mr-2" />
-                  Confirm delegation
-                </>
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            {selectedAssistantData?.userName ?? 'The assistant'} is notified when you delegate and can
+            only use the permissions shown above. The delegation ends when its expiry passes, you
+            recall it, or the correspondence is completed.
+          </p>
+        </div>
+      </ConfirmDialog>
     </Dialog>
   );
 };

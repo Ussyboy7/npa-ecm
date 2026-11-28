@@ -89,6 +89,22 @@ class MinuteViewSet(viewsets.ModelViewSet):
         approval_role = self.request.query_params.get('approval_role')
         if approval_role:
             queryset = queryset.filter(approval_role=approval_role)
+        # Executive register role filter: the signer's grade (MD/ED), not the
+        # seal outcome. Seal validity is a column, never a filter.
+        signer_grade = (self.request.query_params.get('signer_grade') or '').strip().lower()
+        if signer_grade:
+            grade = {'md': 'MDCS', 'ed': 'EDCS'}.get(signer_grade)
+            queryset = (
+                queryset.filter(user__grade_level__iexact=grade)
+                if grade
+                else queryset.none()
+            )
+        correspondence_status = (self.request.query_params.get('correspondence_status') or '').strip()
+        if correspondence_status:
+            if correspondence_status in Correspondence.Status.values:
+                queryset = queryset.filter(correspondence__status=correspondence_status)
+            else:
+                queryset = queryset.none()
         from_office_param = self.request.query_params.get('from_office') or self.request.query_params.get('from_office_id')
         if from_office_param:
             queryset = queryset.filter(from_office_id=from_office_param)

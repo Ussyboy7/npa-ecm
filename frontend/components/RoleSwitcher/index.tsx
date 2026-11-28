@@ -326,7 +326,7 @@ const SimplifiedRoleSwitcherComponent = ({ onClose }: SimplifiedRoleSwitcherProp
         {isSwitching && (
           <div className="absolute inset-0 bg-background/80 flex items-center justify-center z-10 rounded-lg" role="status" aria-label="Switching user">
             <div className="flex items-center gap-2">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              <Loader2 className="h-5 w-5 animate-spin text-primary-text" />
               <span className="text-sm">Switching...</span>
             </div>
           </div>

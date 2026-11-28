@@ -31,16 +31,7 @@ import { SentCorrespondenceCard } from './components/SentCorrespondenceCard';
 import { correspondenceQueueListStackClass } from '@/components/shared/registry-queue-styles';
 import { QueuePageShell } from '@/components/shared/QueuePageShell';
 import { StatStrip } from '@/components/shared/StatStrip';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { logError } from '@/lib/client-logger';
 import { getDocumentsSharedByUser, type DocumentRecord } from '@/lib/api/dms';
 import { usePagination } from '@/hooks/use-pagination';
@@ -502,88 +493,75 @@ const MySentPageContent = () => {
       )}
 
         {/* Cancel Draft Confirmation Dialog */}
-        <AlertDialog open={withdrawDialogOpen} onOpenChange={setWithdrawDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Cancel Draft</AlertDialogTitle>
-              <AlertDialogDescription>
-                Cancelling this draft will allow you to edit and resend it later. The draft will be marked as cancelled.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <div className="space-y-4 py-4">
-              <div>
-                <label htmlFor="withdraw-reason" className="text-sm font-medium">
-                  Reason for Cancellation <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  id="withdraw-reason"
-                  placeholder="Please provide a reason for cancelling this draft…"
-                  value={withdrawReason}
-                  onChange={(e) => setWithdrawReason(e.target.value)}
-                  className="mt-2"
-                  disabled={isProcessing}
-                />
-              </div>
-              {selectedItem && (
-                <div className="text-sm text-muted-foreground">
-                  <p><strong>Subject:</strong> {selectedItem.subject}</p>
-                  <p><strong>Reference:</strong> {selectedItem.referenceNumber || '—'}</p>
-                </div>
-              )}
-            </div>
-            <AlertDialogFooter>
-              <AlertDialogCancel
-                onClick={() => {
-                  setWithdrawReason('');
-                  setSelectedItem(null);
-                }}
+        <ConfirmDialog
+          open={withdrawDialogOpen}
+          onOpenChange={(open) => {
+            setWithdrawDialogOpen(open);
+            if (!open) {
+              setWithdrawReason('');
+              setSelectedItem(null);
+            }
+          }}
+          title="Cancel this draft?"
+          description="The draft is marked cancelled and can be edited and sent again later."
+          confirmLabel="Cancel draft"
+          busyLabel="Cancelling…"
+          tone="destructive"
+          loading={isProcessing}
+          confirmDisabled={!withdrawReason.trim()}
+          preventClose
+          onConfirm={() => void confirmWithdraw()}
+        >
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label htmlFor="withdraw-reason" className="text-[13px] font-medium">
+                Reason <span className="text-destructive">*</span>
+              </label>
+              <Input
+                id="withdraw-reason"
+                placeholder="Why is this draft being cancelled?"
+                value={withdrawReason}
+                onChange={(event) => setWithdrawReason(event.target.value)}
+                className="h-9"
                 disabled={isProcessing}
-              >
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(e) => {
-                  e.preventDefault();
-                  void confirmWithdraw();
-                }}
-                disabled={!withdrawReason.trim() || isProcessing}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                {isProcessing ? 'Cancelling…' : 'Confirm Cancellation'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+              />
+            </div>
+            {selectedItem ? (
+              <div className="rounded-xl bg-muted/30 px-3 py-2">
+                <p className="line-clamp-1 text-[13px] font-medium">{selectedItem.subject}</p>
+                <p className="text-xs text-muted-foreground">
+                  {selectedItem.referenceNumber || 'No reference yet'}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        </ConfirmDialog>
 
         {/* Delete Confirmation Dialog */}
-        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Correspondence</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to permanently delete this draft? This action cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            {selectedItem && (
-              <div className="py-4 text-sm text-muted-foreground">
-                <p><strong>Subject:</strong> {selectedItem.subject}</p>
-                <p><strong>Reference:</strong> {selectedItem.referenceNumber || '—'}</p>
-              </div>
-            )}
-            <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setSelectedItem(null)} disabled={isProcessing}>
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(e) => { e.preventDefault(); void confirmDelete(); }}
-                disabled={isProcessing}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                {isProcessing ? 'Deleting…' : 'Delete'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open={deleteDialogOpen}
+          onOpenChange={(open) => {
+            setDeleteDialogOpen(open);
+            if (!open) setSelectedItem(null);
+          }}
+          title="Delete this draft?"
+          description="The draft and its attachments are removed permanently. This cannot be undone."
+          confirmLabel="Delete"
+          busyLabel="Deleting…"
+          tone="destructive"
+          loading={isProcessing}
+          preventClose
+          onConfirm={() => void confirmDelete()}
+        >
+          {selectedItem ? (
+            <div className="rounded-xl bg-muted/30 px-3 py-2">
+              <p className="line-clamp-1 text-[13px] font-medium">{selectedItem.subject}</p>
+              <p className="text-xs text-muted-foreground">
+                {selectedItem.referenceNumber || 'No reference yet'}
+              </p>
+            </div>
+          ) : null}
+        </ConfirmDialog>
 
         {/* Recall Minute Modal */}
         <RecallMinuteModal

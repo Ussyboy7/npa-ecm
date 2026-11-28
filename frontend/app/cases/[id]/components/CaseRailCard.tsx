@@ -72,7 +72,7 @@ export function CaseRailEmpty({
         <button
           type="button"
           onClick={onAction}
-          className="text-[12px] font-medium text-primary hover:underline"
+          className="text-[12px] font-medium text-primary-text hover:underline"
         >
           {actionLabel}
         </button>

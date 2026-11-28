@@ -54,7 +54,6 @@ export function SegmentedControl<T extends string>({
               "inline-flex items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap",
               "transition-[background-color,color,box-shadow] duration-150 motion-reduce:transition-none",
               "active:scale-[0.98] motion-reduce:active:scale-100",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
               size === "sm" ? "h-7 px-2 text-[11px]" : "h-9 px-3 text-[13px]",
               active
                 ? tone === "primary"

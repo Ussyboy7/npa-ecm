@@ -57,15 +57,14 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { toast } from "@/components/ui/sonner";
 
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 const CaseDetailPage = () => {
   const params = useParams();
@@ -548,33 +547,31 @@ const CaseDetailPage = () => {
         titleHint={formPreviewTitle}
       />
 
-      <AlertDialog open={showImportDialog} onOpenChange={setShowImportDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Import Cases</AlertDialogTitle>
-            <AlertDialogDescription>
+      <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+        <DialogContent size="md">
+          <DialogHeader>
+            <DialogTitle>Import cases</DialogTitle>
+            <DialogDescription>
               Select a JSON file exported from the case management system to import cases.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="py-4">
-            <input
-              type="file"
-              accept=".json"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  void handleImport(file);
-                  setShowImportDialog(false);
-                }
-              }}
-              className="w-full"
-            />
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </DialogDescription>
+          </DialogHeader>
+          <input
+            type="file"
+            accept=".json"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                void handleImport(file);
+                setShowImportDialog(false);
+              }
+            }}
+            className="w-full"
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowImportDialog(false)}>Cancel</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <LinkCorrespondenceDialog
         open={showLinkCorrespondenceDialog}
@@ -598,26 +595,16 @@ const CaseDetailPage = () => {
         onLinked={handleItemLinked}
       />
 
-      <AlertDialog open={showUnlinkConfirm} onOpenChange={setShowUnlinkConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Unlink</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to unlink <strong>{itemToUnlink?.name}</strong> from case{" "}
-              <strong>{caseData.caseNumber}</strong>? This action can be undone by linking it again.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => void handleUnlinkConfirm()}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Unlink
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={showUnlinkConfirm}
+        onOpenChange={setShowUnlinkConfirm}
+        title="Unlink this item?"
+        description={`Remove ${itemToUnlink?.name ?? "this item"} from case ${caseData.caseNumber}. It can be linked again later.`}
+        confirmLabel="Unlink"
+        tone="destructive"
+        preventClose
+        onConfirm={() => void handleUnlinkConfirm()}
+      />
     </ErrorBoundary>
   );
 };

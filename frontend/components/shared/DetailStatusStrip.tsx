@@ -61,8 +61,7 @@ export function DetailStatusStrip({
         aria-label={ariaLabel}
         tabIndex={0}
         className={cn(
-          "flex items-center gap-2 text-xs text-muted-foreground overflow-x-auto scrollbar-none min-w-0 rounded-sm outline-none",
-          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+          "flex items-center gap-2 text-xs text-muted-foreground overflow-x-auto scrollbar-none min-w-0 rounded-sm",
           // Fade the right edge so clipped metadata is visibly scrollable.
           hasOverflow && "[mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)]",
         )}

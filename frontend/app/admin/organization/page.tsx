@@ -51,17 +51,7 @@ import { DirectorateFormModal } from "@/components/admin/DirectorateFormModal";
 import { DirectorateLeadershipDialog } from "@/components/admin/DirectorateLeadershipDialog";
 import { DivisionFormModal } from "@/components/admin/DivisionFormModal";
 import { DepartmentFormModal } from "@/components/admin/DepartmentFormModal";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/sonner";
 import {
   Tooltip,
@@ -289,6 +279,7 @@ const OrganizationStructureAdminContent = () => {
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [locationForm, setLocationForm] = useState({ building: "", floor: "", room: "", description: "" });
   const [savingLocation, setSavingLocation] = useState(false);
+  const [locationToDelete, setLocationToDelete] = useState<Location | null>(null);
 
   // Office edit
   const [editingOffice, setEditingOffice] = useState<Office | null>(null);
@@ -378,14 +369,16 @@ const OrganizationStructureAdminContent = () => {
     }
   };
 
-  const handleDeleteLocation = async (location: Location) => {
+  const handleDeleteLocation = async (location: Location): Promise<boolean> => {
     try {
       await apiFetch(`/correspondence/locations/${location.id}/`, { method: "DELETE" });
       toast({ title: "Success", description: "Location deleted" });
       locationPagination.goToFirstPage();
       await fetchLocations();
+      return true;
     } catch {
       toast({ title: "Error", description: "Failed to delete location", variant: "destructive" });
+      return false;
     }
   };
 
@@ -975,7 +968,7 @@ const OrganizationStructureAdminContent = () => {
           tabs={<OrganizationTabList />}
         >
           <Tabs value={activeTab}>
-            <TabsContent value="structure" className="mt-2 focus-visible:outline-none">
+            <TabsContent value="structure" className="mt-2">
               <div className="space-y-4">
                 <OrganizationFilters
                   searchQuery={searchQuery}
@@ -1037,7 +1030,7 @@ const OrganizationStructureAdminContent = () => {
                             </button>
                             
                             <div className="p-2 rounded-lg bg-primary/10">
-                              <Building2 className="h-4 w-4 text-primary" />
+                              <Building2 className="h-4 w-4 text-primary-text" />
                             </div>
                             
                             <div className="flex-1 min-w-0">
@@ -1289,7 +1282,7 @@ const OrganizationStructureAdminContent = () => {
                               No divisions yet.{" "}
                               <button
                                 onClick={() => handleCreateDivision(directorate.id)}
-                                className="text-primary hover:underline"
+                                className="text-primary-text hover:underline"
                               >
                                 Add the first division
                               </button>
@@ -1305,7 +1298,7 @@ const OrganizationStructureAdminContent = () => {
               </div>
             </TabsContent>
 
-            <TabsContent value="offices" className="mt-2 focus-visible:outline-none">
+            <TabsContent value="offices" className="mt-2">
               <div className="space-y-4">
                 <div className="flex w-fit items-center gap-1 rounded-md border border-border/60 p-0.5">
                   <Button
@@ -1373,7 +1366,7 @@ const OrganizationStructureAdminContent = () => {
                           <ListRowCard
                             key={office.id}
                             density="dense"
-                            leading={<div className="rounded-md bg-primary/10 p-2 text-primary"><Building2 className="h-4 w-4" /></div>}
+                            leading={<div className="rounded-md bg-primary/10 p-2 text-primary-text"><Building2 className="h-4 w-4" /></div>}
                             actions={
                               <div className="flex items-center gap-0.5">
                                 <Button
@@ -1518,7 +1511,7 @@ const OrganizationStructureAdminContent = () => {
                             <button
                               key={`${category.key}-${finding.officeId ?? finding.userId}-${index}`}
                               type="button"
-                              className="block w-full truncate text-left text-xs text-primary hover:underline"
+                              className="block w-full truncate text-left text-xs text-primary-text hover:underline"
                               onClick={() => {
                                 const officeId = finding.officeId ?? finding.memberships[0]?.officeId;
                                 const userId = finding.userId ?? finding.memberships[0]?.userId;
@@ -1555,7 +1548,7 @@ const OrganizationStructureAdminContent = () => {
                           <ListRowCard
                             key={membership.id}
                             density="dense"
-                            leading={<div className="rounded-md bg-primary/10 p-2 text-primary"><Users className="h-4 w-4" /></div>}
+                            leading={<div className="rounded-md bg-primary/10 p-2 text-primary-text"><Users className="h-4 w-4" /></div>}
                             actions={
                               <div className="flex gap-0.5">
                                 <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-md" aria-label={`Edit membership for ${userName} at ${officeName}`} onClick={() => startEditMembership(membership)}>
@@ -1687,7 +1680,7 @@ const OrganizationStructureAdminContent = () => {
               </div>
             </TabsContent>
 
-            <TabsContent value="locations" className="mt-2 focus-visible:outline-none">
+            <TabsContent value="locations" className="mt-2">
               <div className="space-y-4">
                 <OrganizationFilters
                   searchQuery={searchQuery}
@@ -1717,7 +1710,7 @@ const OrganizationStructureAdminContent = () => {
                         <ListRowCard
                           key={loc.id}
                           density="dense"
-                          leading={<div className="rounded-md bg-primary/10 p-2 text-primary"><MapPin className="h-4 w-4" /></div>}
+                          leading={<div className="rounded-md bg-primary/10 p-2 text-primary-text"><MapPin className="h-4 w-4" /></div>}
                           actions={<div className="flex gap-0.5">
                             <Button
                               variant="ghost" size="icon" className="h-8 w-8 rounded-md"
@@ -1731,30 +1724,9 @@ const OrganizationStructureAdminContent = () => {
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                             </Button>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-destructive hover:text-destructive" title="Delete" aria-label={`Delete location ${loc.displayName}`}>
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete location?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    This will permanently delete <strong>{loc.displayName}</strong>. Offices assigned to this location will have their location reset.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                    onClick={() => void handleDeleteLocation(loc)}
-                                  >
-                                    Delete
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-destructive hover:text-destructive" title="Delete" aria-label={`Delete location ${loc.displayName}`} onClick={() => setLocationToDelete(loc)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
                           </div>}
                         >
                           <div className="space-y-1">
@@ -1778,7 +1750,7 @@ const OrganizationStructureAdminContent = () => {
               </div>
             </TabsContent>
 
-            <TabsContent value="people" className="mt-2 focus-visible:outline-none">
+            <TabsContent value="people" className="mt-2">
               {canAccessPeople ? (
                 <PeopleAccessTab
                   canManageUsers={canManageUsers}
@@ -1835,60 +1807,44 @@ const OrganizationStructureAdminContent = () => {
           defaultDivisionId={parentDivisionId || undefined}
         />
 
-        <AlertDialog open={membershipToRemove !== null} onOpenChange={(open) => !open && setMembershipToRemove(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Remove office membership?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Remove {membershipToRemove?.userName ?? membershipToRemove?.userUsername ?? "this user"} from {offices.find((office) => office.id === membershipToRemove?.officeId)?.name ?? membershipToRemove?.officeName ?? "this office"}? This removes their office access.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(event) => {
-                  event.preventDefault();
-                  void confirmRemoveMembership();
-                }}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                Remove membership
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open={membershipToRemove !== null}
+          onOpenChange={(open) => !open && setMembershipToRemove(null)}
+          title="Remove this office membership?"
+          description={`Remove ${membershipToRemove?.userName ?? membershipToRemove?.userUsername ?? "this user"} from ${offices.find((office) => office.id === membershipToRemove?.officeId)?.name ?? membershipToRemove?.officeName ?? "this office"}. This removes their office access.`}
+          confirmLabel="Remove membership"
+          tone="destructive"
+          preventClose
+          onConfirm={() => void confirmRemoveMembership()}
+        />
 
-        {/* Deactivate Confirmation */}
-        <AlertDialog open={deactivateTarget !== null} onOpenChange={(open) => !open && setDeactivateTarget(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Deactivate {deactivateTarget?.type}</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to deactivate "{deactivateTarget?.name}"? This will hide it from active lists but won't delete any data.
-                {deactivateTarget?.type === "directorate" && (
-                  <span className="block mt-2 text-warning">
-                    Warning: This will also affect all divisions and departments under this directorate.
-                  </span>
-                )}
-                {deactivateTarget?.type === "division" && (
-                  <span className="block mt-2 text-warning">
-                    Warning: This will also affect all departments under this division.
-                  </span>
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={confirmDeactivate}
-                disabled={isProcessing}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                {isProcessing ? "Deactivating…" : "Deactivate"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open={deactivateTarget !== null}
+          onOpenChange={(open) => !open && !isProcessing && setDeactivateTarget(null)}
+          title={`Deactivate this ${deactivateTarget?.type ?? "item"}?`}
+          description={`Deactivate “${deactivateTarget?.name ?? "this item"}”. It will be hidden from active lists but its data will not be deleted.${deactivateTarget?.type === "directorate" ? " This also affects all divisions and departments under it." : deactivateTarget?.type === "division" ? " This also affects all departments under it." : ""}`}
+          confirmLabel="Deactivate"
+          busyLabel="Deactivating…"
+          tone="destructive"
+          loading={isProcessing}
+          preventClose
+          onConfirm={() => void confirmDeactivate()}
+        />
+        <ConfirmDialog
+          open={locationToDelete !== null}
+          onOpenChange={(open) => !open && setLocationToDelete(null)}
+          title="Delete this location?"
+          description={`Permanently delete ${locationToDelete?.displayName ?? "this location"}. Offices assigned to it will have their location reset.`}
+          confirmLabel="Delete location"
+          tone="destructive"
+          preventClose
+          onConfirm={() => {
+            if (!locationToDelete) return;
+            void handleDeleteLocation(locationToDelete).then((deleted) => {
+              if (deleted) setLocationToDelete(null);
+            });
+          }}
+        />
       </>
     </ClientErrorBoundary>
   );

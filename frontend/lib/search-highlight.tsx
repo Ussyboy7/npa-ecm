@@ -1,6 +1,7 @@
 import React from "react";
 
-const MARK_CLASS = "bg-yellow-200 dark:bg-yellow-800/80 text-foreground px-0.5 rounded search-hit";
+/** Styled in globals.css: a tinted hit, legible in both themes. */
+const MARK_CLASS = "search-hit";
 
 /**
  * Highlights matching text in a plain string (React nodes).

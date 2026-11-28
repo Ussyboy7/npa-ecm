@@ -67,7 +67,7 @@ export default function LegacyImportPage() {
             <p className="text-muted-foreground">Import archived correspondence metadata (files linked separately).</p>
             <button
               type="button"
-              className="text-primary underline text-sm"
+              className="text-primary-text underline text-sm"
               onClick={() => download("legacy-correspondence-template.csv", CORRESPONDENCE_CSV)}
             >
               Download CSV template
@@ -87,7 +87,7 @@ export default function LegacyImportPage() {
             <p className="text-muted-foreground">Import document catalogue rows before attaching files via capture.</p>
             <button
               type="button"
-              className="text-primary underline text-sm"
+              className="text-primary-text underline text-sm"
               onClick={() => download("legacy-documents-template.csv", DOCUMENTS_CSV)}
             >
               Download CSV template

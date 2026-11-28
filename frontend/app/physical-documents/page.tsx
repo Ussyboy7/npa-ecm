@@ -558,7 +558,7 @@ function PhysicalDocumentsForm() {
                       density="compact"
                       leading={(
                         <div className={cn(correspondenceQueueLeadingBoxClass, 'bg-primary/10')}>
-                          <BookOpen className={cn(correspondenceQueueLeadingIconClass, 'text-primary')} />
+                          <BookOpen className={cn(correspondenceQueueLeadingIconClass, 'text-primary-text')} />
                         </div>
                       )}
                       actions={(
@@ -633,7 +633,7 @@ function PhysicalDocumentsForm() {
                         {doc.correspondence_ref && doc.correspondence ? (
                           <Link
                             href={`/correspondence/${doc.correspondence}`}
-                            className={cn(correspondenceQueueMetaItemClass, 'text-primary hover:underline')}
+                            className={cn(correspondenceQueueMetaItemClass, 'text-primary-text hover:underline')}
                             onClick={(e) => e.stopPropagation()}
                           >
                             <BookOpen className={correspondenceQueueMetaIconClass} />

@@ -109,7 +109,7 @@ export const SignatureSection: React.FC<SignatureSectionProps> = ({
                   <p className="text-destructive font-medium">No signature on file.</p>
                   <p>
                     Please upload your signature in{' '}
-                    <Link href="/settings#signature" className="text-primary underline">
+                    <Link href="/settings#signature" className="text-primary-text underline">
                       Settings → Signature
                     </Link>{' '}
                     before approving correspondence.
@@ -203,7 +203,7 @@ export const SignatureSection: React.FC<SignatureSectionProps> = ({
                 <p className="text-destructive font-medium">No signature on file.</p>
                 <p className="text-xs">
                   Please upload your signature in{' '}
-                  <Link href="/settings?tab=signature" className="text-primary underline">
+                  <Link href="/settings?tab=signature" className="text-primary-text underline">
                     Settings → Signature
                   </Link>{' '}
                   before approving correspondence.

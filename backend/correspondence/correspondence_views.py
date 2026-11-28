@@ -62,6 +62,7 @@ from .models import (
     ParallelRoutingGroup,
     PhysicalDocument,
     ReadReceipt,
+    minute_satisfies_assignment_outcome,
 )
 from .serializers import (
     CorrespondenceAttachmentSerializer,
@@ -132,6 +133,85 @@ OFFICE_TRAY_EXCLUDED_STATUSES = (
     Correspondence.Status.COMPLETED,
     Correspondence.Status.ARCHIVED,
 )
+
+
+def open_office_branch_q(office_ids) -> Q:
+    """Records with a parallel branch to these office seats still awaiting them."""
+    return Q(id__in=open_office_branch_ids(office_ids))
+
+
+def open_office_branch_ids(office_ids) -> set:
+    """Correspondence whose office-addressed branch is still unanswered.
+
+    A branch leaves its office's tray as soon as a response from that office
+    satisfies the expected outcome, even while sibling branches keep the
+    parallel round open. This mirrors the per-branch completion rule used by
+    the branch serializer, so the tray and the assignment status agree.
+    """
+    office_ids = tuple(office_ids)
+    if not office_ids:
+        return set()
+
+    branches = list(
+        Minute.objects.filter(
+            is_parallel_branch=True,
+            is_recalled=False,
+            to_office_id__in=office_ids,
+            to_user__isnull=True,
+            branch_completed_at__isnull=True,
+            correspondence__status__in=[
+                Correspondence.Status.PENDING,
+                Correspondence.Status.IN_PROGRESS,
+            ],
+            correspondence__workflow_state__in=["parallel", "waiting_merge"],
+        ).only(
+            "id",
+            "correspondence_id",
+            "to_office_id",
+            "timestamp",
+            "assignment_outcome",
+        )
+    )
+    if not branches:
+        return set()
+
+    responses_by_record = {}
+    responses = Minute.objects.filter(
+        correspondence_id__in={branch.correspondence_id for branch in branches},
+        is_recalled=False,
+    ).only(
+        "id",
+        "correspondence_id",
+        "user_id",
+        "timestamp",
+        "action_type",
+        "to_office_id",
+        "to_user_id",
+    )
+    for response in responses:
+        responses_by_record.setdefault(response.correspondence_id, []).append(response)
+
+    members_by_office = {}
+    for office_id, user_id in OfficeMembership.objects.filter(
+        office_id__in={branch.to_office_id for branch in branches}, is_active=True
+    ).values_list("office_id", "user_id"):
+        members_by_office.setdefault(office_id, set()).add(user_id)
+
+    open_ids = set()
+    for branch in branches:
+        member_ids = members_by_office.get(branch.to_office_id, set())
+        answered = any(
+            response.user_id in member_ids
+            and minute_satisfies_assignment_outcome(
+                response, branch.assignment_outcome
+            )
+            for response in responses_by_record.get(branch.correspondence_id, [])
+            if response.timestamp > branch.timestamp
+        )
+        if not answered:
+            open_ids.add(branch.correspondence_id)
+
+    return open_ids
 
 ARCHIVABLE_STATUSES = (
     Correspondence.Status.COMPLETED,
@@ -2304,8 +2384,13 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         elif not office_ids:
             office_inbox_count = 0
         else:
-            # Office Inbox = items at queue-role offices only (not personal parallel/CC)
-            office_filter = Q(current_office_id__in=office_ids) | Q(owning_office_id__in=office_ids)
+            # Office Inbox = custody of a queue-role office, plus open branches
+            # assigned to it (not personal parallel/CC).
+            office_filter = (
+                Q(current_office_id__in=office_ids)
+                | Q(owning_office_id__in=office_ids)
+                | open_office_branch_q(office_ids)
+            )
             inbox_exclude_sent = (
                 Q(
                     owning_office_id__in=office_ids,
@@ -2325,7 +2410,9 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
             Q(is_deleted=False)
             & (
                 Q(current_approver=user)
-                | correspondence_seat_addressed_q(user, seat_rows)
+                | correspondence_seat_addressed_q(
+                    user, seat_rows, include_office_branches=False
+                )
                 | Q(
                     id__in=CorrespondenceDistribution.objects.filter(
                         user=user, recipient_type='user', is_active=True
@@ -2408,8 +2495,13 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         elif not office_ids:
             queryset = self.base_queryset.none()
         else:
-            # Seat tray only — personal parallel/CC stays in My Inbox
-            base_q = Q(current_office_id__in=office_ids) | Q(owning_office_id__in=office_ids)
+            # Custody plus open branches assigned to the office. Personal
+            # parallel/user assignments stay in My Inbox.
+            base_q = (
+                Q(current_office_id__in=office_ids)
+                | Q(owning_office_id__in=office_ids)
+                | open_office_branch_q(office_ids)
+            )
             queryset = self.base_queryset.filter(is_deleted=False).filter(base_q).exclude(
                 status__in=OFFICE_TRAY_EXCLUDED_STATUSES
             )
@@ -2447,7 +2539,9 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
             ).values_list('correspondence_id', flat=True).distinct()
 
             queryset = queryset.filter(
-                Q(current_approver=user) | Q(id__in=parallel_correspondence_ids)
+                Q(current_approver=user)
+                | Q(id__in=parallel_correspondence_ids)
+                | open_office_branch_q(office_ids)
             )
 
         search_term = request.query_params.get("search")
@@ -2613,8 +2707,10 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         seat_rows = seat_memberships(user)
         seat_ids = tuple(row.office_id for row in seat_rows)
 
+        # A branch to an office is listed in that office's tray, not in each
+        # seat holder's personal inbox; only a named recipient is personal.
         parallel_correspondence_ids = Minute.objects.filter(
-            Q(to_user=user) | Q(to_office_id__in=seat_ids),
+            to_user=user,
             is_parallel_branch=True,
             correspondence__workflow_state__in=['parallel', 'waiting_merge'],
             correspondence__status__in=['pending', 'in-progress'],
@@ -2625,13 +2721,16 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
             user=user, recipient_type='user', is_active=True
         ).values_list('correspondence_id', flat=True)
 
-        # Seat-addressed routing and CC rows are the same rule the detail view
-        # uses, so an item in My Inbox is always an item that opens.
+        # CC rows and office minutes stay personal, but an office-addressed
+        # branch is excluded here: it is listed in the office tray and remains
+        # openable through the seat rule the detail view applies.
         queryset = self.base_queryset.filter(is_deleted=False).filter(
             Q(current_approver=user) |
             Q(id__in=parallel_correspondence_ids) |
             Q(id__in=personal_distribution_ids) |
-            correspondence_seat_addressed_q(user, seat_rows)
+            correspondence_seat_addressed_q(
+                user, seat_rows, include_office_branches=False
+            )
         ).exclude(status=Correspondence.Status.COMPLETED).exclude(
             # Office-seat items under acting are handled only in Office Inbox,
             # not in personal My Inbox — keeps My=person, Office=seat.

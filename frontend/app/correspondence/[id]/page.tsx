@@ -8,21 +8,13 @@ import { toast } from "@/components/ui/sonner";
 import { MessageSquare, CheckCircle, Send, Search, Loader2 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Minute, Correspondence } from '@/lib/npa-structure';
+import { useReportedBranch } from './use-reported-branch';
 import { useOrganizationCatalogs } from '@/hooks/use-organization-catalogs';
 import { getSelectableOffices } from '@/lib/office-choice-utils';
 import { usePaginatedUserSearch } from '@/hooks/use-paginated-user-search';
@@ -55,7 +47,7 @@ import {
   SEARCH_Q_PARAM,
 } from '@/lib/search-highlight';
 
-const CorrespondenceDetailContent = () => {
+export const CorrespondenceDetailContent = () => {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -559,15 +551,22 @@ const CorrespondenceDetailContent = () => {
     activeDelegation.status === 'active' &&
     String(correspondence?.currentApproverId) === String(activeDelegation.principalId);
   
-  const isCurrentUserTurn: boolean = 
-    Boolean(
-      correspondence?.currentApproverId === activeUser?.id ||
+  // The branches endpoint is the authority the Action tab's strip already
+  // shows, so let it report the viewer's assignment too. The detail-only
+  // `myParallelBranch` can be missing (for example while a cached list record
+  // is on screen), which used to contradict the visible assignment.
+  const { branch: reportedBranchAssignment, report: handleBranchAssignmentChange } =
+    useReportedBranch(correspondence?.id);
+  const assignedBranch = correspondence?.myParallelBranch ?? reportedBranchAssignment ?? null;
+  const mainRecordIsYours = Boolean(
+    correspondence?.currentApproverId === activeUser?.id ||
       isDelegateeAndPrincipalTurn ||
-      correspondence?.canTakeInitialAction ||
-      // A parallel branch addressed to this user's office is their turn: their
-      // response (minute or treatment) is what completes that branch.
-      correspondence?.myParallelBranch
-    );
+      correspondence?.canTakeInitialAction,
+  );
+  // A parallel assignment is a turn in its own right; keep it distinct so the
+  // Action tab can explain that the main record is still with another office.
+  const isCurrentUserTurn = mainRecordIsYours || Boolean(assignedBranch);
+  const turnIsBranchOnly = Boolean(assignedBranch) && !mainRecordIsYours;
 
   // Check if last minute was recalled and routing was reverted
   const lastMinute = minutes[minutes.length - 1];
@@ -740,6 +739,8 @@ const CorrespondenceDetailContent = () => {
     activeUser,
     isCompleted,
     isCurrentUserTurn,
+    parallelAssignment: turnIsBranchOnly ? assignedBranch : null,
+    onBranchAssignmentChange: handleBranchAssignmentChange,
     isForInformationOnly,
     distributionPurpose,
     distributionEntryId,
@@ -987,68 +988,47 @@ const CorrespondenceDetailContent = () => {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={showCompleteConfirm} onOpenChange={setShowCompleteConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Complete this correspondence?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This closes routing for this item and creates its completion record. It will not archive the item. Outward correspondence can still be dispatched separately.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isCompleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isCompleting}
-              onClick={(event) => {
-                event.preventDefault();
-                void handleCompleteCorrespondence();
-              }}
-            >
-              {isCompleting ? 'Completing…' : 'Complete correspondence'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={showCompleteConfirm}
+        onOpenChange={setShowCompleteConfirm}
+        title="Complete this correspondence?"
+        description="This closes routing and creates the completion record. It does not archive the item, and outward correspondence can still be dispatched separately."
+        confirmLabel="Complete correspondence"
+        busyLabel="Completing…"
+        loading={isCompleting}
+        preventClose
+        onConfirm={() => void handleCompleteCorrespondence()}
+      />
 
-      <AlertDialog
+      <ConfirmDialog
         open={showNoResponseConfirm}
         onOpenChange={(open) => {
           if (!isCompleting) setShowNoResponseConfirm(open);
         }}
+        title="Finish this memo without a reply?"
+        description="Closing routing requires an explanation. This completes the memo and generates its completion package, but does not create a response memo or archive the record."
+        confirmLabel="Finish — no reply required"
+        busyLabel="Finishing…"
+        loading={isCompleting}
+        confirmDisabled={!noResponseNote.trim()}
+        preventClose
+        onConfirm={() => void handleCompleteWithoutResponse()}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Finish this memo without a reply?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Record why no further reply is needed and close routing. Previous routed minutes must be acknowledged. This completes the memo and generates its completion package, but does not create a response memo or archive the record.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="no-response-final-note">Final action note *</Label>
-            <Textarea
-              id="no-response-final-note"
-              value={noResponseNote}
-              onChange={(event) => setNoResponseNote(event.target.value)}
-              placeholder="Explain why no further reply or action is required."
-              rows={4}
-              maxLength={5000}
-              disabled={isCompleting}
-            />
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isCompleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isCompleting || !noResponseNote.trim()}
-              onClick={(event) => {
-                event.preventDefault();
-                void handleCompleteWithoutResponse();
-              }}
-            >
-              {isCompleting ? 'Finishing…' : 'Finish — no reply required'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <div className="space-y-2">
+          <Label htmlFor="no-response-final-note" className="text-[13px]">
+            Final action note *
+          </Label>
+          <Textarea
+            id="no-response-final-note"
+            value={noResponseNote}
+            onChange={(event) => setNoResponseNote(event.target.value)}
+            placeholder="Explain why no further reply or action is required."
+            rows={4}
+            maxLength={5000}
+            disabled={isCompleting}
+          />
+        </div>
+      </ConfirmDialog>
 
       <CorrespondenceDetailModals
         correspondence={correspondence}

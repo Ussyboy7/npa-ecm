@@ -186,6 +186,40 @@ class ApprovalRegistersTests(TestCase):
         self.assertIn(str(self.dept_final_minute.id), ids2)
         self.assertNotIn(str(self.dept_endorse_minute.id), ids2)
 
+    def test_executive_register_filters_by_signer_grade(self):
+        resp = self._query(
+            self.md,
+            {"action_type": "approve", "approval_level": "executive", "signer_grade": "md"},
+        )
+        self.assertEqual(resp.status_code, 200, resp.content)
+        ids = {str(item["id"]) for item in resp.data["results"]}
+        self.assertIn(str(self.exec_minute.id), ids)
+
+        resp = self._query(
+            self.md,
+            {"action_type": "approve", "approval_level": "executive", "signer_grade": "ed"},
+        )
+        self.assertEqual(resp.status_code, 200, resp.content)
+        ids = {str(item["id"]) for item in resp.data["results"]}
+        self.assertNotIn(str(self.exec_minute.id), ids)
+
+    def test_register_filters_by_record_status(self):
+        self.corr_fin.status = Correspondence.Status.COMPLETED
+        self.corr_fin.save(update_fields=["status"])
+
+        resp = self._query(
+            self.md,
+            {
+                "action_type": "approve",
+                "approval_level": "departmental",
+                "correspondence_status": "completed",
+            },
+        )
+        self.assertEqual(resp.status_code, 200, resp.content)
+        ids = {str(item["id"]) for item in resp.data["results"]}
+        self.assertIn(str(self.dept_final_minute.id), ids)
+        self.assertNotIn(str(self.dept_endorse_minute.id), ids)
+
     def test_md_sees_executive_only_in_executive_register(self):
         resp = self._query(self.md, {"action_type": "approve", "approval_level": "executive"})
         ids = {str(item["id"]) for item in resp.data["results"]}

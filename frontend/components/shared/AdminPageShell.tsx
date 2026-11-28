@@ -30,7 +30,7 @@ export function AdminPageShell({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h1 className={cn(appType.pageTitleList, "flex items-center gap-2.5")}>
-            <Icon className="h-6 w-6 shrink-0 text-primary" />
+            <Icon className="h-6 w-6 shrink-0 text-primary-text" />
             {title}
           </h1>
           <p className={cn(appType.pageSubtitle, "max-w-2xl")}>{subtitle}</p>

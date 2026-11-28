@@ -570,7 +570,7 @@ export function CasesListContent({ scope, title, description, tabs }: CasesListC
                             ? "text-destructive"
                             : caseItem.priority === "high"
                               ? "text-warning"
-                              : "text-primary",
+                              : "text-primary-text",
                         )}
                       />
                     </div>
