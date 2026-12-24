@@ -148,6 +148,15 @@ class SeatAddressedAccessTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
         return {item["reference_number"] for item in response.data.get("results", [])}
 
+    def test_staff_membership_does_not_open_the_office_tray(self):
+        self.correspondence.owning_office = self.office_a
+        self.correspondence.current_office = self.office_a
+        self.correspondence.save(update_fields=["owning_office", "current_office"])
+
+        self.assertEqual(self._detail_status(self.principal_a), status.HTTP_200_OK)
+        self.assertEqual(self._detail_status(self.secretariat_a), status.HTTP_200_OK)
+        self.assertEqual(self._detail_status(self.staff_a), status.HTTP_404_NOT_FOUND)
+
     def test_office_branch_opens_for_seat_holders_but_not_staff(self):
         self._parallel_route([self.office_a, self.office_b])
 

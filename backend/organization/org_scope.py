@@ -293,8 +293,14 @@ def correspondence_participation_q(user, office_ids: tuple = ()) -> Q:
     from correspondence.models import CorrespondenceDelegation, CorrespondenceDistribution, Minute
 
     participation = Q(created_by=user) | Q(current_approver=user)
-    if office_ids:
-        participation |= Q(owning_office_id__in=office_ids) | Q(current_office_id__in=office_ids)
+    # Office-tray custody follows the seat (principal / acting / secretariat).
+    # Staff membership alone does not open records sitting in that office.
+    seat_ids = set(seat_office_ids(user))
+    custody_ids = tuple(
+        office_id for office_id in (office_ids or seat_ids) if office_id in seat_ids
+    )
+    if custody_ids:
+        participation |= Q(owning_office_id__in=custody_ids) | Q(current_office_id__in=custody_ids)
     minute_ids = Minute.objects.filter(to_user=user).values_list("correspondence_id", flat=True)
     authored_minute_ids = Minute.objects.filter(user=user).values_list(
         "correspondence_id", flat=True
@@ -319,6 +325,30 @@ def correspondence_participation_q(user, office_ids: tuple = ()) -> Q:
     )
     participation |= correspondence_seat_addressed_q(user)
     return participation
+
+
+def filter_correspondence_for_user(queryset, user):
+    """Apply the same read boundary used by correspondence detail and lists.
+
+    Does not itself drop soft-deleted rows; callers that hide deleted records
+    must filter ``is_deleted`` first. Superusers and ``can_view_all_correspondence``
+    stay unrestricted.
+    """
+    if not user or not getattr(user, "is_authenticated", False):
+        return queryset.none()
+    if getattr(user, "is_superuser", False) or user_has_permission(
+        user, "can_view_all_correspondence"
+    ):
+        return queryset.distinct()
+
+    scope = resolve_user_org_scope(user)
+    boundary_q = correspondence_org_boundary_q(scope)
+    participation_q = correspondence_participation_q(user, scope.office_ids)
+    if boundary_q is None:
+        return queryset.distinct()
+    if scope.level == "participation":
+        return queryset.filter(participation_q).distinct()
+    return queryset.filter(boundary_q | participation_q).distinct()
 
 
 def apply_correspondence_org_scope(queryset, user):

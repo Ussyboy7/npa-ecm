@@ -1542,13 +1542,6 @@ class SealVerificationView(APIView):
                 response_data["invalidated_at"] = seal.invalidated_at.isoformat() if seal.invalidated_at else None
                 response_data["invalidated_reason"] = seal.invalidated_reason
             
-            if seal.document:
-                response_data["document_title"] = seal.document.title
-                response_data["document_id"] = str(seal.document.id)
-            if seal.correspondence:
-                response_data["correspondence_subject"] = seal.correspondence.subject
-                response_data["correspondence_id"] = str(seal.correspondence.id)
-
             from correspondence.models import ApprovalSnapshot
 
             snapshot = (

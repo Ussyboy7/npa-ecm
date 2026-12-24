@@ -518,36 +518,16 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
             only_deleted = request.query_params.get('only_deleted') == 'true'
             include_deleted = request.query_params.get('include_deleted') == 'true'
             if only_deleted:
-                return qs.filter(is_deleted=True)
-            if include_deleted:
-                return qs
-
-        qs = qs.filter(is_deleted=False)
+                qs = qs.filter(is_deleted=True)
+            elif not include_deleted:
+                qs = qs.filter(is_deleted=False)
+        else:
+            qs = qs.filter(is_deleted=False)
 
         if request and request.user.is_authenticated:
-            user = request.user
-            if not user.is_superuser:
-                from organization.permission_utils import user_has_permission
-                from organization.org_scope import (
-                    correspondence_org_boundary_q,
-                    correspondence_participation_q,
-                    resolve_user_org_scope,
-                )
+            from organization.org_scope import filter_correspondence_for_user
 
-                # Registered uses the same boundary as search and archives, so a
-                # user cannot have one horizon in the list and another in search.
-                # can_view_registry no longer bypasses scoping (only can_view_all does).
-                if not user_has_permission(user, "can_view_all_correspondence"):
-                    scope = resolve_user_org_scope(user)
-                    boundary = correspondence_org_boundary_q(scope)
-                    if boundary is None:
-                        pass
-                    elif scope.level == "participation":
-                        qs = qs.filter(correspondence_participation_q(user, scope.office_ids))
-                    else:
-                        qs = qs.filter(
-                            boundary | correspondence_participation_q(user, scope.office_ids)
-                        )
+            qs = filter_correspondence_for_user(qs, request.user)
 
         return qs.distinct()
 
@@ -3452,6 +3432,11 @@ class CorrespondenceAttachmentViewSet(viewsets.ModelViewSet):
     ordering_fields = ["created_at"]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
+    def get_queryset(self):
+        from correspondence.access import visible_correspondence_q
+
+        return super().get_queryset().filter(visible_correspondence_q(self.request.user))
+
     def create(self, request, *args, **kwargs):
         file = request.FILES.get('file')
         if not file:
@@ -3464,6 +3449,11 @@ class CorrespondenceAttachmentViewSet(viewsets.ModelViewSet):
         try:
             correspondence = Correspondence.objects.get(id=correspondence_id)
         except Correspondence.DoesNotExist:
+            raise ValidationError({'correspondence': 'Correspondence not found'})
+
+        from correspondence.access import user_can_read_correspondence
+
+        if not user_can_read_correspondence(request.user, correspondence):
             raise ValidationError({'correspondence': 'Correspondence not found'})
 
         assert_correspondence_writable(correspondence)
@@ -3565,12 +3555,20 @@ class CorrespondenceDistributionViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["correspondence", "recipient_type", "purpose"]
 
+    def get_queryset(self):
+        from correspondence.access import visible_correspondence_q
+
+        return super().get_queryset().filter(visible_correspondence_q(self.request.user))
+
     def perform_create(self, serializer):
         from organization.permission_utils import require_permission
 
         require_permission(self.request.user, "can_distribute")
         correspondence = serializer.validated_data.get("correspondence")
         if correspondence is not None:
+            from correspondence.access import require_readable_correspondence
+
+            require_readable_correspondence(self.request.user, correspondence)
             assert_correspondence_writable(correspondence)
         serializer.save(added_by=self.request.user)
 
@@ -3606,6 +3604,14 @@ class CorrespondenceDistributionViewSet(viewsets.ModelViewSet):
             return Response(
                 {"detail": str(e)},
                 status=status.HTTP_404_NOT_FOUND
+            )
+
+        from correspondence.access import user_can_read_correspondence
+
+        if not user_can_read_correspondence(request.user, correspondence):
+            return Response(
+                {"detail": "Correspondence not found"},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
         assert_correspondence_writable(correspondence)
@@ -3723,9 +3729,17 @@ class CorrespondenceDocumentLinkViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["correspondence", "document"]
 
+    def get_queryset(self):
+        from correspondence.access import visible_correspondence_q
+
+        return super().get_queryset().filter(visible_correspondence_q(self.request.user))
+
     def perform_create(self, serializer):
         correspondence = serializer.validated_data.get("correspondence")
         if correspondence is not None:
+            from correspondence.access import require_readable_correspondence
+
+            require_readable_correspondence(self.request.user, correspondence)
             assert_correspondence_writable(correspondence)
         serializer.save()
 
@@ -4187,9 +4201,17 @@ class DispatchRecordViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["correspondence", "dispatch_mode"]
 
+    def get_queryset(self):
+        from correspondence.access import visible_correspondence_q
+
+        return super().get_queryset().filter(visible_correspondence_q(self.request.user))
+
     def perform_create(self, serializer):
         correspondence = serializer.validated_data.get("correspondence")
         if correspondence is not None:
+            from correspondence.access import require_readable_correspondence
+
+            require_readable_correspondence(self.request.user, correspondence)
             assert_correspondence_writable(correspondence)
         serializer.save(dispatched_by=self.request.user)
 
@@ -4229,8 +4251,17 @@ class CorrespondenceAccessLogViewSet(viewsets.GenericViewSet, viewsets.mixins.Cr
         return CorrespondenceAccessLogSerializer
 
     def get_queryset(self):
+        from correspondence.access import visible_correspondence_q
         from .models import CorrespondenceAccessLog
-        return CorrespondenceAccessLog.objects.select_related("correspondence", "user")
+
+        return CorrespondenceAccessLog.objects.select_related(
+            "correspondence", "user"
+        ).filter(visible_correspondence_q(self.request.user))
 
     def perform_create(self, serializer):
+        from correspondence.access import require_readable_correspondence
+
+        require_readable_correspondence(
+            self.request.user, serializer.validated_data.get("correspondence")
+        )
         serializer.save(user=self.request.user)
