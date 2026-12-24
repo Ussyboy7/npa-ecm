@@ -50,6 +50,13 @@ docs/
 │   ├── NATIONAL_ROLLOUT_RUNBOOK.md
 │   ├── TRAINING_CURRICULUM.md
 │   └── HELPDESK_OPERATIONS.md
+├── change-management/    # Organisational change, communications, adoption
+│   ├── README.md
+│   ├── CHANGE_MANAGEMENT_PLAN.md
+│   ├── STAKEHOLDER_AND_CHAMPION_REGISTER.md
+│   ├── COMMUNICATIONS_PLAN.md
+│   ├── ADOPTION_AND_RESISTANCE_LOG.md
+│   └── CHANGE_CONTROL_REQUEST.md
 ├── modules/              # Module implementation docs
 │   └── NOTIFICATIONS_AND_AUDIT_IMPLEMENTATION.md
 ├── procurement/          # Procurement & proposal documents
@@ -83,6 +90,7 @@ docs/
 ### For Operations & Rollout
 - **[National Rollout Runbook](./rollout/NATIONAL_ROLLOUT_RUNBOOK.md)**: Port cutover and hypercare
 - **[Training Curriculum](./rollout/TRAINING_CURRICULUM.md)**: Role-based training modules
+- **[Change Management Pack](./change-management/README.md)**: Adoption plan, champions, communications, and change control
 
 ### For Procurement & Stakeholders
 - **[CFO Summary (One Page)](./procurement/CFO_SUMMARY_ONE_PAGE.md)**: Board-ready financial summary (840 & 3,000 users)
