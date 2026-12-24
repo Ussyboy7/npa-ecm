@@ -10,6 +10,7 @@ from rest_framework.test import APIClient
 from accounts.models import DocumentSeal, User
 from accounts.services import SealGenerationService
 from common.throttles import AnonSealVerifyThrottle
+from correspondence.models import Correspondence
 
 
 class SealVerificationThrottleTests(TestCase):
@@ -51,6 +52,28 @@ class SealVerificationThrottleTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["serial_number"], self.seal.serial_number)
         self.assertTrue(response.data["valid"])
+
+    def test_public_verification_omits_internal_record_identifiers(self):
+        correspondence = Correspondence.objects.create(
+            reference_number=f"NPA/VERIFY/{uuid.uuid4().hex[:8].upper()}",
+            subject="Internal registry subject",
+            sender_name="Sender",
+            created_by=self.user,
+            status=Correspondence.Status.IN_PROGRESS,
+        )
+        self.seal.correspondence = correspondence
+        self.seal.save(update_fields=["correspondence"])
+
+        response = APIClient().get(
+            reverse("api_v1:seal_verify", args=[self.seal.serial_number])
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertNotIn("document_title", response.data)
+        self.assertNotIn("document_id", response.data)
+        self.assertNotIn("correspondence_subject", response.data)
+        self.assertNotIn("correspondence_id", response.data)
+        self.assertEqual(response.data["serial_number"], self.seal.serial_number)
 
     def test_repeated_page_loads_stay_under_the_default_limit(self):
         SealGenerationService.ensure_seal_image(self.seal)

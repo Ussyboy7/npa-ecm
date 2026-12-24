@@ -181,7 +181,7 @@ export function ForwardFormDialog({
       <DialogContent size="xl" height="fill" density="flush">
         <DialogHeader className="shrink-0 border-b px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
           <DialogTitle className="flex items-center gap-2 pr-8">
-            <Send className="h-5 w-5 text-primary" />
+            <Send className="h-5 w-5 text-primary-text" />
             {isAuditForm ? "Share Document" : "Forward Form"}
           </DialogTitle>
           <DialogDescription>

@@ -116,6 +116,7 @@ GitHub Actions (`.github/workflows/ci-cd.yml`):
 
 ## Conventions
 
+- **UI**: read [`docs/guides/DESIGN.md`](docs/guides/DESIGN.md) before changing any page, modal or button. Use `appType`, the shared shells, `DialogContent` size/height/density tokens and `ConfirmDialog` — do not add new type scales, focus rings, or hand-built confirm dialogs.
 - **TypeScript**: strict mode. Use `lib/type-utils.ts` (`isRecord`, `unwrapResults`) — do not duplicate.
 - **API client**: `lib/api-client.ts` + `hasTokens` from same module. Import all symbols explicitly.
 - **Pagination**: `StandardPageNumberPagination` (50/100), `fetchAllPaginated`, `use-pagination` hook.

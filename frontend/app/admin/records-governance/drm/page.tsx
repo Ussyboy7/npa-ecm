@@ -18,17 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Shield, Plus, Pencil, Eye, Trash2, Search } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import {
@@ -57,6 +47,7 @@ export default function DrmPoliciesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [policyToDelete, setPolicyToDelete] = useState<DocumentRightsPolicy | null>(null);
 
   const load = async () => {
     setPolicies(await fetchDrmPolicies());
@@ -323,30 +314,9 @@ export default function DrmPoliciesPage() {
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(policy)} title="Edit">
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete">
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete policy?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This will permanently delete <strong>{policy.name}</strong>. Documents currently using this policy will lose their DRM restrictions.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                onClick={() => void handleDelete(policy)}
-                              >
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete" aria-label={`Delete policy ${policy.name}`} onClick={() => setPolicyToDelete(policy)}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -356,6 +326,19 @@ export default function DrmPoliciesPage() {
           </Table>
         </div>
       </div>
+      <ConfirmDialog
+        open={policyToDelete !== null}
+        onOpenChange={(open) => !open && setPolicyToDelete(null)}
+        title="Delete this policy?"
+        description={`Permanently delete ${policyToDelete?.name ?? "this policy"}. Documents using it will lose their DRM restrictions.`}
+        confirmLabel="Delete policy"
+        tone="destructive"
+        onConfirm={() => {
+          if (!policyToDelete) return;
+          void handleDelete(policyToDelete);
+          setPolicyToDelete(null);
+        }}
+      />
     </AdminPageShell>
   );
 }

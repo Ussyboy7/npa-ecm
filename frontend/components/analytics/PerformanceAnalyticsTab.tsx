@@ -429,7 +429,7 @@ export const PerformanceAnalyticsTab = () => {
                               {division.id ? (
                                 <Link
                                   href={`/admin/organization?tab=offices&division=${encodeURIComponent(division.id)}`}
-                                  className="truncate font-medium text-primary hover:underline"
+                                  className="truncate font-medium text-primary-text hover:underline"
                                 >
                                   {division.fullName}
                                 </Link>

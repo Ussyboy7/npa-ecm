@@ -66,6 +66,34 @@ describe('MinuteThreadPanel edit lock', () => {
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
   });
 
+  it('shows who recalled a minute and why under the Recalled badge', () => {
+    renderThread([
+      minute({
+        isRecalled: true,
+        recalledAt: '2026-11-26T16:46:00.000Z',
+        recallReason: 'Wrong approval level',
+        recalledByName: 'ABUBAKAR DANTSOHO',
+        canBeEdited: false,
+      }),
+    ]);
+
+    expect(screen.getByText(/Recalled by ABUBAKAR DANTSOHO/)).toBeTruthy();
+    expect(screen.getByText(/Wrong approval level/)).toBeTruthy();
+  });
+
+  it('falls back to the minute author when no recall actor is recorded', () => {
+    renderThread([
+      minute({
+        isRecalled: true,
+        recalledAt: '2026-11-26T16:46:00.000Z',
+        canBeEdited: false,
+      }),
+    ]);
+
+    expect(screen.getByText(/Recalled by Minute Author/)).toBeTruthy();
+    expect(screen.queryByText(/“/)).toBeNull();
+  });
+
   it('renders the archived minute author name and role from payload without a directory lookup', () => {
     renderThread([
       minute({

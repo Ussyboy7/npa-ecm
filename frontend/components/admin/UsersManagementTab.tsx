@@ -42,16 +42,7 @@ import {
 } from "@/lib/admin-api";
 import { handleApiError } from "@/lib/admin-error-handler";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 type FilterCategory = "role" | "grade" | "division" | "department" | "status";
 
@@ -631,9 +622,18 @@ export const UsersManagementTab = forwardRef<
               setFilterValue("department", department.id, `Department: ${department.name}`);
             }}
           >
-            <SelectTrigger className="h-8 w-[130px] text-xs" aria-label="Filter by department">
+            <SelectTrigger className="h-8 w-[140px] text-xs" aria-label="Filter by department">
               <SelectValue placeholder="Department" />
             </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Departments</SelectItem>
+              {departments.map((department) => (
+                <SelectItem key={department.id} value={department.id}>
+                  {department.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           <Select
             value={getFilterValue("grade")}
@@ -647,7 +647,7 @@ export const UsersManagementTab = forwardRef<
               setFilterValue("grade", grade.code, `Grade: ${grade.name}`);
             }}
           >
-            <SelectTrigger className="h-8 w-[130px] text-xs" aria-label="Filter by grade">
+            <SelectTrigger className="h-8 w-[140px] text-xs" aria-label="Filter by grade">
               <SelectValue placeholder="Grade" />
             </SelectTrigger>
             <SelectContent>
@@ -655,15 +655,6 @@ export const UsersManagementTab = forwardRef<
               {GRADE_LEVELS.map((grade) => (
                 <SelectItem key={grade.code} value={grade.code}>
                   {grade.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-            <SelectContent>
-              <SelectItem value="all">All Departments</SelectItem>
-              {departments.map((department) => (
-                <SelectItem key={department.id} value={department.id}>
-                  {department.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -870,18 +861,19 @@ export const UsersManagementTab = forwardRef<
                   </button>
                 </TableHead>
                 <TableHead className="w-[200px] text-xs">Email</TableHead>
-                <TableHead className="w-[150px]">
+                {/* Role and grade are the same string for most accounts, so one column
+                    shows the role and the grade only when it adds information. */}
+                <TableHead className="w-[170px]">
                   <button
                     type="button"
                     className="flex items-center gap-1 text-left text-xs"
                     onClick={() => toggleSort("role")}
                     aria-label="Sort by role"
                   >
-                    Role
+                    Role / grade
                     {renderSortIcon("role")}
                   </button>
                 </TableHead>
-                <TableHead className="w-[120px] text-xs">Grade</TableHead>
                 <TableHead className="w-[180px]">
                   <button
                     type="button"
@@ -912,7 +904,7 @@ export const UsersManagementTab = forwardRef<
                 <UserTableSkeletonRows rows={pageSize} />
               ) : mappedUsers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                     No users found
                   </TableCell>
                 </TableRow>
@@ -961,31 +953,33 @@ export const UsersManagementTab = forwardRef<
                         {user.email || "—"}
                       </span>
                     </TableCell>
-                    <TableCell className="py-1.5 max-w-[150px]">
-                      <Badge
-                        variant="secondary"
-                        className="cursor-pointer text-[10px] h-5 px-1.5 max-w-full truncate block text-left"
-                        title={user.systemRole || "—"}
-                        onClick={() => {
-                          const roleId = resolveRoleId(user.systemRole);
-                          if (!roleId) return;
-                          addFilter({ key: "role", value: roleId, display: `Role: ${user.systemRole}` });
-                        }}
-                      >
-                        {user.systemRole || "—"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-1.5">
-                      <span className="block max-w-[120px] truncate text-xs" title={gradeLabel}>
-                        {gradeLabel}
-                      </span>
+                    <TableCell className="py-1.5 max-w-[170px]">
+                      <div className="flex min-w-0 flex-col">
+                        <button
+                          type="button"
+                          className="max-w-full truncate text-left text-xs leading-tight hover:text-primary-text"
+                          title={user.systemRole || undefined}
+                          onClick={() => {
+                            const roleId = resolveRoleId(user.systemRole);
+                            if (!roleId) return;
+                            addFilter({ key: "role", value: roleId, display: `Role: ${user.systemRole}` });
+                          }}
+                        >
+                          {user.systemRole || "—"}
+                        </button>
+                        {gradeLabel && gradeLabel !== (user.systemRole || "") ? (
+                          <span className="truncate text-[10px] leading-tight text-muted-foreground" title={gradeLabel}>
+                            {gradeLabel}
+                          </span>
+                        ) : null}
+                      </div>
                     </TableCell>
                     <TableCell className="py-1.5">
                       <div className="flex min-w-0 flex-col gap-0.5">
                         {division ? (
                           <button
                             type="button"
-                            className="truncate text-left text-xs leading-tight hover:text-primary"
+                            className="truncate text-left text-xs leading-tight hover:text-primary-text"
                             title={division.name}
                             onClick={() =>
                               addFilter({ key: "division", value: division.id, display: `Division: ${division.name}` })
@@ -999,7 +993,7 @@ export const UsersManagementTab = forwardRef<
                         {department ? (
                           <button
                             type="button"
-                            className="truncate text-left text-[10px] leading-tight text-muted-foreground hover:text-primary"
+                            className="truncate text-left text-[10px] leading-tight text-muted-foreground hover:text-primary-text"
                             title={department.name}
                             onClick={() =>
                               addFilter({ key: "department", value: department.id, display: `Department: ${department.name}` })
@@ -1177,102 +1171,40 @@ export const UsersManagementTab = forwardRef<
         user={selectedUser}
       />
 
-      <AlertDialog open={showBulkDeactivateConfirm} onOpenChange={setShowBulkDeactivateConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Deactivate Users</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to deactivate {selectedUserIds.size} selected user(s)?
-              <br />
-              <br />
-              Deactivated users will not be able to log in until they are reactivated.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmBulkDeactivate}
-              disabled={isBulkProcessing}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {isBulkProcessing ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Processing...
-                </>
-              ) : (
-                "Deactivate"
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={showBulkDeactivateConfirm}
+        onOpenChange={setShowBulkDeactivateConfirm}
+        title="Deactivate users?"
+        description={`Deactivate ${selectedUserIds.size} selected user(s)? They will not be able to sign in until reactivated.`}
+        confirmLabel="Deactivate"
+        busyLabel="Deactivating…"
+        tone="destructive"
+        loading={isBulkProcessing}
+        onConfirm={confirmBulkDeactivate}
+      />
 
-      {/* Bulk Delete Confirmation */}
-      <AlertDialog open={showBulkDeleteConfirm} onOpenChange={setShowBulkDeleteConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>⚠️ Delete Users</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to permanently delete {selectedUserIds.size} selected user(s)?
-              <br />
-              <br />
-              <strong className="text-destructive">This action cannot be undone.</strong>
-              <br />
-              <br />
-              All data associated with these users will be permanently removed from the system.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isBulkProcessing}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmBulkDelete}
-              disabled={isBulkProcessing}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {isBulkProcessing ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Deleting...
-                </>
-              ) : (
-                "Delete Permanently"
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={showBulkDeleteConfirm}
+        onOpenChange={setShowBulkDeleteConfirm}
+        title="Delete users?"
+        description={`Permanently delete ${selectedUserIds.size} selected user(s)? This cannot be undone, and every record tied to them is removed.`}
+        confirmLabel="Delete permanently"
+        busyLabel="Deleting…"
+        tone="destructive"
+        loading={isBulkProcessing}
+        onConfirm={confirmBulkDelete}
+      />
 
-      {/* Bulk Archive Confirmation */}
-      <AlertDialog open={showBulkArchiveConfirm} onOpenChange={setShowBulkArchiveConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Archive Users</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to archive {selectedUserIds.size} selected user(s)?
-              <br />
-              <br />
-              Archived users will be deactivated and marked as archived. They can be reactivated later if needed.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isBulkProcessing}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmBulkArchive}
-              disabled={isBulkProcessing}
-            >
-              {isBulkProcessing ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Archiving...
-                </>
-              ) : (
-                "Archive"
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={showBulkArchiveConfirm}
+        onOpenChange={setShowBulkArchiveConfirm}
+        title="Archive users?"
+        description={`Archive ${selectedUserIds.size} selected user(s)? They are deactivated and marked as archived, and can be reactivated later.`}
+        confirmLabel="Archive"
+        busyLabel="Archiving…"
+        loading={isBulkProcessing}
+        onConfirm={confirmBulkArchive}
+      />
       </div>
     </ClientErrorBoundary>
   );

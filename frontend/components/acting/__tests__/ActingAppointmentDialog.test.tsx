@@ -26,6 +26,15 @@ vi.mock("@/components/ui/sonner", () => ({ toast: vi.fn() }));
 
 import { ActingAppointmentDialog } from "../ActingAppointmentDialog";
 
+// cmdk (used by the office picker) measures its list with ResizeObserver.
+if (!("ResizeObserver" in globalThis)) {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+}
+
 const admin = { id: "admin-9", name: "Admin Nine" } as User;
 const principalUser = { id: "user-1", name: "User One" } as User;
 const offices = [
@@ -129,6 +138,7 @@ describe("ActingAppointmentDialog admin mode", () => {
 
     await waitFor(() => {
       expect(api.listOfficeMembershipsForOffice).toHaveBeenCalledWith("office-1");
+      expect((screen.getByRole("button", { name: "Appoint" }) as HTMLButtonElement).disabled).toBe(false);
     });
     await user.click(screen.getByRole("button", { name: "Appoint" }));
 
@@ -166,18 +176,51 @@ describe("ActingAppointmentDialog admin mode", () => {
     await user.click(screen.getByRole("combobox", { name: "Office" }));
     await user.click(await screen.findByRole("option", { name: "ICT Office" }));
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "Principal (absent)" }).textContent).toContain(
-        "User One",
-      );
+      expect(screen.getByRole("combobox", { name: "Seat" }).textContent).toContain("User One");
     });
 
     await user.click(screen.getByRole("combobox", { name: "Office" }));
     await user.click(await screen.findByRole("option", { name: "Finance Office" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "Principal (absent)" }).textContent).toContain(
-        "User Two",
-      );
+      expect(screen.getByRole("combobox", { name: "Seat" }).textContent).toContain("User Two");
+    });
+  });
+
+  it("offers the vacancy when the office has no seated principal", async () => {
+    const user = userEvent.setup();
+    api.listOfficeMembershipsForOffice.mockResolvedValue([
+      {
+        ...principalMembership,
+        id: "membership-2",
+        userId: "staff-2",
+        userName: "Staff Two",
+        userUsername: "staff.two",
+        assignmentRole: "staff",
+      },
+    ]);
+
+    render(<ActingAppointmentDialog {...baseProps} mode="admin" currentUser={admin} />);
+
+    await user.click(screen.getByRole("combobox", { name: "Office" }));
+    await user.click(await screen.findByRole("option", { name: "ICT Office" }));
+
+    expect(await screen.findByText("Office vacant")).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Seat" })).toBeNull();
+
+    await user.click(await screen.findByRole("combobox", { name: "Acting officer" }));
+    await user.click(await screen.findByRole("option", { name: /Candidate One/ }));
+    await user.type(screen.getByLabelText(/Reason/), "Seat vacant");
+    await user.click(screen.getByRole("button", { name: "Appoint" }));
+
+    expect(api.appointActing).toHaveBeenCalledWith({
+      office: "office-1",
+      principal: undefined,
+      vacant: true,
+      actingUser: "candidate-1",
+      startsAt: undefined,
+      endsAt: undefined,
+      reason: "Seat vacant",
     });
   });
 
@@ -205,10 +248,77 @@ describe("ActingAppointmentDialog admin mode", () => {
     await waitFor(() => {
       expect(api.listOfficeMembershipsForOffice).toHaveBeenCalledWith("office-1");
     });
-    await user.click(screen.getByRole("combobox", { name: "Principal (absent)" }));
+    await user.click(await screen.findByRole("combobox", { name: "Seat" }));
 
     expect(await screen.findByRole("option", { name: "User One" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Staff Two" })).toBeNull();
+  });
+
+  it("searches the seat list and keeps the chosen principal on the trigger", async () => {
+    const user = userEvent.setup();
+    api.listOfficeMembershipsForOffice.mockResolvedValue([
+      principalMembership,
+      {
+        ...principalMembership,
+        id: "membership-3",
+        userId: "user-2",
+        userName: "User Two",
+        userUsername: "user.two",
+      },
+    ]);
+
+    render(<ActingAppointmentDialog {...baseProps} mode="admin" currentUser={admin} />);
+
+    await user.click(screen.getByRole("combobox", { name: "Office" }));
+    await user.click(await screen.findByRole("option", { name: "ICT Office" }));
+
+    await user.click(await screen.findByRole("combobox", { name: "Seat" }));
+    await user.type(screen.getByPlaceholderText("Search principals..."), "Two");
+
+    expect(screen.queryByRole("option", { name: /User One/ })).toBeNull();
+    await user.click(await screen.findByRole("option", { name: /User Two/ }));
+
+    expect(screen.getByRole("combobox", { name: "Seat" }).textContent).toContain("User Two");
+  });
+
+  it("reports a failed officer load instead of an empty hierarchy and keeps Appoint disabled", async () => {
+    const user = userEvent.setup();
+    api.getEligibleActingCandidates.mockRejectedValue(new Error("network down"));
+    render(<ActingAppointmentDialog {...baseProps} mode="admin" currentUser={admin} />);
+
+    await user.click(screen.getByRole("combobox", { name: "Office" }));
+    await user.click(await screen.findByRole("option", { name: "ICT Office" }));
+
+    expect(await screen.findByText(/Couldn't load eligible officers/)).toBeTruthy();
+    expect(screen.queryByText("No eligible officers found in this office hierarchy.")).toBeNull();
+    expect((screen.getByRole("combobox", { name: "Acting officer" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Appoint" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("keeps Appoint disabled and validates fields inline until the appointment is complete", async () => {
+    const user = userEvent.setup();
+    render(<ActingAppointmentDialog {...baseProps} mode="admin" currentUser={admin} />);
+
+    const appointButton = () => screen.getByRole("button", { name: "Appoint" }) as HTMLButtonElement;
+    expect(appointButton().disabled).toBe(true);
+
+    await user.click(screen.getByRole("combobox", { name: "Office" }));
+    await user.click(await screen.findByRole("option", { name: "ICT Office" }));
+    await screen.findByRole("combobox", { name: "Seat" });
+    expect(appointButton().disabled).toBe(true);
+    await waitFor(() => {
+      expect((screen.getByRole("combobox", { name: "Acting officer" }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    await user.click(screen.getByRole("combobox", { name: "Acting officer" }));
+    await user.click(await screen.findByRole("option", { name: /Candidate One/ }));
+    await user.type(screen.getByLabelText(/Reason/), "Covering leave");
+    expect(appointButton().disabled).toBe(false);
+
+    await user.clear(screen.getByLabelText(/Reason/));
+    await user.tab();
+    expect(screen.getByText("Add a reason for the appointment.")).toBeTruthy();
+    expect(appointButton().disabled).toBe(true);
   });
 });
 
@@ -245,10 +355,10 @@ describe("ActingAppointmentDialog self-service mode", () => {
       />,
     );
 
-    await user.type(screen.getByLabelText("Reason"), "Temporary coverage");
+    await user.type(screen.getByLabelText(/Reason/), "Temporary coverage");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-    expect((screen.getByLabelText("Reason") as HTMLTextAreaElement).value).toBe("");
+    expect((screen.getByLabelText(/Reason/) as HTMLTextAreaElement).value).toBe("");
   });
 
   it("submits the acting appointment for the signed-in principal with a trimmed reason", async () => {
@@ -267,7 +377,7 @@ describe("ActingAppointmentDialog self-service mode", () => {
     await user.click(await screen.findByRole("combobox", { name: "Acting officer" }));
     await user.click(await screen.findByRole("option", { name: /Candidate One/ }));
 
-    await user.type(screen.getByLabelText("Reason"), "  On leave  ");
+    await user.type(screen.getByLabelText(/Reason/), "  On leave  ");
     await user.click(screen.getByRole("button", { name: "Appoint" }));
 
     expect(api.appointActing).toHaveBeenCalledWith({

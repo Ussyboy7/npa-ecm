@@ -16,7 +16,7 @@ export default function VerifyPage() {
           <div className="rounded-xl border border-border/60 lg:col-span-2">
             <div className="space-y-6 p-6 sm:p-8">
               <div className="flex items-start gap-3 rounded-xl bg-muted/30 p-4">
-                <Shield className="mt-0.5 h-5 w-5 text-primary" />
+                <Shield className="mt-0.5 h-5 w-5 text-primary-text" />
                 <div className="space-y-1">
                   <h2 className="text-base font-semibold">Enter a seal serial number</h2>
                   <p className="text-sm text-muted-foreground">
@@ -31,7 +31,7 @@ export default function VerifyPage() {
           <div className="rounded-xl border border-border/60">
             <div className="space-y-4 p-6">
               <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <FileText className="h-4 w-4 text-primary" />
+                <FileText className="h-4 w-4 text-primary-text" />
                 How it works
               </h3>
               <ol className="list-decimal space-y-2 pl-4 text-sm text-muted-foreground">
@@ -40,7 +40,7 @@ export default function VerifyPage() {
                 <li>Compare those details with the document and follow NPA policy.</li>
               </ol>
               <div className="flex items-start gap-2 rounded-xl bg-muted/30 p-3 text-xs text-muted-foreground">
-                <Info className="mt-0.5 h-4 w-4 text-primary" />
+                <Info className="mt-0.5 h-4 w-4 text-primary-text" />
                 <p>Serial format: NPA-YYYYMMDD-XXXXXXXX.</p>
               </div>
             </div>

@@ -346,7 +346,7 @@ function FontSizeStepper({
       <Input
         type="text"
         inputMode="numeric"
-        className="h-8 w-11 border-0 rounded-none px-1 text-xs text-center shadow-none focus-visible:ring-0"
+        className="h-8 w-11 border-0 rounded-none px-1 text-xs text-center shadow-none"
         aria-label="Font size in points"
         title="Font size 1–72 pt"
         value={
@@ -1117,7 +1117,7 @@ export function TiptapRichTextEditor({
     editorProps: {
       attributes: {
         class:
-          "npa-tiptap-surface outline-none prose prose-sm max-w-none focus:outline-none dark:prose-invert",
+          "npa-tiptap-surface prose prose-sm max-w-none dark:prose-invert",
         role: "textbox",
         "aria-multiline": "true",
         ...(showHeader
@@ -1500,8 +1500,8 @@ export function TiptapRichTextEditor({
 
   const toolbarBtn = (active: boolean) =>
     cn(
-      "h-8 w-8 inline-flex shrink-0 items-center justify-center rounded-md border border-transparent text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-40 motion-reduce:transform-none",
-      active && "bg-primary/10 border-primary/15 text-primary shadow-sm",
+      "h-8 w-8 inline-flex shrink-0 items-center justify-center rounded-md border border-transparent text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 motion-reduce:transform-none",
+      active && "bg-primary/10 border-primary/15 text-primary-text shadow-sm",
     );
 
   const buildEditorPrintHtml = useCallback(() => {

@@ -6,16 +6,7 @@ import { AlertTriangle, Bell, CheckCircle2, GitBranch, Loader2, RefreshCw, Shiel
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   fetchParallelBranches,
   forceCompleteParallelBranch,
@@ -43,26 +34,10 @@ const statusBadgeVariant = (status: ParallelBranch["status"]) => {
   return "secondary";
 };
 
-interface ParallelRoutingStatusPanelProps {
-  correspondenceId: string;
-  onRefresh?: () => Promise<unknown> | void;
-  /** Reports the branch count so the parent can render an empty state. */
-  onBranchCountChange?: (count: number) => void;
-  /** Hide reminder/force-complete controls for archived records. */
-  readOnly?: boolean;
-}
-
-export function ParallelRoutingStatusPanel({
-  correspondenceId,
-  onRefresh,
-  onBranchCountChange,
-  readOnly = false,
-}: ParallelRoutingStatusPanelProps) {
+function useParallelBranches(correspondenceId: string) {
   const [branches, setBranches] = useState<ParallelBranch[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [busyBranchId, setBusyBranchId] = useState<string | null>(null);
-  const [forceTarget, setForceTarget] = useState<ParallelBranch | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,33 +45,127 @@ export function ParallelRoutingStatusPanel({
       const branchData = await fetchParallelBranches(correspondenceId);
       setBranches(branchData);
       setLoadError(false);
-      onBranchCountChange?.(branchData.length);
     } catch {
-      // Keep any branches already on screen; do not report 0, which would read as
-      // "this record has no assignments" to the parent.
+      // Keep whatever is on screen; a failed refresh must not read as "no assignments".
       setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, [correspondenceId, onBranchCountChange]);
+  }, [correspondenceId]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const summary = useMemo(() => {
-    const total = branches.length;
-    const complete = branches.filter(
-      (b) => b.status === "completed" || b.status === "force_completed",
-    ).length;
-    const overdue = branches.filter((b) => b.status === "overdue").length;
-    return {
-      total,
-      complete,
-      overdue,
-      progress: total > 0 ? Math.round((complete / total) * 100) : 0,
-    };
-  }, [branches]);
+  return { branches, loading, loadError, load };
+}
+
+const branchSummary = (branches: ParallelBranch[]) => {
+  const total = branches.length;
+  const complete = branches.filter(
+    (branch) => branch.status === "completed" || branch.status === "force_completed",
+  ).length;
+  const overdue = branches.filter((branch) => branch.status === "overdue").length;
+  return { total, complete, overdue, progress: total > 0 ? Math.round((complete / total) * 100) : 0 };
+};
+
+interface ParallelRoutingSummaryProps {
+  correspondenceId: string;
+  /** Switches to the tab that holds the full tracker. */
+  onViewAssignments?: () => void;
+  /** Reports the branch addressed to this viewer, so their turn can include it. */
+  onAssignmentChange?: (branch: ParallelBranch | null) => void;
+}
+
+/**
+ * The Action tab's state line: a muted strip, never a card. A branch recipient
+ * gets their own assignment; anyone who supervises gets the progress line and a
+ * link to the full tracker in Info.
+ */
+export function ParallelRoutingSummary({
+  correspondenceId,
+  onViewAssignments,
+  onAssignmentChange,
+}: ParallelRoutingSummaryProps) {
+  // Loading stays quiet: the strip appears with data instead of flashing.
+  const { branches } = useParallelBranches(correspondenceId);
+
+  const canManage = branches.some((branch) => branch.canManage);
+  // Only an open branch is the viewer's turn; a closed one stays in the Info
+  // tracker but must not keep the Action tab unlocked after a refresh.
+  const assignedBranch = canManage
+    ? null
+    : branches.find((branch) => branch.status === "pending" || branch.status === "overdue") ?? null;
+
+  useEffect(() => {
+    onAssignmentChange?.(assignedBranch);
+  }, [assignedBranch, onAssignmentChange]);
+
+  if (branches.length === 0) return null;
+
+  if (!canManage) {
+    if (!assignedBranch) return null;
+    const branch = assignedBranch;
+    return (
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl bg-muted/30 px-3 py-2 text-[13px] leading-snug">
+        <span className="font-medium">Routed to your office</span>
+        <span className="text-muted-foreground" aria-hidden="true">·</span>
+        <span className="text-muted-foreground">Expects: {OUTCOME_LABELS[branch.expectedOutcome]}</span>
+        {branch.deadline ? (
+          <>
+            <span className="text-muted-foreground" aria-hidden="true">·</span>
+            <span className="whitespace-nowrap text-muted-foreground">
+              Due {formatRoutingDateTime(branch.deadline)}
+            </span>
+          </>
+        ) : null}
+      </div>
+    );
+  }
+
+  const summary = branchSummary(branches);
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/30 px-3 py-2 text-[13px] leading-snug">
+      <span className="min-w-0 truncate">
+        <span className="font-medium">Assigned separately</span>
+        <span className="text-muted-foreground">
+          {" · "}
+          {summary.complete} of {summary.total} handled
+          {summary.overdue > 0 ? ` · ${summary.overdue} overdue` : ""}
+        </span>
+      </span>
+      {onViewAssignments ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 shrink-0 px-2 text-[12px] text-muted-foreground"
+          onClick={onViewAssignments}
+        >
+          View
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+interface ParallelRoutingStatusPanelProps {
+  correspondenceId: string;
+  onRefresh?: () => Promise<unknown> | void;
+  /** Hide reminder/force-complete controls for archived records. */
+  readOnly?: boolean;
+}
+
+export function ParallelRoutingStatusPanel({
+  correspondenceId,
+  onRefresh,
+  readOnly = false,
+}: ParallelRoutingStatusPanelProps) {
+  const [busyBranchId, setBusyBranchId] = useState<string | null>(null);
+  const [forceTarget, setForceTarget] = useState<ParallelBranch | null>(null);
+
+  const { branches, loading, loadError, load } = useParallelBranches(correspondenceId);
+
+  const summary = useMemo(() => branchSummary(branches), [branches]);
 
   const refreshAfterAction = async () => {
     await load();
@@ -165,19 +234,26 @@ export function ParallelRoutingStatusPanel({
 
   if (branches.length === 0) return null;
 
+  // The API returns every branch to the owner/supervising seat and Super Admin,
+  // and only the viewer's own branch to a branch recipient.
+  const canManage = branches.some((branch) => branch.canManage);
+
   return (
     <>
-    <div className="rounded-xl border border-border/60">
-      <div className="border-b border-border/60 px-4 py-3 pb-2">
-        <p className="text-sm font-semibold flex items-center gap-2">
-          <GitBranch className="h-4 w-4" />
-          Assigned separately
-        </p>
-        <p className="text-xs text-muted-foreground mt-0.5">Each recipient has their own instruction and expected outcome.</p>
+    <section
+      role="region"
+      aria-labelledby="parallel-routing-heading"
+      className="min-w-0 rounded-xl border border-border/60 bg-background"
+    >
+      <div className="border-b border-border/60 px-3 py-2">
+        <h4 id="parallel-routing-heading" className="flex items-center gap-1.5 text-[13px] font-semibold tracking-tight">
+          <GitBranch className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+          {canManage ? "Assigned separately" : "Your assignment"}
+        </h4>
       </div>
-      <div className="space-y-3 p-4">
+      <div className="min-w-0 px-3 py-2">
         {loadError && (
-          <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2">
+          <div className="mb-3 flex items-start gap-2 rounded-lg bg-destructive/5 px-2.5 py-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
             <p className="min-w-0 flex-1 text-xs text-muted-foreground">
               Couldn&apos;t refresh assignment status. Showing the last loaded values.
@@ -193,63 +269,66 @@ export function ParallelRoutingStatusPanel({
             </Button>
           </div>
         )}
-        <div className="space-y-2 rounded-md border border-border/70 p-3">
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="font-medium">
-              {summary.complete} of {summary.total} assignments handled
-            </span>
-            {summary.overdue > 0 && (
-              <Badge variant="destructive" className="gap-1">
-                <AlertTriangle className="h-3 w-3" />
-                {summary.overdue} overdue
-              </Badge>
-            )}
+        {canManage && (
+          <div className="mb-1 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[12px]">
+              <span className="font-medium">
+                {summary.complete} of {summary.total} assignments handled
+              </span>
+              {summary.overdue > 0 && (
+                <Badge variant="destructive" className="gap-1">
+                  <AlertTriangle className="h-3 w-3" />
+                  {summary.overdue} overdue
+                </Badge>
+              )}
+            </div>
+            <Progress value={summary.progress} className="h-1 bg-muted" />
           </div>
-          <Progress value={summary.progress} className="h-2 bg-muted" />
-        </div>
+        )}
 
-        <div className="space-y-2">
+        <ul className="divide-y divide-border/60" aria-label={canManage ? "Parallel assignments" : "Your assignment"}>
           {branches.map((branch) => {
             const isBusy = busyBranchId === branch.minuteId;
             const isClosed = branch.status === "completed" || branch.status === "force_completed";
             return (
-              <div key={branch.minuteId} className="rounded-md border border-border/70 p-3">
-                <div className="flex items-start gap-2">
-                  {isClosed ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" />
-                  ) : branch.status === "overdue" ? (
-                    <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
-                  ) : (
-                    <GitBranch className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                  )}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="break-words text-sm font-medium">{branch.targetLabel}</p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <Badge variant={statusBadgeVariant(branch.status)} className="h-5 text-[10px]">
-                        {STATUS_LABELS[branch.status]}
-                      </Badge>
-                      <span>{branch.targetKind === "office" ? "Office assignment" : "Person assignment"}</span>
-                      <span>
-                        {branch.completedOutcome
-                          ? `Completed: ${OUTCOME_LABELS[branch.completedOutcome]}`
-                          : isClosed
-                            ? "Closed without a recorded action"
-                            : `Expects: ${OUTCOME_LABELS[branch.expectedOutcome]}`}
-                      </span>
-                      {branch.deadline && (
-                        <span className="whitespace-nowrap">Due {formatRoutingDateTime(branch.deadline)}</span>
-                      )}
-                    </div>
+              <li key={branch.minuteId} className="min-w-0 py-1.5 first:pt-1 last:pb-1">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {isClosed ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-success" />
+                    ) : branch.status === "overdue" ? (
+                      <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 text-destructive" />
+                    ) : (
+                      <GitBranch className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                    )}
+                    <p className="min-w-0 break-words text-[12px] font-medium leading-snug">{branch.targetLabel}</p>
                   </div>
+                  <Badge variant={statusBadgeVariant(branch.status)} className="h-4 shrink-0 px-1.5 text-[10px] font-medium">
+                    {STATUS_LABELS[branch.status]}
+                  </Badge>
                 </div>
+                <div className="mt-0.5 flex min-w-0 flex-nowrap items-center gap-1 pl-[22px]">
+                  <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-x-2 overflow-hidden text-[11px] leading-snug text-muted-foreground">
+                    <span className="shrink-0 whitespace-nowrap">
+                      {branch.completedOutcome
+                        ? `Completed: ${OUTCOME_LABELS[branch.completedOutcome]}`
+                        : isClosed
+                          ? "Closed without a recorded action"
+                          : `Expects: ${OUTCOME_LABELS[branch.expectedOutcome]}`}
+                    </span>
+                    {branch.deadline && (
+                      <span className="shrink-0 whitespace-nowrap">Due {formatRoutingDateTime(branch.deadline)}</span>
+                    )}
+                  </div>
 
-                {!isClosed && !readOnly && (
-                  <div className="mt-2 flex justify-end gap-1">
+                  {!isClosed && !readOnly && branch.canManage && (
+                    <div className="flex shrink-0 items-center gap-0.5">
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
-                      className="h-11 min-w-11 px-2 text-xs lg:h-8 lg:min-w-0"
+                      className="h-7 w-7 min-w-7 shrink-0 p-0 text-muted-foreground hover:text-foreground"
                       aria-label={`Remind ${branch.targetLabel}`}
+                      title={`Remind ${branch.targetLabel}`}
                       onClick={() => void handleRemind(branch)}
                       disabled={isBusy}
                     >
@@ -258,13 +337,13 @@ export function ParallelRoutingStatusPanel({
                       ) : (
                         <Bell className="h-3.5 w-3.5" />
                       )}
-                      <span className="hidden lg:inline ml-1">Remind</span>
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
-                      className="h-11 min-w-11 px-2 text-xs text-destructive hover:text-destructive lg:h-8 lg:min-w-0"
+                      className="h-7 w-7 min-w-7 shrink-0 p-0 text-destructive hover:bg-destructive/5 hover:text-destructive"
                       aria-label={`Force complete ${branch.targetLabel}`}
+                      title={`Force complete ${branch.targetLabel}`}
                       onClick={() => setForceTarget(branch)}
                       disabled={isBusy}
                     >
@@ -273,41 +352,35 @@ export function ParallelRoutingStatusPanel({
                       ) : (
                         <ShieldCheck className="h-3.5 w-3.5" />
                       )}
-                      <span className="hidden lg:inline ml-1">Force</span>
                     </Button>
-                  </div>
-                )}
-              </div>
+                    </div>
+                  )}
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
-    </div>
+    </section>
 
-    <AlertDialog open={forceTarget !== null} onOpenChange={(next) => { if (!next) setForceTarget(null); }}>
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogTitle>Force complete this assignment?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {forceTarget
-              ? `This marks ${forceTarget.targetLabel}'s assignment complete without a response. This cannot be undone.`
-              : "This marks the assignment complete without a response. This cannot be undone."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            onClick={() => {
-              const branch = forceTarget;
-              if (branch) void handleForceComplete(branch);
-            }}
-          >
-            Force complete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={forceTarget !== null}
+      onOpenChange={(next) => {
+        if (!next) setForceTarget(null);
+      }}
+      title="Force complete this assignment?"
+      description={
+        forceTarget
+          ? `This marks ${forceTarget.targetLabel}'s assignment complete without a response. This cannot be undone.`
+          : "This marks the assignment complete without a response. This cannot be undone."
+      }
+      confirmLabel="Force complete"
+      tone="destructive"
+      onConfirm={() => {
+        const branch = forceTarget;
+        if (branch) void handleForceComplete(branch);
+      }}
+    />
     </>
   );
 }

@@ -134,7 +134,7 @@ export const DocumentsStep = memo(function DocumentsStep({
               toast.success(`${fileList.length} file(s) added`);
             }
           }}
-          className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors
+          className={`rounded-lg border border-dashed p-5 text-center transition-colors
             ${
               hasLinkedDocs
                 ? 'border-border bg-muted/30 cursor-not-allowed opacity-60'
@@ -146,8 +146,8 @@ export const DocumentsStep = memo(function DocumentsStep({
           aria-disabled={hasLinkedDocs}
           aria-describedby={errors.documentFiles ? 'documentFiles-error' : undefined}
         >
-          <Upload className="h-10 w-10 mx-auto mb-3 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium mb-1">
+          <Upload className="mx-auto mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
+          <p className="text-sm font-medium mb-0.5">
             {hasLinkedDocs ? 'Using document(s) from My Documents' : 'Click to upload or drag and drop'}
           </p>
           <p className="text-xs text-muted-foreground">PDF, DOC, DOCX up to 30MB</p>
@@ -179,7 +179,7 @@ export const DocumentsStep = memo(function DocumentsStep({
                 className="flex items-center justify-between p-3 rounded-lg border bg-muted/30"
               >
                 <div className="flex items-center gap-3">
-                  <FileText className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <FileText className="h-5 w-5 text-primary-text" aria-hidden="true" />
                   <div>
                     <p className="text-sm font-medium truncate max-w-[200px]">{file.name}</p>
                     <p className="text-xs text-muted-foreground">
@@ -260,7 +260,7 @@ export const DocumentsStep = memo(function DocumentsStep({
         </div>
       )}
 
-      <div className="flex justify-between pt-4">
+      <div className="-mx-4 -mb-4 mt-5 flex items-center justify-between border-t border-border/60 px-4 py-2.5 sm:-mx-5 sm:-mb-5 sm:px-5">
         <Button type="button" variant="ghost" size="sm" onClick={onPrev}>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back
@@ -281,7 +281,7 @@ export const DocumentsStep = memo(function DocumentsStep({
       </div>
 
       <Dialog open={showMyDocs} onOpenChange={setShowMyDocs}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>Select from My Documents</DialogTitle>
             <DialogDescription>Pick one of your existing documents to attach.</DialogDescription>

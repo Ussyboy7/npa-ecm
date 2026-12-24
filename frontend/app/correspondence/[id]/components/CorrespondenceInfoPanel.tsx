@@ -265,7 +265,7 @@ export function CorrespondenceInfoPanel({
               {correspondence.case ? (
                 <Link
                   href={`/cases/${correspondence.case.id}`}
-                  className="inline-flex min-w-0 items-start gap-1.5 font-medium text-primary hover:underline"
+                  className="inline-flex min-w-0 items-start gap-1.5 font-medium text-primary-text hover:underline"
                 >
                   <FolderTree className="mt-0.5 h-3 w-3 flex-shrink-0" />
                   <span className="min-w-0">
@@ -282,7 +282,7 @@ export function CorrespondenceInfoPanel({
               ) : correspondence.caseId ? (
                 <Link
                   href={`/cases/${correspondence.caseId}`}
-                  className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+                  className="inline-flex items-center gap-1.5 font-medium text-primary-text hover:underline"
                 >
                   <FolderTree className="h-3 w-3" />
                   {correspondence.caseId.slice(0, 8)}
@@ -313,7 +313,7 @@ export function CorrespondenceInfoPanel({
             <Row label="In response to">
               <Link
                 href={`/correspondence/${correspondence.parentCorrespondence.id}`}
-                className="font-medium text-primary hover:underline"
+                className="font-medium text-primary-text hover:underline"
               >
                 {correspondence.parentCorrespondence.reference_number}
               </Link>

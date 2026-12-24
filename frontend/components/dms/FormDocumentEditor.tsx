@@ -520,7 +520,7 @@ export function FormDocumentEditor({ documentId, formDocumentId }: FormDocumentE
 <div className="flex items-start justify-between gap-3">
             <div className="flex-1">
               <div className="flex items-start gap-2.5 mb-1.5">
-                <FileText className="h-4 w-4 text-primary mt-0.5" />
+                <FileText className="h-4 w-4 text-primary-text mt-0.5" />
                 <div className="min-w-0">
                   <p className="text-base leading-tight truncate">{formDoc.document.title}</p>
                   {template && (

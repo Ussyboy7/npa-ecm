@@ -1,6 +1,7 @@
 import { Correspondence, Minute, MinuteSignaturePayload } from '@/lib/npa-structure';
 import type { ApiCorrespondence, ApiMinute } from '@/lib/api/correspondence';
 import type { Delegation } from '@/lib/api/delegations';
+import { mapParallelBranch } from '@/lib/correspondence-parallel';
 import { isRecord, asString } from '@/lib/type-utils';
 
 const asStringOptional = (value: unknown): string | undefined => {
@@ -232,6 +233,7 @@ export const mapApiCorrespondence = (item: ApiCorrespondence): Correspondence =>
     isActingSeat: item.is_acting_seat === true,
     actingAppointmentId: normalizeId(item.acting_appointment_id ?? item.acting_appointment),
     actingOriginalApproverId: normalizeId(item.acting_original_approver_id ?? item.acting_original_approver),
+    actingUserId: normalizeId(item.acting_user_id) ?? undefined,
     actingPrincipalName: asStringOptional(item.acting_principal_name),
     owningOfficeId: normalizeId(item.owning_office ?? item.owning_office_id),
     owningOfficeName: asStringOptional(item.owning_office_name) ?? (owningOffice ? asStringOptional(owningOffice.name) : undefined),
@@ -326,6 +328,9 @@ export const mapApiCorrespondence = (item: ApiCorrespondence): Correspondence =>
     workflowState,
     activeParallelBranches: asNumberOptional(item.active_parallel_branches),
     completedParallelBranches: asNumberOptional(item.completed_parallel_branches),
+    myParallelBranch: isRecord(item.my_parallel_branch)
+      ? mapParallelBranch(item.my_parallel_branch)
+      : null,
     flowType,
     isInward: typeof item.is_inward === 'boolean' ? item.is_inward : undefined,
     isOutward: typeof item.is_outward === 'boolean' ? item.is_outward : undefined,
@@ -450,6 +455,7 @@ export const mapApiMinute = (item: ApiMinute): Minute => {
     isRecalled: asBoolean(item.is_recalled, false),
     recalledAt: asStringOptional(item.recalled_at),
     recallReason: asStringOptional(item.recall_reason),
+    recalledByName: asStringOptional(item.recalled_by_name),
     canBeRecalled: asBoolean(item.can_be_recalled, false),
     // Purpose-based routing
     purpose: asOneOfOptional(item.purpose, ['action', 'information', 'comment', 'approval'] as const) ?? 'action',
@@ -480,6 +486,8 @@ export const mapApiMinute = (item: ApiMinute): Minute => {
           officeTitle: asString(sealDataObj.office_title),
           sealedAt: asString(sealDataObj.sealed_at),
           isValid: typeof sealDataObj.is_valid === 'boolean' ? sealDataObj.is_valid : true,
+          invalidatedAt: asStringOptional(sealDataObj.invalidated_at),
+          invalidatedReason: asStringOptional(sealDataObj.invalidated_reason),
           sealImageUrl: asStringOptional(sealDataObj.seal_image_url),
           signatureImageUrl: asStringOptional(sealDataObj.signature_image_url),
         }

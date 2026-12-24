@@ -152,6 +152,11 @@ class ActingAppointmentViewSet(viewsets.ReadOnlyModelViewSet):
     def appoint(self, request):
         office_id = request.data.get("office")
         principal_id = request.data.get("principal")
+        vacant = str(request.data.get("vacant", "")).strip().lower() in {
+            "1",
+            "true",
+            "yes",
+        }
         acting_user_id = request.data.get("acting_user")
         starts_at_raw = request.data.get("starts_at")
         ends_at_raw = request.data.get("ends_at")
@@ -167,26 +172,43 @@ class ActingAppointmentViewSet(viewsets.ReadOnlyModelViewSet):
         except Office.DoesNotExist as exc:
             raise ValidationError({"office": "Office not found."}) from exc
 
-        if principal_id:
-            try:
-                principal = User.objects.get(id=principal_id)
-            except User.DoesNotExist as exc:
-                raise ValidationError({"principal": "Principal not found."}) from exc
-        else:
-            principal_membership = (
-                OfficeMembership.objects.filter(
-                    office=office,
-                    assignment_role=OfficeMembership.AssignmentRole.PRINCIPAL,
-                    is_active=True,
-                )
-                .select_related("user")
-                .first()
+        if vacant and principal_id:
+            raise ValidationError(
+                {
+                    "principal": (
+                        "Choose a seated principal or a vacant office, not both. "
+                        "A vacancy has no principal to name."
+                    )
+                }
             )
-            if not principal_membership:
-                raise ValidationError(
-                    {"principal": "No active principal membership for this office."}
+
+        principal = None
+        if not vacant:
+            if principal_id:
+                try:
+                    principal = User.objects.get(id=principal_id)
+                except User.DoesNotExist as exc:
+                    raise ValidationError({"principal": "Principal not found."}) from exc
+            else:
+                principal_membership = (
+                    OfficeMembership.objects.filter(
+                        office=office,
+                        assignment_role=OfficeMembership.AssignmentRole.PRINCIPAL,
+                        is_active=True,
+                    )
+                    .select_related("user")
+                    .first()
                 )
-            principal = principal_membership.user
+                if not principal_membership:
+                    raise ValidationError(
+                        {
+                            "principal": (
+                                f"{office.name} has no seated principal. Pass "
+                                "vacant=true to appoint for the vacant seat."
+                            )
+                        }
+                    )
+                principal = principal_membership.user
 
         try:
             acting_user = User.objects.get(id=acting_user_id)

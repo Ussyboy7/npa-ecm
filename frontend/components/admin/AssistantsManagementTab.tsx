@@ -45,16 +45,7 @@ import { useOrgUsers } from "@/hooks/use-org-users";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { AssistantAssignmentModal } from "@/components/admin/AssistantAssignmentModal";
 import { ContextualHelp } from "@/components/help/ContextualHelp";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/sonner";
 import { registryQueueEmptyIconClass } from "@/components/shared/registry-queue-styles";
 
@@ -653,22 +644,15 @@ export const AssistantsManagementTab = forwardRef<
       />
 
         {/* Remove Confirmation */}
-      <AlertDialog open={removeDialogOpen} onOpenChange={setRemoveDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove Assistant</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to remove this assistant assignment? This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={confirmRemove} className="bg-destructive text-destructive-foreground">
-                Remove
-              </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={removeDialogOpen}
+        onOpenChange={setRemoveDialogOpen}
+        title="Remove this assistant assignment?"
+        description="The assistant assignment and its permissions will be removed."
+        confirmLabel="Remove assignment"
+        tone="destructive"
+        onConfirm={confirmRemove}
+      />
     </ClientErrorBoundary>
   );
 });

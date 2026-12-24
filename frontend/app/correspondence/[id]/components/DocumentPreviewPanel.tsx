@@ -589,13 +589,13 @@ export const DocumentPreviewPanel = ({
                     <button
                       type="button"
                       aria-pressed={isSelected}
-                      className="flex flex-1 items-center gap-2 min-w-0 rounded-lg px-1 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex flex-1 items-center gap-2 min-w-0 rounded-lg px-1 py-1 text-left"
                       onClick={() => {
                         handleViewLinkedDocument(doc.id);
                         setDocumentSurface('preview');
                       }}
                     >
-                      <FileText className="h-4 w-4 text-primary flex-shrink-0" />
+                      <FileText className="h-4 w-4 text-primary-text flex-shrink-0" />
                       <div className="flex-1 min-w-0 overflow-hidden">
                         <p className={cn(corrType.fileTitle, 'truncate')} title={doc.title}>
                           {doc.title}
@@ -715,13 +715,13 @@ export const DocumentPreviewPanel = ({
                     <button
                       type="button"
                       aria-pressed={isSelected}
-                      className="flex flex-1 items-center gap-2 min-w-0 rounded-lg px-1 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex flex-1 items-center gap-2 min-w-0 rounded-lg px-1 py-1 text-left"
                       onClick={() => {
                         handleViewAttachment(originalIndex);
                         setDocumentSurface('preview');
                       }}
                     >
-                      <FileIcon className="h-4 w-4 text-primary flex-shrink-0" />
+                      <FileIcon className="h-4 w-4 text-primary-text flex-shrink-0" />
                       <div className="flex-1 min-w-0 overflow-hidden">
                         <p
                           className={cn(corrType.fileTitle, 'truncate')}
@@ -883,7 +883,7 @@ export const DocumentPreviewPanel = ({
                 return (
                   <div className="border-b border-border/40 bg-background/90 px-3 md:px-4 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 flex-shrink-0 min-w-0">
                     <div className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden">
-                      <FileIcon className="h-4 w-4 text-primary flex-shrink-0" />
+                      <FileIcon className="h-4 w-4 text-primary-text flex-shrink-0" />
                       <div className="flex-1 min-w-0 overflow-hidden break-words">
                         <p className={cn(corrType.fileTitle, 'break-words min-w-0')} title={displayName}>
                           {displayName}
@@ -1018,7 +1018,7 @@ export const DocumentPreviewPanel = ({
               return (
                 <div className="border-b border-border bg-muted/30 px-3 md:px-4 py-2 flex items-center justify-between gap-2 flex-shrink-0 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <FileText className="h-4 w-4 text-primary flex-shrink-0" />
+                    <FileText className="h-4 w-4 text-primary-text flex-shrink-0" />
                     <p className="text-sm font-medium truncate">
                       {correspondence.subject || 'Document'}
                     </p>
@@ -1085,7 +1085,7 @@ export const DocumentPreviewPanel = ({
                 if (documentPreviewLoading && !previewLinkedDoc) {
                   return (
                     <div className="h-full flex flex-col items-center justify-center p-6 text-center" role="status" aria-live="polite">
-                      <Loader2 className="h-12 w-12 text-primary animate-spin mb-4" />
+                      <Loader2 className="h-12 w-12 text-primary-text animate-spin mb-4" />
                       <p className="text-sm font-medium text-muted-foreground">
                         Loading document preview...
                       </p>
@@ -1126,7 +1126,7 @@ export const DocumentPreviewPanel = ({
                   if (securePdfLoading) {
                     return (
                       <div className="h-full flex flex-col items-center justify-center p-6 text-center" role="status" aria-live="polite">
-                        <Loader2 className="h-8 w-8 text-primary animate-spin mb-3" />
+                        <Loader2 className="h-8 w-8 text-primary-text animate-spin mb-3" />
                         <p className="text-sm text-muted-foreground">Loading PDF preview...</p>
                       </div>
                     );

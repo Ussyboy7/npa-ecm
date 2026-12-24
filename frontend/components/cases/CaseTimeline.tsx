@@ -280,7 +280,7 @@ export const CaseTimeline = ({ caseId, caseData, compact = false }: CaseTimeline
   const getActivityIcon = (type: TimelineActivity['type']) => {
     switch (type) {
       case 'case_created':
-        return <FolderTree className="h-4 w-4 text-primary" />;
+        return <FolderTree className="h-4 w-4 text-primary-text" />;
       case 'status_change':
         return <CheckCircle2 className="h-4 w-4 text-blue-500" />;
       case 'correspondence_linked':

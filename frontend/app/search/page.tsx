@@ -9,7 +9,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Mail, Briefcase, Layers, Info } from "lucide-react";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { buildSearchHighlightParams } from "@/lib/search-highlight";
-import { describeSearchScope } from "@/lib/search-scope";
 import { useSearchScope } from "@/hooks/use-search-scope";
 
 type SearchContext = "all" | "documents" | "correspondence" | "cases";
@@ -19,7 +18,6 @@ function SearchForm() {
   const searchParams = useSearchParams();
   const [context, setContext] = useState<SearchContext>("all");
   const searchScope = useSearchScope();
-  const scopeNote = describeSearchScope(searchScope);
 
   useEffect(() => {
     const urlContext = searchParams.get("context");
@@ -47,27 +45,27 @@ function SearchForm() {
         title="Search"
         subtitle="Find the exact document, correspondence, or case you need using filters and full-text search."
       >
-        {scopeNote ? (
-          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-            <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>{scopeNote}</span>
-          </p>
-        ) : null}
+        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+          <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>Search correspondence and cases in your scope, documents you can access, and published public records across NPA.</span>
+        </p>
         <Tabs value={context} onValueChange={handleContextChange} className="w-full space-y-5">
           <TabsList>
-            <TabsTrigger value="all" className="flex items-center gap-2">
+            {/* Icons are a desktop affordance: without them all four scopes fit
+                a 390px screen instead of scrolling out of view. */}
+            <TabsTrigger value="all" className="flex items-center gap-2 [&_svg]:hidden sm:[&_svg]:block">
               <Layers className="h-4 w-4" />
               All
             </TabsTrigger>
-            <TabsTrigger value="documents" className="flex items-center gap-2">
+            <TabsTrigger value="documents" className="flex items-center gap-2 [&_svg]:hidden sm:[&_svg]:block">
               <FileText className="h-4 w-4" />
               Documents
             </TabsTrigger>
-            <TabsTrigger value="correspondence" className="flex items-center gap-2">
+            <TabsTrigger value="correspondence" className="flex items-center gap-2 [&_svg]:hidden sm:[&_svg]:block">
               <Mail className="h-4 w-4" />
               Correspondence
             </TabsTrigger>
-            <TabsTrigger value="cases" className="flex items-center gap-2">
+            <TabsTrigger value="cases" className="flex items-center gap-2 [&_svg]:hidden sm:[&_svg]:block">
               <Briefcase className="h-4 w-4" />
               Cases
             </TabsTrigger>

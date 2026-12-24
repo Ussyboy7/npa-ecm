@@ -86,7 +86,7 @@ export function VerifyForm({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           className={`pl-10 ${compact ? 'h-10 text-sm' : 'h-12 text-base'} font-mono ${
-            validationError ? 'border-red-500 focus:border-red-500 focus:ring-red-500/50' : ''
+            validationError ? 'border-red-500 focus:border-red-500' : ''
           }`}
           aria-label="Enter seal serial number"
           aria-invalid={!!validationError}

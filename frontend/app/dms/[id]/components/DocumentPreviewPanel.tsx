@@ -237,7 +237,7 @@ export function DocumentPreviewPanel({
                 {selectedVersion && (
                   <div className="border-b border-border/40 bg-background/90 px-3 md:px-4 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 flex-shrink-0 min-w-0">
                     <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <FileText className="h-4 w-4 text-primary flex-shrink-0" />
+                      <FileText className="h-4 w-4 text-primary-text flex-shrink-0" />
                       <div className="min-w-0 flex-1">
                         <p
                           className={cn(detailType.fileTitle, "truncate")}

@@ -319,7 +319,7 @@ class ExecutiveCalendarEvent(UUIDModel, TimeStampedModel):
 
 
 class ActingAppointment(UUIDModel, TimeStampedModel):
-    """Temporary office-seat succession: acting user holds the principal's seat."""
+    """Temporary office-seat succession: acting user holds the office's seat."""
 
     office = models.ForeignKey(
         Office,
@@ -330,7 +330,9 @@ class ActingAppointment(UUIDModel, TimeStampedModel):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="acting_appointments_as_principal",
-        help_text="The office holder who is absent.",
+        null=True,
+        blank=True,
+        help_text="The absent office holder; empty when the office is vacant.",
     )
     acting_user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -389,7 +391,8 @@ class ActingAppointment(UUIDModel, TimeStampedModel):
         ]
 
     def __str__(self) -> str:
-        return f"Acting: {self.acting_user} for {self.principal} @ {self.office}"
+        seat = self.principal or "vacant seat"
+        return f"Acting: {self.acting_user} for {seat} @ {self.office}"
 
     def is_currently_effective(self) -> bool:
         from django.utils import timezone

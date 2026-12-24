@@ -10,16 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -409,7 +400,7 @@ const ShareDocumentDialogContent = ({
           <div className="flex items-start justify-between gap-3 pr-8">
             <div className="min-w-0 space-y-1">
               <DialogTitle className="flex items-center gap-2 min-w-0">
-                <Shield className="h-5 w-5 text-primary shrink-0" />
+                <Shield className="h-5 w-5 text-primary-text shrink-0" />
                 <span className="truncate">Share {document?.title ?? 'document'}</span>
               </DialogTitle>
               <DialogDescription className="flex items-center gap-1.5 flex-wrap text-xs">
@@ -472,7 +463,7 @@ const ShareDocumentDialogContent = ({
             </Alert>
             <div className="rounded-xl border border-border/60 bg-muted/50 p-4">
               <div className="flex items-start gap-3 min-w-0">
-                <FileText className="h-5 w-5 text-primary mt-0.5 shrink-0" />
+                <FileText className="h-5 w-5 text-primary-text mt-0.5 shrink-0" />
                 <div className="flex-1 min-w-0 space-y-2">
                   <p className="font-semibold text-sm truncate">{document.title}</p>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -806,82 +797,57 @@ const ShareDocumentDialogContent = ({
     </Dialog>
 
     {/* Sensitivity Warning */}
-    <AlertDialog open={showSensitivityWarning} onOpenChange={setShowSensitivityWarning}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Share {document?.sensitivity === 'restricted' ? 'Restricted' : 'Confidential'} Document?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This document is marked as <strong>{document?.sensitivity}</strong>. Sharing it may expose sensitive information.
-            Please ensure all recipients have appropriate clearance and authorization to access this document.
-          </AlertDialogDescription>
-          {document && (document.sensitivity === 'restricted' || document.sensitivity === 'confidential') && (
-            <Alert variant="destructive" className="mt-3">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription className="text-xs">
-                This action will be logged for security and compliance purposes.
-              </AlertDescription>
-            </Alert>
-          )}
-          {sensitivityBlockedRecipients.length > 0 && document && (
-            <Alert variant="destructive" className="mt-3">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription className="text-xs">
-                <span className="font-medium">{blockedRecipientLabel}</span> cannot reach{' '}
-                {(classificationRule?.label ?? document.sensitivity).toLowerCase()} documents, so
-                this share will open nothing for them.
-              </AlertDescription>
-            </Alert>
-          )}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => {
-            setShowSensitivityWarning(false);
-            setPendingShareAction(null);
-          }}>
-            Cancel
-          </AlertDialogCancel>
-          <AlertDialogAction
-            onClick={async () => {
-              setShowSensitivityWarning(false);
-              if (pendingShareAction) {
-                await pendingShareAction();
-                setPendingShareAction(null);
-              }
-            }}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            Share Anyway
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={showSensitivityWarning}
+      onOpenChange={(open) => {
+        setShowSensitivityWarning(open);
+        if (!open) setPendingShareAction(null);
+      }}
+      title={`Share ${document?.sensitivity === 'restricted' ? 'restricted' : 'confidential'} document?`}
+      description={`This document is marked ${document?.sensitivity}. Sharing it may expose sensitive information, so every recipient needs the clearance to read it.`}
+      confirmLabel="Share anyway"
+      tone="destructive"
+      onConfirm={() => {
+        setShowSensitivityWarning(false);
+        if (pendingShareAction) {
+          void pendingShareAction();
+          setPendingShareAction(null);
+        }
+      }}
+    >
+      {document && (document.sensitivity === 'restricted' || document.sensitivity === 'confidential') && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription className="text-xs">
+            This action is logged for security and compliance purposes.
+          </AlertDescription>
+        </Alert>
+      )}
+      {sensitivityBlockedRecipients.length > 0 && document && (
+        <Alert variant="destructive" className="mt-2">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription className="text-xs">
+            <span className="font-medium">{blockedRecipientLabel}</span> cannot reach{' '}
+            {(classificationRule?.label ?? document.sensitivity).toLowerCase()} documents, so
+            this share opens nothing for them.
+          </AlertDescription>
+        </Alert>
+      )}
+    </ConfirmDialog>
 
     {/* Duplicate Warning */}
-    <AlertDialog open={showDuplicateWarning} onOpenChange={setShowDuplicateWarning}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Duplicate Access Detected</AlertDialogTitle>
-          <AlertDialogDescription>
-            {duplicateCount} of your selected recipients already have access to this document.
-            Continuing will create duplicate permissions. Do you want to proceed anyway?
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => setShowDuplicateWarning(false)}>
-            Cancel
-          </AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => {
-              setShowDuplicateWarning(false);
-              const { userIds } = shareTargets();
-              void performShare(userIds);
-            }}
-          >
-            Continue Anyway
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={showDuplicateWarning}
+      onOpenChange={setShowDuplicateWarning}
+      title="Some recipients already have access"
+      description={`${duplicateCount} of the selected recipients can already open this document. Continuing adds duplicate permissions.`}
+      confirmLabel="Continue anyway"
+      onConfirm={() => {
+        setShowDuplicateWarning(false);
+        const { userIds } = shareTargets();
+        void performShare(userIds);
+      }}
+    />
     </>
   );
 };

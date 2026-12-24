@@ -40,16 +40,20 @@ All colors MUST be HSL.
     --primary-foreground: 0 0% 100%;
     --primary-light: 218 65% 45%;
     --primary-dark: 218 65% 15%;
+    /* Primary used as text/icon colour. Split from --primary because dark mode
+       needs a lighter ink than the fill it puts white text on. */
+    --primary-text: 218 65% 25%;
 
     /* Secondary - Teal (Progress, Approval) */
     --secondary: 175 50% 50%;
     --secondary-foreground: 0 0% 100%;
     --secondary-light: 175 50% 70%;
 
-    /* Accent - Amber/Gold (Urgent, Important) */
-    --accent: 40 95% 55%;
+    /* Accent — neutral hover/selected surface. Amber is reserved for
+       status work (use Tailwind amber utilities, not this token). */
+    --accent: 218 20% 95%;
     --accent-foreground: 218 25% 15%;
-    --accent-light: 40 95% 70%;
+    --accent-light: 218 20% 92%;
 
     /* Success - Green (Upward Flow, Completion) */
     --success: 145 65% 45%;
@@ -69,15 +73,15 @@ All colors MUST be HSL.
     --input: 218 20% 88%;
     --ring: 218 65% 25%;
 
-    /* Sidebar */
-    --sidebar-background: 218 30% 12%;
-    --sidebar-foreground: 218 15% 85%;
-    --sidebar-primary: 175 50% 50%;
+    /* Sidebar — a light surface in light mode, matching the content area. */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 218 25% 15%;
+    --sidebar-primary: 218 65% 25%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 218 30% 18%;
-    --sidebar-accent-foreground: 218 15% 95%;
-    --sidebar-border: 218 30% 20%;
-    --sidebar-ring: 175 50% 50%;
+    --sidebar-accent: 218 20% 95%;
+    --sidebar-accent-foreground: 218 65% 25%;
+    --sidebar-border: 218 20% 88%;
+    --sidebar-ring: 218 65% 25%;
 
     /* Gradients */
     --gradient-primary: linear-gradient(135deg, hsl(218 65% 25%), hsl(218 65% 40%));
@@ -108,18 +112,22 @@ All colors MUST be HSL.
     --popover: 218 30% 12%;
     --popover-foreground: 218 15% 90%;
 
-    --primary: 218 65% 55%;
+    /* Dark surfaces carry white text, so primary sits darker than the light
+       theme's ring/primary hue would allow (52% keeps white text at ~4.8:1).
+       --primary-text goes the other way: it must read on dark surfaces. */
+    --primary: 218 65% 52%;
     --primary-foreground: 0 0% 100%;
     --primary-light: 218 65% 65%;
     --primary-dark: 218 65% 35%;
+    --primary-text: 218 65% 68%;
 
     --secondary: 175 50% 55%;
     --secondary-foreground: 0 0% 100%;
     --secondary-light: 175 50% 70%;
 
-    --accent: 40 95% 60%;
-    --accent-foreground: 218 30% 8%;
-    --accent-light: 40 95% 75%;
+    --accent: 218 30% 17%;
+    --accent-foreground: 218 15% 95%;
+    --accent-light: 218 30% 22%;
 
     --success: 145 65% 50%;
     --success-foreground: 0 0% 100%;
@@ -159,6 +167,19 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  /**
+   * Search hit. A tint of the warning hue, never the browser's neon <mark>
+   * default, and inheriting the surrounding text colour so both themes stay legible.
+   */
+  .search-hit {
+    background-color: hsl(var(--warning) / 0.3);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 2px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   /**
@@ -237,11 +258,16 @@ All colors MUST be HSL.
     }
   }
 
-  :focus-visible {
-    @apply outline-none ring-0;
-  }
+  /* Pointer focus stays quiet; keyboard focus is always visible. This is the
+     only focus indicator in the app. outline, not box-shadow: a shadow
+     utility would otherwise replace the indicator, and the indicator would
+     replace the element's own shadow. */
   :focus {
-    @apply outline-none ring-0;
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {

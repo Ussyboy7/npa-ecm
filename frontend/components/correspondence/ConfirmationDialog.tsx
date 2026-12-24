@@ -76,7 +76,7 @@ export const ConfirmationDialog = ({
           {/* Action Summary */}
           <div className="rounded-xl border border-border/60 bg-muted/30 p-4 space-y-3">
 <div className="flex items-start gap-2">
-                <User className="h-4 w-4 text-primary mt-0.5" />
+                <User className="h-4 w-4 text-primary-text mt-0.5" />
                 <div className="flex-1">
                   <p className="text-sm font-medium">From</p>
                   <p className="text-sm text-muted-foreground">{data.currentUserName}</p>
@@ -123,7 +123,7 @@ export const ConfirmationDialog = ({
                 <>
                   <Separator />
                   <div className="flex items-start gap-2">
-                    <Users className="h-4 w-4 text-primary mt-0.5" />
+                    <Users className="h-4 w-4 text-primary-text mt-0.5" />
                     <div className="flex-1">
                       <p className="text-sm font-medium">Distribution (CC)</p>
                       <div className="mt-2 space-y-1.5">
@@ -179,7 +179,7 @@ export const ConfirmationDialog = ({
             <>
               <Separator />
               <div className="flex items-start gap-2">
-                <Paperclip className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                <Paperclip className="h-4 w-4 text-primary-text mt-0.5 flex-shrink-0" />
                 <div className="flex-1">
                   <p className="text-sm font-medium">Attachments ({data.fileAttachments.length})</p>
                   <div className="mt-1 space-y-1">
@@ -189,7 +189,7 @@ export const ConfirmationDialog = ({
                         <span className="text-xs flex-shrink-0">({(f.size / 1024).toFixed(1)} KB)</span>
                         {f.url && (
                           <a href={f.url} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
-                            <Eye className="h-3.5 w-3.5 text-primary hover:text-primary/80" />
+                            <Eye className="h-3.5 w-3.5 text-primary-text hover:text-primary-text/80" />
                           </a>
                         )}
                       </div>

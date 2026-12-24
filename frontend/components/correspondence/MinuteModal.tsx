@@ -1429,7 +1429,7 @@ const [_templateSectionOpen, _setTemplateSectionOpen] = useState(false);
               {actionType === 'approve' ? (
                 <Shield className="h-[18px] w-[18px] text-emerald-600" aria-hidden="true" />
               ) : (
-                <MessageSquare className="h-[18px] w-[18px] text-primary" aria-hidden="true" />
+                <MessageSquare className="h-[18px] w-[18px] text-primary-text" aria-hidden="true" />
               )}
             </span>
             <div className="min-w-0 flex-1">
@@ -1537,7 +1537,7 @@ const [_templateSectionOpen, _setTemplateSectionOpen] = useState(false);
                 }
                 value={minuteText}
                 onChange={(e) => handleTextChange(e.target.value)}
-                className={`mt-2 min-h-[150px] resize-none border-0 bg-transparent px-4 text-[15px] leading-relaxed shadow-none focus-visible:ring-0 ${
+                className={`mt-2 min-h-[150px] resize-none border-0 bg-transparent px-4 text-[15px] leading-relaxed shadow-none ${
                   actionType === 'approve' ? 'focus-visible:bg-emerald-500/[0.04]' : ''
                 }`}
                 maxLength={MODAL_CONSTANTS.MINUTE_TEXT.MAX}

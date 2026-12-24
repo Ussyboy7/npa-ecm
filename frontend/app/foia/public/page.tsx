@@ -187,7 +187,7 @@ export default function PublicFOIAPage() {
                   <div className="space-y-3 text-center">
                     <div className="flex justify-center">
                       <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 ring-4 ring-primary/10">
-                        <FileText className="h-8 w-8 text-primary" />
+                        <FileText className="h-8 w-8 text-primary-text" />
                       </div>
                     </div>
                     <div>
@@ -318,7 +318,7 @@ export default function PublicFOIAPage() {
             <Card>
               <CardContent className="p-6">
                 <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground">
-                  <Info className="h-5 w-5 text-primary" />
+                  <Info className="h-5 w-5 text-primary-text" />
                   About FOIA
                 </h3>
                 <div className="space-y-3 text-sm text-muted-foreground">
@@ -337,25 +337,25 @@ export default function PublicFOIAPage() {
             <Card>
               <CardContent className="p-6">
                 <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground">
-                  <Clock className="h-5 w-5 text-primary" />
+                  <Clock className="h-5 w-5 text-primary-text" />
                   Processing Time
                 </h3>
                 <div className="space-y-3 text-sm text-muted-foreground">
                   <div className="flex items-start gap-2">
                     <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary/10">
-                      <span className="text-xs font-bold text-primary">1</span>
+                      <span className="text-xs font-bold text-primary-text">1</span>
                     </div>
                     <p>Request acknowledgment within 7 days</p>
                   </div>
                   <div className="flex items-start gap-2">
                     <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary/10">
-                      <span className="text-xs font-bold text-primary">2</span>
+                      <span className="text-xs font-bold text-primary-text">2</span>
                     </div>
                     <p>Substantive response within 30 days</p>
                   </div>
                   <div className="flex items-start gap-2">
                     <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary/10">
-                      <span className="text-xs font-bold text-primary">3</span>
+                      <span className="text-xs font-bold text-primary-text">3</span>
                     </div>
                     <p>Extension possible under certain circumstances</p>
                   </div>
@@ -366,7 +366,7 @@ export default function PublicFOIAPage() {
             <Card>
               <CardContent className="p-6">
                 <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground">
-                  <Shield className="h-5 w-5 text-primary" />
+                  <Shield className="h-5 w-5 text-primary-text" />
                   Need Help?
                 </h3>
                 <p className="mb-4 text-sm text-muted-foreground">

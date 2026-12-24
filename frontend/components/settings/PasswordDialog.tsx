@@ -13,16 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Loader2, Lock } from 'lucide-react';
 import { apiFetch } from '@/lib/api-client';
 import { logError } from '@/lib/client-logger';
@@ -178,29 +169,17 @@ const PasswordDialogContent = ({ open, onOpenChange }: PasswordDialogProps) => {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Change Password</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to change your password? You will need to use your new password to log in next time.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isChangingPassword}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleChangePassword} disabled={isChangingPassword}>
-              {isChangingPassword ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Changing...
-                </>
-              ) : (
-                'Change Password'
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={showConfirm}
+        onOpenChange={setShowConfirm}
+        title="Change your password?"
+        description="You will need to use the new password the next time you log in."
+        confirmLabel="Change password"
+        busyLabel="Changing…"
+        loading={isChangingPassword}
+        preventClose
+        onConfirm={() => void handleChangePassword()}
+      />
     </>
   );
 };

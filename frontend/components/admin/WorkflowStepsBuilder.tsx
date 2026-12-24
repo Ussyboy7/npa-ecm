@@ -23,16 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Plus, AlertCircle } from "lucide-react";
 import { WorkflowStepCard } from "./WorkflowStepCard";
 import { WorkflowStepForm } from "./WorkflowStepForm";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { reorderWorkflowSteps, createWorkflowStep, updateWorkflowStep, deleteWorkflowStep } from "@/lib/api/workflow";
 import { toast } from "@/components/ui/sonner";
 import type { WorkflowStep, WorkflowStepFormData } from "@/lib/types/workflow";
@@ -286,22 +277,15 @@ export function WorkflowStepsBuilder({
         onSave={handleSaveStep}
       />
 
-      <AlertDialog open={deletingStepId !== null} onOpenChange={(open) => !open && setDeletingStepId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Step</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this step? This action cannot be undone. Remaining steps will be renumbered automatically.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground">
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={deletingStepId !== null}
+        onOpenChange={(open) => !open && setDeletingStepId(null)}
+        title="Delete this step?"
+        description="Deleting this step cannot be undone. The remaining steps will be renumbered automatically."
+        confirmLabel="Delete step"
+        tone="destructive"
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

@@ -12,8 +12,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { LifeBuoy } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
+import { appType } from "@/lib/app-type";
 import { createSupportTicket } from "@/lib/support-api";
 
 export default function HelpdeskPage() {
@@ -22,7 +23,8 @@ export default function HelpdeskPage() {
   const [priority, setPriority] = useState<"low" | "medium" | "high">("medium");
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event?: React.FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
     if (!subject.trim() || !description.trim()) {
       toast.error("Subject and description are required");
       return;
@@ -41,51 +43,79 @@ export default function HelpdeskPage() {
   };
 
   return (
-    <div className="container mx-auto p-6 max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <LifeBuoy className="h-6 w-6 text-primary" />
-          Get Support
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Submit a support ticket for ECM issues. Tier-1 responds within 4 business hours.
-        </p>
-      </div>
-      <div className="rounded-xl border border-border/60">
-        <div className="px-4 py-3 border-b border-border/60">
-          <h2 className="text-base font-semibold">New ticket</h2>
+    <div className="container mx-auto px-4 py-4 md:px-6 md:py-5">
+      <div className="mx-auto w-full max-w-3xl space-y-4">
+        <div>
+          <h1 className={appType.pageTitleList}>Get support</h1>
+          <p className={appType.pageSubtitle}>
+            Report an ECM problem. Tier 1 replies within 4 business hours.
+          </p>
         </div>
-        <div className="space-y-3 p-4">
-          <div>
-            <Label htmlFor="ticket-subject">Subject</Label>
-            <Input id="ticket-subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+
+        <form
+          onSubmit={handleSubmit}
+          className="overflow-hidden rounded-2xl border border-border bg-background"
+        >
+          <div className="space-y-4 p-4 sm:p-5">
+            <div className="space-y-1.5">
+              <Label htmlFor="ticket-subject" className="text-[13px]">
+                Subject
+              </Label>
+              <Input
+                id="ticket-subject"
+                value={subject}
+                onChange={(event) => setSubject(event.target.value)}
+                placeholder="e.g. A document in my inbox will not open"
+                className="h-9"
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ticket-priority" className="text-[13px]">
+                Priority
+              </Label>
+              <Select
+                value={priority}
+                onValueChange={(value: "low" | "medium" | "high") => setPriority(value)}
+              >
+                <SelectTrigger id="ticket-priority" className="h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className={appType.caption}>High means work is blocked for your office.</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ticket-description" className="text-[13px]">
+                Description
+              </Label>
+              <Textarea
+                id="ticket-description"
+                rows={6}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="What you were doing, what happened, and what you expected instead."
+                className="resize-y"
+                required
+              />
+            </div>
           </div>
-          <div>
-            <Label htmlFor="ticket-priority">Priority</Label>
-            <Select value={priority} onValueChange={(v: "low" | "medium" | "high") => setPriority(v)}>
-              <SelectTrigger id="ticket-priority">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="low">Low</SelectItem>
-                <SelectItem value="medium">Medium</SelectItem>
-                <SelectItem value="high">High</SelectItem>
-              </SelectContent>
-            </Select>
+
+          <div className="flex items-center justify-between gap-3 border-t border-border/60 px-4 py-3 sm:px-5">
+            <p className={cn(appType.caption, "hidden sm:block")}>
+              We reply to the email on your account.
+            </p>
+            <Button type="submit" size="compact" disabled={submitting} className="ml-auto">
+              {submitting ? "Submitting…" : "Submit ticket"}
+            </Button>
           </div>
-          <div>
-            <Label htmlFor="ticket-description">Description</Label>
-            <Textarea
-              id="ticket-description"
-              rows={5}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-          <Button size="compact" onClick={() => void handleSubmit()} disabled={submitting}>
-            {submitting ? "Submitting…" : "Submit ticket"}
-          </Button>
-        </div>
+        </form>
       </div>
     </div>
   );

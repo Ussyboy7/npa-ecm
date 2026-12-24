@@ -311,11 +311,11 @@ export function PeopleAccessTab({ canManageUsers, canManageRoles }: PeopleAccess
           </TabsList>
         </div>
 
-        <TabsContent value="users" className="mt-2 focus-visible:outline-none">
+        <TabsContent value="users" className="mt-2">
             <Suspense
               fallback={
                 <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  <Loader2 className="h-8 w-8 animate-spin text-primary-text" />
                 </div>
               }
             >
@@ -330,7 +330,7 @@ export function PeopleAccessTab({ canManageUsers, canManageRoles }: PeopleAccess
             </Suspense>
           </TabsContent>
 
-          <TabsContent value="roles" className="mt-2 focus-visible:outline-none">
+          <TabsContent value="roles" className="mt-2">
             <RolesManagementTab
               ref={rolesRef}
               searchQuery={rolesSearch}
@@ -341,11 +341,11 @@ export function PeopleAccessTab({ canManageUsers, canManageRoles }: PeopleAccess
             />
           </TabsContent>
 
-          <TabsContent value="matrix" className="mt-2 focus-visible:outline-none">
+          <TabsContent value="matrix" className="mt-2">
             <PermissionMatrixTab />
           </TabsContent>
 
-          <TabsContent value="assistants" className="mt-2 focus-visible:outline-none">
+          <TabsContent value="assistants" className="mt-2">
             <AssistantsManagementTab
               ref={assistantsRef}
               searchQuery={assistantsSearch}

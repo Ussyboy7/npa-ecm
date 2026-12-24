@@ -35,7 +35,7 @@ from common.pagination import StandardPageNumberPagination
 from notifications.models import Notification
 from notifications.services import NotificationService
 from organization.models import Office, OfficeMembership
-from organization.office_access import OFFICE_QUEUE_ROLES, get_office_queue_office_ids
+from organization.office_access import OFFICE_QUEUE_ROLES, get_office_queue_office_ids, seat_holder_users
 from dms.models import DocumentVersion, Document
 
 from .archive_policy import (
@@ -62,6 +62,7 @@ from .models import (
     ParallelRoutingGroup,
     PhysicalDocument,
     ReadReceipt,
+    minute_satisfies_assignment_outcome,
 )
 from .serializers import (
     CorrespondenceAttachmentSerializer,
@@ -80,6 +81,7 @@ from .services import (
     CompletionPackageService,
     CorrespondenceDocumentService,
     CaseService,
+    ParallelBranchService,
     route_back_to_origin,
 )
 
@@ -131,6 +133,85 @@ OFFICE_TRAY_EXCLUDED_STATUSES = (
     Correspondence.Status.COMPLETED,
     Correspondence.Status.ARCHIVED,
 )
+
+
+def open_office_branch_q(office_ids) -> Q:
+    """Records with a parallel branch to these office seats still awaiting them."""
+    return Q(id__in=open_office_branch_ids(office_ids))
+
+
+def open_office_branch_ids(office_ids) -> set:
+    """Correspondence whose office-addressed branch is still unanswered.
+
+    A branch leaves its office's tray as soon as a response from that office
+    satisfies the expected outcome, even while sibling branches keep the
+    parallel round open. This mirrors the per-branch completion rule used by
+    the branch serializer, so the tray and the assignment status agree.
+    """
+    office_ids = tuple(office_ids)
+    if not office_ids:
+        return set()
+
+    branches = list(
+        Minute.objects.filter(
+            is_parallel_branch=True,
+            is_recalled=False,
+            to_office_id__in=office_ids,
+            to_user__isnull=True,
+            branch_completed_at__isnull=True,
+            correspondence__status__in=[
+                Correspondence.Status.PENDING,
+                Correspondence.Status.IN_PROGRESS,
+            ],
+            correspondence__workflow_state__in=["parallel", "waiting_merge"],
+        ).only(
+            "id",
+            "correspondence_id",
+            "to_office_id",
+            "timestamp",
+            "assignment_outcome",
+        )
+    )
+    if not branches:
+        return set()
+
+    responses_by_record = {}
+    responses = Minute.objects.filter(
+        correspondence_id__in={branch.correspondence_id for branch in branches},
+        is_recalled=False,
+    ).only(
+        "id",
+        "correspondence_id",
+        "user_id",
+        "timestamp",
+        "action_type",
+        "to_office_id",
+        "to_user_id",
+    )
+    for response in responses:
+        responses_by_record.setdefault(response.correspondence_id, []).append(response)
+
+    members_by_office = {}
+    for office_id, user_id in OfficeMembership.objects.filter(
+        office_id__in={branch.to_office_id for branch in branches}, is_active=True
+    ).values_list("office_id", "user_id"):
+        members_by_office.setdefault(office_id, set()).add(user_id)
+
+    open_ids = set()
+    for branch in branches:
+        member_ids = members_by_office.get(branch.to_office_id, set())
+        answered = any(
+            response.user_id in member_ids
+            and minute_satisfies_assignment_outcome(
+                response, branch.assignment_outcome
+            )
+            for response in responses_by_record.get(branch.correspondence_id, [])
+            if response.timestamp > branch.timestamp
+        )
+        if not answered:
+            open_ids.add(branch.correspondence_id)
+
+    return open_ids
 
 ARCHIVABLE_STATUSES = (
     Correspondence.Status.COMPLETED,
@@ -437,36 +518,16 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
             only_deleted = request.query_params.get('only_deleted') == 'true'
             include_deleted = request.query_params.get('include_deleted') == 'true'
             if only_deleted:
-                return qs.filter(is_deleted=True)
-            if include_deleted:
-                return qs
-
-        qs = qs.filter(is_deleted=False)
+                qs = qs.filter(is_deleted=True)
+            elif not include_deleted:
+                qs = qs.filter(is_deleted=False)
+        else:
+            qs = qs.filter(is_deleted=False)
 
         if request and request.user.is_authenticated:
-            user = request.user
-            if not user.is_superuser:
-                from organization.permission_utils import user_has_permission
-                from organization.org_scope import (
-                    correspondence_org_boundary_q,
-                    correspondence_participation_q,
-                    resolve_user_org_scope,
-                )
+            from organization.org_scope import filter_correspondence_for_user
 
-                # Registered uses the same boundary as search and archives, so a
-                # user cannot have one horizon in the list and another in search.
-                # can_view_registry no longer bypasses scoping (only can_view_all does).
-                if not user_has_permission(user, "can_view_all_correspondence"):
-                    scope = resolve_user_org_scope(user)
-                    boundary = correspondence_org_boundary_q(scope)
-                    if boundary is None:
-                        pass
-                    elif scope.level == "participation":
-                        qs = qs.filter(correspondence_participation_q(user, scope.office_ids))
-                    else:
-                        qs = qs.filter(
-                            boundary | correspondence_participation_q(user, scope.office_ids)
-                        )
+            qs = filter_correspondence_for_user(qs, request.user)
 
         return qs.distinct()
 
@@ -1486,16 +1547,7 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         office_id = request.data.get("office_id")
         user_id = request.data.get("user_id")
 
-        can_remind = correspondence.created_by_id == user.id or user.is_superuser
-        if not can_remind and correspondence.owning_office_id:
-            can_remind = OfficeMembership.objects.filter(
-                user=user, office_id=correspondence.owning_office_id, is_active=True
-            ).exists()
-        if not can_remind and correspondence.current_office_id:
-            can_remind = OfficeMembership.objects.filter(
-                user=user, office_id=correspondence.current_office_id, is_active=True
-            ).exists()
-        if not can_remind:
+        if not ParallelBranchService.can_supervise_branches(user, correspondence):
             raise PermissionDenied({"detail": "Not authorized to remind this branch."})
 
         branch_minute = None
@@ -1514,11 +1566,11 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
             raise ValidationError({"detail": "Parallel branch not found."})
 
         if branch_minute.to_office_id:
-            recipient_ids = list(
-                OfficeMembership.objects.filter(
-                    office_id=branch_minute.to_office_id, is_active=True
-                ).values_list("user_id", flat=True)
-            )
+            # A branch reminder goes to the seats that can act for the office,
+            # never to members who cannot open the record.
+            recipient_ids = [
+                str(holder.id) for holder in seat_holder_users([branch_minute.to_office_id])
+            ]
         elif branch_minute.to_user_id:
             recipient_ids = [branch_minute.to_user_id]
         else:
@@ -1578,15 +1630,7 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         office_id = request.data.get("office_id")
         user_id = request.data.get("user_id")
 
-        can_force = user.is_superuser or correspondence.created_by_id == user.id
-        if not can_force and correspondence.owning_office_id:
-            can_force = OfficeMembership.objects.filter(
-                user=user, office_id=correspondence.owning_office_id, is_active=True
-            ).exists()
-        if not can_force and correspondence.current_office_id:
-            can_force = OfficeMembership.objects.filter(
-                user=user, office_id=correspondence.current_office_id, is_active=True
-            ).exists()
+        can_force = ParallelBranchService.can_supervise_branches(user, correspondence)
         if not can_force:
             raise PermissionDenied({"detail": "Not authorized to force-complete this branch."})
 
@@ -2306,32 +2350,12 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         if cached_result is not None:
             return Response(cached_result)
 
-        office_memberships = list(
-            OfficeMembership.objects.filter(user=user, is_active=True)
-            .order_by()
-            .values_list(
-                "office_id",
-                "assignment_role",
-                "office__division_id",
-                "office__department_id",
-                "office__directorate_id",
-            )
-        )
-        office_ids = {
-            office_id
-            for office_id, assignment_role, *_ in office_memberships
-            if assignment_role in OFFICE_QUEUE_ROLES
-        }
-        my_user_office_id_list = {membership[0] for membership in office_memberships}
-        my_user_division_ids = {
-            membership[2] for membership in office_memberships if membership[2]
-        }
-        my_user_department_ids = {
-            membership[3] for membership in office_memberships if membership[3]
-        }
-        my_user_directorate_ids = {
-            membership[4] for membership in office_memberships if membership[4]
-        }
+        from organization.org_scope import correspondence_seat_addressed_q, seat_memberships
+
+        # One seat lookup carries both the office IDs and the unit metadata the
+        # addressed-record rule needs.
+        seat_rows = seat_memberships(user)
+        office_ids = {row.office_id for row in seat_rows}
 
         base_filter = Q(is_deleted=False) & ~Q(status__in=OFFICE_TRAY_EXCLUDED_STATUSES)
 
@@ -2340,8 +2364,13 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         elif not office_ids:
             office_inbox_count = 0
         else:
-            # Office Inbox = items at queue-role offices only (not personal parallel/CC)
-            office_filter = Q(current_office_id__in=office_ids) | Q(owning_office_id__in=office_ids)
+            # Office Inbox = custody of a queue-role office, plus open branches
+            # assigned to it (not personal parallel/CC).
+            office_filter = (
+                Q(current_office_id__in=office_ids)
+                | Q(owning_office_id__in=office_ids)
+                | open_office_branch_q(office_ids)
+            )
             inbox_exclude_sent = (
                 Q(
                     owning_office_id__in=office_ids,
@@ -2354,42 +2383,22 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
                 base_filter & office_filter
             ).exclude(inbox_exclude_sent).count()
 
-        my_parallel_subquery = Minute.objects.filter(
-            to_user=user,
-            is_parallel_branch=True,
-            correspondence__workflow_state__in=['parallel', 'waiting_merge'],
-            correspondence__status__in=['pending', 'in-progress'],
-            correspondence_id=OuterRef('id'),
-            is_recalled=False
-        )
-
-        if hasattr(user, 'division_id') and user.division_id:
-            my_user_division_ids.add(user.division_id)
-        if hasattr(user, 'department_id') and user.department_id:
-            my_user_department_ids.add(user.department_id)
-        if hasattr(user, 'directorate_id') and user.directorate_id:
-            my_user_directorate_ids.add(user.directorate_id)
-
-        my_distribution_filter = Q()
-        if my_user_division_ids:
-            my_distribution_filter |= Q(division_id__in=my_user_division_ids)
-        if my_user_department_ids:
-            my_distribution_filter |= Q(department_id__in=my_user_department_ids)
-        if my_user_directorate_ids:
-            my_distribution_filter |= Q(directorate_id__in=my_user_directorate_ids)
-        if my_user_office_id_list:
-            my_distribution_filter |= Q(office_id__in=my_user_office_id_list)
-        my_distribution_filter |= Q(user=user, recipient_type='user')
-
-        my_distribution_subquery = CorrespondenceDistribution.objects.filter(
-            my_distribution_filter,
-            correspondence_id=OuterRef('id'),
-            is_active=True
-        )
-
+        # The badge must count exactly what the record list and detail view
+        # allow: your approvals, plus anything addressed to a seat you hold or
+        # CC'd to your office/division/department/directorate.
         my_inbox_count = Correspondence.objects.filter(
-            Q(is_deleted=False) &
-            (Q(current_approver=user) | Exists(my_parallel_subquery) | Exists(my_distribution_subquery))
+            Q(is_deleted=False)
+            & (
+                Q(current_approver=user)
+                | correspondence_seat_addressed_q(
+                    user, seat_rows, include_office_branches=False
+                )
+                | Q(
+                    id__in=CorrespondenceDistribution.objects.filter(
+                        user=user, recipient_type='user', is_active=True
+                    ).values('correspondence_id')
+                )
+            )
         ).exclude(status=Correspondence.Status.COMPLETED).count()
 
         delegated_count = CorrespondenceDelegation.objects.filter(
@@ -2466,8 +2475,13 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         elif not office_ids:
             queryset = self.base_queryset.none()
         else:
-            # Seat tray only — personal parallel/CC stays in My Inbox
-            base_q = Q(current_office_id__in=office_ids) | Q(owning_office_id__in=office_ids)
+            # Custody plus open branches assigned to the office. Personal
+            # parallel/user assignments stay in My Inbox.
+            base_q = (
+                Q(current_office_id__in=office_ids)
+                | Q(owning_office_id__in=office_ids)
+                | open_office_branch_q(office_ids)
+            )
             queryset = self.base_queryset.filter(is_deleted=False).filter(base_q).exclude(
                 status__in=OFFICE_TRAY_EXCLUDED_STATUSES
             )
@@ -2505,7 +2519,9 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
             ).values_list('correspondence_id', flat=True).distinct()
 
             queryset = queryset.filter(
-                Q(current_approver=user) | Q(id__in=parallel_correspondence_ids)
+                Q(current_approver=user)
+                | Q(id__in=parallel_correspondence_ids)
+                | open_office_branch_q(office_ids)
             )
 
         search_term = request.query_params.get("search")
@@ -2666,6 +2682,13 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
         require_page_access(request.user, "my_inbox")
         user = request.user
 
+        from organization.org_scope import correspondence_seat_addressed_q, seat_memberships
+
+        seat_rows = seat_memberships(user)
+        seat_ids = tuple(row.office_id for row in seat_rows)
+
+        # A branch to an office is listed in that office's tray, not in each
+        # seat holder's personal inbox; only a named recipient is personal.
         parallel_correspondence_ids = Minute.objects.filter(
             to_user=user,
             is_parallel_branch=True,
@@ -2674,49 +2697,20 @@ class CorrespondenceViewSet(viewsets.ModelViewSet):
             is_recalled=False
         ).values_list('correspondence_id', flat=True).distinct()
 
-        user_offices = OfficeMembership.objects.filter(
-            user=user, is_active=True
-        ).select_related('office').values_list('office', flat=True)
+        personal_distribution_ids = CorrespondenceDistribution.objects.filter(
+            user=user, recipient_type='user', is_active=True
+        ).values_list('correspondence_id', flat=True)
 
-        user_office_objs = Office.objects.filter(id__in=user_offices)
-        user_division_ids = set(user_office_objs.values_list('division_id', flat=True))
-        user_department_ids = set(user_office_objs.values_list('department_id', flat=True))
-        user_directorate_ids = set(user_office_objs.values_list('directorate_id', flat=True))
-
-        if hasattr(user, 'division_id') and user.division_id:
-            user_division_ids.add(user.division_id)
-        if hasattr(user, 'department_id') and user.department_id:
-            user_department_ids.add(user.department_id)
-        if hasattr(user, 'directorate_id') and user.directorate_id:
-            user_directorate_ids.add(user.directorate_id)
-
-        user_division_ids.discard(None)
-        user_department_ids.discard(None)
-        user_directorate_ids.discard(None)
-
-        distribution_filter = Q()
-        if user_division_ids:
-            distribution_filter |= Q(division_id__in=user_division_ids)
-        if user_department_ids:
-            distribution_filter |= Q(department_id__in=user_department_ids)
-        if user_directorate_ids:
-            distribution_filter |= Q(directorate_id__in=user_directorate_ids)
-        user_office_id_list = list(user_offices)
-        if user_office_id_list:
-            distribution_filter |= Q(office_id__in=user_office_id_list)
-        distribution_filter |= Q(user=user, recipient_type='user')
-
-        distribution_correspondence_ids = []
-        if distribution_filter:
-            distribution_correspondence_ids = CorrespondenceDistribution.objects.filter(
-                distribution_filter,
-                is_active=True
-            ).values_list('correspondence_id', flat=True).distinct()
-
+        # CC rows and office minutes stay personal, but an office-addressed
+        # branch is excluded here: it is listed in the office tray and remains
+        # openable through the seat rule the detail view applies.
         queryset = self.base_queryset.filter(is_deleted=False).filter(
             Q(current_approver=user) |
             Q(id__in=parallel_correspondence_ids) |
-            Q(id__in=distribution_correspondence_ids)
+            Q(id__in=personal_distribution_ids) |
+            correspondence_seat_addressed_q(
+                user, seat_rows, include_office_branches=False
+            )
         ).exclude(status=Correspondence.Status.COMPLETED).exclude(
             # Office-seat items under acting are handled only in Office Inbox,
             # not in personal My Inbox — keeps My=person, Office=seat.
@@ -3438,6 +3432,11 @@ class CorrespondenceAttachmentViewSet(viewsets.ModelViewSet):
     ordering_fields = ["created_at"]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
+    def get_queryset(self):
+        from correspondence.access import visible_correspondence_q
+
+        return super().get_queryset().filter(visible_correspondence_q(self.request.user))
+
     def create(self, request, *args, **kwargs):
         file = request.FILES.get('file')
         if not file:
@@ -3450,6 +3449,11 @@ class CorrespondenceAttachmentViewSet(viewsets.ModelViewSet):
         try:
             correspondence = Correspondence.objects.get(id=correspondence_id)
         except Correspondence.DoesNotExist:
+            raise ValidationError({'correspondence': 'Correspondence not found'})
+
+        from correspondence.access import user_can_read_correspondence
+
+        if not user_can_read_correspondence(request.user, correspondence):
             raise ValidationError({'correspondence': 'Correspondence not found'})
 
         assert_correspondence_writable(correspondence)
@@ -3551,12 +3555,20 @@ class CorrespondenceDistributionViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["correspondence", "recipient_type", "purpose"]
 
+    def get_queryset(self):
+        from correspondence.access import visible_correspondence_q
+
+        return super().get_queryset().filter(visible_correspondence_q(self.request.user))
+
     def perform_create(self, serializer):
         from organization.permission_utils import require_permission
 
         require_permission(self.request.user, "can_distribute")
         correspondence = serializer.validated_data.get("correspondence")
         if correspondence is not None:
+            from correspondence.access import require_readable_correspondence
+
+            require_readable_correspondence(self.request.user, correspondence)
             assert_correspondence_writable(correspondence)
         serializer.save(added_by=self.request.user)
 
@@ -3592,6 +3604,14 @@ class CorrespondenceDistributionViewSet(viewsets.ModelViewSet):
             return Response(
                 {"detail": str(e)},
                 status=status.HTTP_404_NOT_FOUND
+            )
+
+        from correspondence.access import user_can_read_correspondence
+
+        if not user_can_read_correspondence(request.user, correspondence):
+            return Response(
+                {"detail": "Correspondence not found"},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
         assert_correspondence_writable(correspondence)
@@ -3709,9 +3729,17 @@ class CorrespondenceDocumentLinkViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["correspondence", "document"]
 
+    def get_queryset(self):
+        from correspondence.access import visible_correspondence_q
+
+        return super().get_queryset().filter(visible_correspondence_q(self.request.user))
+
     def perform_create(self, serializer):
         correspondence = serializer.validated_data.get("correspondence")
         if correspondence is not None:
+            from correspondence.access import require_readable_correspondence
+
+            require_readable_correspondence(self.request.user, correspondence)
             assert_correspondence_writable(correspondence)
         serializer.save()
 
@@ -4173,9 +4201,17 @@ class DispatchRecordViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["correspondence", "dispatch_mode"]
 
+    def get_queryset(self):
+        from correspondence.access import visible_correspondence_q
+
+        return super().get_queryset().filter(visible_correspondence_q(self.request.user))
+
     def perform_create(self, serializer):
         correspondence = serializer.validated_data.get("correspondence")
         if correspondence is not None:
+            from correspondence.access import require_readable_correspondence
+
+            require_readable_correspondence(self.request.user, correspondence)
             assert_correspondence_writable(correspondence)
         serializer.save(dispatched_by=self.request.user)
 
@@ -4215,8 +4251,17 @@ class CorrespondenceAccessLogViewSet(viewsets.GenericViewSet, viewsets.mixins.Cr
         return CorrespondenceAccessLogSerializer
 
     def get_queryset(self):
+        from correspondence.access import visible_correspondence_q
         from .models import CorrespondenceAccessLog
-        return CorrespondenceAccessLog.objects.select_related("correspondence", "user")
+
+        return CorrespondenceAccessLog.objects.select_related(
+            "correspondence", "user"
+        ).filter(visible_correspondence_q(self.request.user))
 
     def perform_create(self, serializer):
+        from correspondence.access import require_readable_correspondence
+
+        require_readable_correspondence(
+            self.request.user, serializer.validated_data.get("correspondence")
+        )
         serializer.save(user=self.request.user)

@@ -33,10 +33,10 @@ Staff accounts come from the NPA nominal roll (`backend/scripts/nominal_roll.xls
 
 ```bash
 scripts/local/env-manager.sh seed
-# or: docker exec ecm-backend-local python manage.py seed_demo_data
+# or: docker exec ecm-backend-local python manage.py seed_demo_data --with-demo-content
 ```
 
-Add `--with-demo-content` if you also want sample documents and correspondence.
+`--with-demo-content` adds sample records tied only to nominal-roll staff assigned to explicitly declared offices; unmatched people or offices remain blank.
 
 ---
 

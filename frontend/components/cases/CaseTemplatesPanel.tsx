@@ -174,7 +174,7 @@ export function CaseTemplatesPanel({ searchQuery, typeFilter }: CaseTemplatesPan
                   onRowClick={() => openCreate(template)}
                   leading={(
                     <div className={cn(correspondenceQueueLeadingBoxClass, "p-1.5", "bg-primary/10")}>
-                      <Briefcase className={cn(correspondenceQueueLeadingIconClass, "text-primary")} />
+                      <Briefcase className={cn(correspondenceQueueLeadingIconClass, "text-primary-text")} />
                     </div>
                   )}
                   actions={

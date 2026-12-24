@@ -1,12 +1,8 @@
 "use client";
 
 import { Building2, ArrowDown, ArrowUp, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { cn } from '@/lib/utils';
 import { OfficeCombobox, type OfficeSelectOption } from '@/components/correspondence/OfficeCombobox';
-import { appType } from '@/lib/app-type';
 import { FlowType } from '../register-utils';
 
 interface OfficeSelectionCardProps {
@@ -14,15 +10,22 @@ interface OfficeSelectionCardProps {
   selectedOfficeId: string;
   flowType: FlowType;
   error?: string;
+  referenceNumber?: string;
   onOfficeSelect: (officeId: string) => void;
   onFlowTypeChange: (flowType: FlowType) => void;
 }
 
+/**
+ * One compact row of registration context: flow, registering office, and the
+ * reference the registration will carry. It replaces the old standalone card so
+ * the form itself stays the only surface on the page.
+ */
 export function OfficeSelectionCard({
   offices,
   selectedOfficeId,
   flowType,
   error,
+  referenceNumber,
   onOfficeSelect,
   onFlowTypeChange,
 }: OfficeSelectionCardProps) {
@@ -30,79 +33,48 @@ export function OfficeSelectionCard({
   const hasNoOffice = offices.length === 0;
 
   return (
-    <div className="rounded-xl border border-border/60 bg-muted/30 p-4 space-y-4">
-      <div className="space-y-1">
-        <h2 className={appType.panelTitle}>Correspondence Type & Office</h2>
-        <p className={appType.caption}>
-          {hasSingleOffice
-            ? 'Select the correspondence flow type'
-            : hasNoOffice
-            ? 'Office membership required to register correspondence'
-            : 'Select correspondence flow type and registering office'}
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Correspondence Flow <span className="text-destructive">*</span></label>
-        <div className="flex gap-2">
-          {(['inward', 'outward'] as const).map((type) => (
-            <Button
-              key={type}
-              type="button"
-              variant={flowType === type ? 'default' : 'outline'}
-              size="compact"
-              onClick={() => onFlowTypeChange(type)}
-              className="flex-1"
-            >
-              {type === 'inward' ? (
-                <>
-                  <ArrowDown className="h-4 w-4 mr-2" />
-                  Inward
-                </>
-              ) : (
-                <>
-                  <ArrowUp className="h-4 w-4 mr-2" />
-                  Outward
-                </>
-              )}
-            </Button>
-          ))}
+    <div className="space-y-2">
+      <div className="flex flex-col gap-2 rounded-xl border border-border bg-background p-1.5 sm:flex-row sm:items-center">
+        <div
+          role="group"
+          aria-label="Correspondence flow"
+          className="inline-flex w-full shrink-0 items-center rounded-lg bg-muted p-0.5 sm:w-auto"
+        >
+          {(['inward', 'outward'] as const).map((type) => {
+            const active = flowType === type;
+            const Icon = type === 'inward' ? ArrowDown : ArrowUp;
+            return (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={active}
+                aria-label={type === 'inward' ? 'Inward correspondence' : 'Outward correspondence'}
+                onClick={() => onFlowTypeChange(type)}
+                className={cn(
+                  'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors sm:flex-none sm:justify-start',
+                  active
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                {type === 'inward' ? 'Inward' : 'Outward'}
+              </button>
+            );
+          })}
         </div>
-        <p className={appType.caption}>
-          {flowType === 'inward'
-            ? 'Coming INTO your office: Capture external or inter-agency correspondence received (physical copy) or minuted to your office.'
-            : 'Going OUT OF your office: Register correspondence prepared by your office before dispatching it.'}
-        </p>
-      </div>
 
-      <Separator />
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium">
-          Registering Office {!hasSingleOffice && <span className="text-destructive">*</span>}
-        </label>
-        
         {hasNoOffice ? (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>
-              <div className="space-y-1">
-                <p className="font-medium">No office membership detected</p>
-                <p className="text-xs">
-                  You need to be assigned to an office to register correspondence. 
-                  Please contact your administrator to assign you to an office.
-                </p>
-              </div>
-            </AlertDescription>
-          </Alert>
+          <p className="flex min-w-0 flex-1 items-center gap-1.5 px-2 text-xs text-destructive" role="alert">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            No office membership — contact an administrator to be assigned to an office.
+          </p>
         ) : hasSingleOffice ? (
-          <div className="flex items-center gap-2 p-3 rounded-lg border bg-background/60">
-            <CheckCircle2 className="h-4 w-4 text-primary" />
-            <Building2 className="h-4 w-4 text-muted-foreground" />
-            <span className="font-medium text-sm">{offices[0].name}</span>
-            <Badge variant="secondary" className="ml-auto text-[10px] h-5">
-              Auto-selected
-            </Badge>
+          <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border/60 bg-muted/30 px-2.5 text-xs">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary-text" aria-hidden="true" />
+            <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="truncate font-medium text-foreground">{offices[0].name}</span>
+            <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">Auto-selected</span>
           </div>
         ) : (
           <OfficeCombobox
@@ -110,17 +82,28 @@ export function OfficeSelectionCard({
             value={selectedOfficeId}
             onSelect={onOfficeSelect}
             placeholder="Select registering office..."
+            ariaLabel="Registering office"
+            ariaInvalid={Boolean(error)}
             emptyMessage="No offices found"
+            className="min-w-0 flex-1"
           />
         )}
-        
-        {error && (
-          <p className="text-sm text-destructive flex items-center gap-1" role="alert">
-            <AlertCircle className="h-4 w-4" />
-            {error}
-          </p>
-        )}
+
+        {referenceNumber ? (
+          <span className="hidden shrink-0 items-center gap-1.5 px-2 text-[11px] text-muted-foreground md:inline-flex">
+            Ref
+            <span className="font-mono text-foreground/80">{referenceNumber}</span>
+          </span>
+        ) : null}
       </div>
+
+      {error ? (
+        <p className="flex items-center gap-1 px-1 text-xs text-destructive" role="alert">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {error}
+        </p>
+      ) : null}
+
     </div>
   );
 }

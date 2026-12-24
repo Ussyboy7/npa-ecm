@@ -116,6 +116,8 @@ const FOIA_STATUS_OPTIONS: FOIAStatus[] = [
   "appealed",
 ];
 
+const QUICK_STATUS_VALUES = new Set<string>(["submitted", "in_processing", "closed"]);
+
 const TABS: { value: FOIAStatus | "all" | "overdue"; label: string }[] = [
   { value: "all", label: "All" },
   { value: "submitted", label: "Submitted" },
@@ -270,19 +272,20 @@ export default function FOIAListPage() {
               </Button>
             ))}
           </div>
+          {/* The pills above cover the common statuses; this only offers the rest,
+              so the two controls never repeat the same choice. */}
           <Select
-            value={statusFilter}
+            value={QUICK_STATUS_VALUES.has(statusFilter) || statusFilter === "all" ? "" : statusFilter}
             onValueChange={(value) => {
               setStatusFilter(value);
               setActiveTab("all");
             }}
           >
-            <SelectTrigger className="h-8 w-[140px] text-xs">
-              <SelectValue placeholder="Status" />
+            <SelectTrigger className="h-8 w-[150px] text-xs" aria-label="Filter by another status">
+              <SelectValue placeholder="More statuses" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              {FOIA_STATUS_OPTIONS.map((value) => (
+              {FOIA_STATUS_OPTIONS.filter((value) => !QUICK_STATUS_VALUES.has(value)).map((value) => (
                 <SelectItem key={value} value={value}>
                   {getFoiaStatusBadge(value).label}
                 </SelectItem>

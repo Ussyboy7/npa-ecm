@@ -127,7 +127,7 @@ const PrintPreviewModalContent = ({
       <DialogContent size="2xl" height="fill">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Printer className="h-5 w-5 text-primary" />
+            <Printer className="h-5 w-5 text-primary-text" />
             Print Preview
           </DialogTitle>
         </DialogHeader>

@@ -156,7 +156,7 @@ function WorkflowSLAForm() {
           </div>
         </div>
 
-          <TabsContent value="sla" className="mt-2 focus-visible:outline-none">
+          <TabsContent value="sla" className="mt-2">
             <SLAConfigurationTab
               ref={slaRef}
               searchQuery={searchQuery}
@@ -164,7 +164,7 @@ function WorkflowSLAForm() {
             />
           </TabsContent>
 
-          <TabsContent value="escalation" className="mt-2 focus-visible:outline-none">
+          <TabsContent value="escalation" className="mt-2">
             <EscalationRulesTab
               ref={escalationRef}
               searchQuery={searchQuery}

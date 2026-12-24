@@ -89,6 +89,22 @@ class MinuteViewSet(viewsets.ModelViewSet):
         approval_role = self.request.query_params.get('approval_role')
         if approval_role:
             queryset = queryset.filter(approval_role=approval_role)
+        # Executive register role filter: the signer's grade (MD/ED), not the
+        # seal outcome. Seal validity is a column, never a filter.
+        signer_grade = (self.request.query_params.get('signer_grade') or '').strip().lower()
+        if signer_grade:
+            grade = {'md': 'MDCS', 'ed': 'EDCS'}.get(signer_grade)
+            queryset = (
+                queryset.filter(user__grade_level__iexact=grade)
+                if grade
+                else queryset.none()
+            )
+        correspondence_status = (self.request.query_params.get('correspondence_status') or '').strip()
+        if correspondence_status:
+            if correspondence_status in Correspondence.Status.values:
+                queryset = queryset.filter(correspondence__status=correspondence_status)
+            else:
+                queryset = queryset.none()
         from_office_param = self.request.query_params.get('from_office') or self.request.query_params.get('from_office_id')
         if from_office_param:
             queryset = queryset.filter(from_office_id=from_office_param)
@@ -135,8 +151,7 @@ class MinuteViewSet(viewsets.ModelViewSet):
             if is_super or is_md:
                 pass
             elif is_register_query:
-                # Only scope the approvals/sealed listing; keep other minute lists unscoped
-                # (inbox, pending_approvals, detail views) to avoid breaking routing flows.
+                # Approvals/sealed listings keep their own org/page gates.
                 md_office_ids = list(
                     OfficeMembership.objects.filter(
                         user=user,
@@ -185,6 +200,16 @@ class MinuteViewSet(viewsets.ModelViewSet):
                 queryset = ParallelBranchService.filter_minutes_for_viewer(
                     queryset, correspondence, user
                 )
+        # Register queries already apply their own org/page gates. Every other
+        # minute list or detail must stay inside correspondence the user can open.
+        if (
+            user
+            and getattr(user, "is_authenticated", False)
+            and not is_register_query
+        ):
+            from correspondence.access import visible_correspondence_q
+
+            queryset = queryset.filter(visible_correspondence_q(user))
         return queryset
 
     @action(detail=False, methods=["get"], url_path="pending-approvals")

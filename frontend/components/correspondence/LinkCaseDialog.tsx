@@ -338,7 +338,7 @@ export function LinkCaseDialog({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-11 px-2 text-xs font-medium text-primary hover:bg-primary/5 hover:text-primary sm:h-8"
+                      className="h-11 px-2 text-xs font-medium text-primary-text hover:bg-primary/5 hover:text-primary-text sm:h-8"
                       onClick={retryFetchCases}
                       disabled={loading}
                     >
@@ -444,7 +444,7 @@ export function LinkCaseDialog({
                                     <span className="capitalize">{caseItem.caseType}</span>
                                   </>
                                 )}
-                                {isLinked && <span className="text-primary">Already linked</span>}
+                                {isLinked && <span className="text-primary-text">Already linked</span>}
                               </span>
                               {caseItem.openedAt && (
                                 <span className="mt-1 block text-[11px] text-muted-foreground">

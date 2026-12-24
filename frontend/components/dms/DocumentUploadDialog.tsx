@@ -11,16 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -968,7 +959,7 @@ export const DocumentUploadDialog = ({
             }
           }}
           placeholder="Untitled document"
-          className="h-12 rounded-xl border-border/70 bg-background px-4 text-lg shadow-sm placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring/25"
+          className="h-12 rounded-xl border-border/70 bg-background px-4 text-lg shadow-sm placeholder:text-muted-foreground/60"
           maxLength={MAX_TITLE_LENGTH}
         />
       </div>
@@ -1099,7 +1090,7 @@ export const DocumentUploadDialog = ({
       <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm">
         <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
               <FileText className="h-4 w-4" />
             </div>
             <div className="min-w-0">
@@ -1198,13 +1189,13 @@ export const DocumentUploadDialog = ({
           type="button"
           onClick={() => setMetadataOpen(true)}
           aria-label="Edit metadata and classification"
-          className="flex w-full items-center gap-3 border-t border-border/60 px-3 py-2.5 text-left transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/30"
+          className="flex w-full items-center gap-3 border-t border-border/60 px-3 py-2.5 text-left transition-colors hover:bg-muted/40"
         >
           <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">Metadata &amp; Classification</span>
-              <span className="text-xs font-medium text-primary">Edit</span>
+              <span className="text-xs font-medium text-primary-text">Edit</span>
             </div>
             <p className="mt-0.5 truncate text-xs text-muted-foreground">
               {metadataSummary || 'Set type, sensitivity, organisation, and recipient'}
@@ -1347,7 +1338,7 @@ export const DocumentUploadDialog = ({
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <DialogIcon className="h-5 w-5 text-primary" />
+            <DialogIcon className="h-5 w-5 text-primary-text" />
             {dialogTitle}
           </DialogTitle>
           <DialogDescription>{dialogDescription}</DialogDescription>
@@ -1410,87 +1401,60 @@ export const DocumentUploadDialog = ({
     </Dialog>
 
     {/* Template Application Confirmation Dialog */}
-    <AlertDialog open={showTemplateConfirm} onOpenChange={setShowTemplateConfirm}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Replace Existing Content?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Applying the template will replace your current content. This action cannot be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => {
-            setPendingTemplateAction(null);
-            setShowTemplateConfirm(false);
-          }}>
-            Cancel
-          </AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => {
-              if (!selectedTemplateId || !pendingTemplateAction) return;
-              const template = templates.find((item) => item.id === selectedTemplateId);
-              if (!template) return;
+    <ConfirmDialog
+      open={showTemplateConfirm}
+      onOpenChange={(open) => {
+        setShowTemplateConfirm(open);
+        if (!open) setPendingTemplateAction(null);
+      }}
+      title="Replace the current content?"
+      description="Applying the template replaces everything in the editor. This cannot be undone."
+      confirmLabel="Continue"
+      tone="destructive"
+      onConfirm={() => {
+        if (!selectedTemplateId || !pendingTemplateAction) return;
+        const template = templates.find((item) => item.id === selectedTemplateId);
+        if (!template) return;
 
-              if (pendingTemplateAction === 'apply') {
-                applyTemplateContent(template);
-                toast.success('Template applied to editor');
-              } else if (pendingTemplateAction === 'preview') {
-                setTemplatePreviewId(selectedTemplateId);
-              }
+        if (pendingTemplateAction === 'apply') {
+          applyTemplateContent(template);
+          toast.success('Template applied to editor');
+        } else if (pendingTemplateAction === 'preview') {
+          setTemplatePreviewId(selectedTemplateId);
+        }
 
-              setPendingTemplateAction(null);
-              setShowTemplateConfirm(false);
-            }}
-          >
-            Continue
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        setPendingTemplateAction(null);
+        setShowTemplateConfirm(false);
+      }}
+    />
 
     {/* Leaving the compose page with work in progress */}
-    <AlertDialog open={confirmLeave} onOpenChange={setConfirmLeave}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Leave without creating this document?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Your title and content are kept as a draft on this device, and will be restored the
-            next time you start a document here.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep editing</AlertDialogCancel>
-          <AlertDialogAction onClick={leaveWithoutCreating}>Leave</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={confirmLeave}
+      onOpenChange={setConfirmLeave}
+      title="Leave without creating this document?"
+      description="Your title and content are kept as a draft on this device and restored the next time you start a document here."
+      confirmLabel="Leave"
+      cancelLabel="Keep editing"
+      tone="destructive"
+      onConfirm={leaveWithoutCreating}
+    />
 
     {/* Import Word over existing content */}
-    <AlertDialog
+    <ConfirmDialog
       open={Boolean(pendingWordFile)}
       onOpenChange={(isOpen) => !isOpen && setPendingWordFile(null)}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Replace the current content?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Importing this Word document replaces everything currently in the editor.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep current content</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => {
-              const picked = pendingWordFile;
-              setPendingWordFile(null);
-              if (picked) void importWordFile(picked);
-            }}
-          >
-            Import and replace
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      title="Replace the current content?"
+      description="Importing this Word document replaces everything currently in the editor."
+      confirmLabel="Import and replace"
+      cancelLabel="Keep current content"
+      tone="destructive"
+      onConfirm={() => {
+        const picked = pendingWordFile;
+        setPendingWordFile(null);
+        if (picked) void importWordFile(picked);
+      }}
+    />
 
     {/* Save Template Dialog */}
     <Dialog open={showSaveTemplateDialog} onOpenChange={setShowSaveTemplateDialog}>

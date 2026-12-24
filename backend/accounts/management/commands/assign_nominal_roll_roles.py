@@ -27,6 +27,10 @@ from organization.models import (
     OfficeMembership,
     Role,
 )
+from organization.seat_holder_policy import (
+    apply_settled_seat_holders,
+    demote_grade_mismatched_principals,
+)
 
 REPORT_FIELDS = [
     "employee_number",
@@ -395,6 +399,16 @@ class Command(BaseCommand):
                 elif update_fields:
                     user.save(update_fields=update_fields)
 
+        if options["apply"]:
+            settled = apply_settled_seat_holders(apply=True)
+            managers = demote_grade_mismatched_principals(apply=True)
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Seat policy: {settled['offices']} settled offices, "
+                    f"{settled['demoted'] + managers['demoted']} principals demoted to staff"
+                )
+            )
+
         out_path = options.get("out") or path.with_name(
             f"{path.stem}-role-office-mapping.csv"
         )
@@ -420,12 +434,13 @@ class Command(BaseCommand):
 
     @staticmethod
     def _assignment_role(role) -> str:
+        # A Principal Manager runs a unit, not an office: they take a staff seat
+        # and act for a GM only through a delegation or acting appointment.
         if role and role.name in {
             "Managing Director",
             "Executive Director",
             "General Manager",
             "Assistant General Manager",
-            "Principal Manager",
         }:
             return OfficeMembership.AssignmentRole.PRINCIPAL
         if role and role.name in {"Secretary", "Personal Assistant"}:

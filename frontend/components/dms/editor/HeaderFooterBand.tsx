@@ -62,7 +62,7 @@ export function HeaderFooterBand({
           rows={2}
           aria-label={label}
           placeholder={label}
-          className="w-full resize-none bg-transparent text-[9pt] text-foreground outline-none leading-snug"
+          className="w-full resize-none bg-transparent text-[9pt] text-foreground leading-snug"
         />
       </div>
     );

@@ -322,7 +322,7 @@ export default function HelpAndGuidePage() {
                   <p className="text-sm text-muted-foreground">No help guides have been published yet.</p>
                   <p className="text-xs text-muted-foreground">
                     Check back later or{" "}
-                    <Link href={`mailto:${NPA_ECM_CONTACT_EMAIL}?subject=Help Guide Request`} className="text-primary hover:underline">
+                    <Link href={`mailto:${NPA_ECM_CONTACT_EMAIL}?subject=Help Guide Request`} className="text-primary-text hover:underline">
                       contact the programme office
                     </Link>{" "}
                     to request specific guides.

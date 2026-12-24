@@ -359,7 +359,7 @@ export const DistributionSelector = ({
           <div className="rounded-xl border border-border/60 p-3">
 <div className="flex items-center gap-3">
                 <div className={lastAdded.type === "office" ? "h-10 w-10 rounded-full bg-secondary/10 flex items-center justify-center" : "h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center"}>
-                  {lastAdded.type === "office" ? <Building2 className="h-5 w-5 text-secondary-foreground" /> : <UserIcon className="h-5 w-5 text-primary" />}
+                  {lastAdded.type === "office" ? <Building2 className="h-5 w-5 text-secondary-foreground" /> : <UserIcon className="h-5 w-5 text-primary-text" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium">{lastAdded.name}</p>
@@ -384,7 +384,7 @@ export const DistributionSelector = ({
               <div key={`${recipient.type}-${(recipient as unknown as { id?: string }).id ?? index}`} className="rounded-xl border border-border/60 border-border p-3">
 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      {recipient.type === "user" ? <UserIcon className="h-4 w-4 text-primary" /> : <Building2 className="h-4 w-4 text-primary" />}
+                      {recipient.type === "user" ? <UserIcon className="h-4 w-4 text-primary-text" /> : <Building2 className="h-4 w-4 text-primary-text" />}
                       <div>
                         <p className="text-sm font-medium">{recipient.name}</p>
                         <p className="text-xs text-muted-foreground capitalize">{recipient.type}</p>

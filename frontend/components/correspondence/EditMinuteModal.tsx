@@ -113,7 +113,7 @@ const EditMinuteModalContent = ({ minute, isOpen, onClose, onSuccess }: EditMinu
       <DialogContent size="lg" height="fill">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <RefreshCw className="h-5 w-5 text-primary" />
+            <RefreshCw className="h-5 w-5 text-primary-text" />
             Edit Minute
           </DialogTitle>
           <DialogDescription>

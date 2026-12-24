@@ -23,7 +23,7 @@ The script will:
 - run `python manage.py migrate`
 - execute `python manage.py seed_demo_data`
 
-The seeding step creates the NPA organisation structure and imports staff accounts from the nominal roll (`backend/scripts/nominal_roll.xlsx`), then maps their roles and primary offices. No mock staff accounts are created.
+The seeding step creates the NPA organisation structure and imports staff accounts from the nominal roll (`backend/scripts/nominal_roll.xlsx`), then maps their roles and primary offices. No mock staff accounts are created. Add `--with-demo-content` to seed sample records using only nominal-roll principals in explicitly declared offices; unmatched person and office fields remain blank.
 
 The only bootstrap login is the break-glass administrator:
 
@@ -53,7 +53,7 @@ GET  /api/v1/accounts/auth/me/
 ## 4. Optional helpers
 
 - `python backend/manage.py ensure_dev_login_users` – bootstrap dev login users (Docker entrypoint).
-- `python backend/manage.py seed_demo_data` – re-seed structure and nominal-roll accounts (`--with-demo-content` for sample records).
+- `python backend/manage.py seed_demo_data` – re-seed structure and nominal-roll accounts (`--with-demo-content` adds sample records).
 - `python backend/manage.py createsuperuser` – add additional admin accounts.
 - `docker-compose.local.yml` – spin up PostgreSQL/Redis and run the backend in containers.
 

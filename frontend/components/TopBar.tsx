@@ -118,13 +118,16 @@ export const TopBar = () => {
         </div>
       )}
       <header className={`sticky ${mounted && isCurrentlyImpersonating && showImpersonationBanner ? 'top-[41px]' : 'top-0'} z-40 w-full border-b border-sidebar-border bg-sidebar overflow-hidden`}>
-        <div className="flex h-12 items-center gap-2 md:gap-3 px-3 md:px-4">
-        {/* Mobile Sidebar Toggle */}
-        <SidebarTrigger className="md:hidden h-8 w-8 text-sidebar-foreground hover:bg-sidebar-accent" />
+        <div className="flex h-14 items-center gap-2 px-2 md:h-12 md:gap-3 md:px-4">
+        {/* Mobile Sidebar Toggle — 40px target, visible border, explicit label */}
+        <SidebarTrigger
+          aria-label="Toggle navigation"
+          className="md:hidden h-10 w-10 shrink-0 rounded-lg border border-sidebar-border bg-background text-sidebar-foreground hover:bg-sidebar-accent"
+        />
 
         {/* Logo & Title - Only show on mobile */}
-        <Link href="/" className="flex items-center gap-2 md:hidden min-w-0">
-          <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-lg shadow-sm ring-1 ring-sidebar-primary/30 bg-white">
+        <Link href="/" className="flex min-w-0 items-center gap-2 md:hidden">
+          <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-lg shadow-sm ring-1 ring-sidebar-border bg-white">
             <Image
               src={NPA_LOGO_URL}
               alt={`${NPA_BRAND_NAME} crest`}
@@ -135,11 +138,11 @@ export const TopBar = () => {
               priority
             />
           </div>
-          <span className="text-sm font-semibold truncate text-sidebar-foreground">{NPA_BRAND_NAME}</span>
+          <span className="truncate text-[15px] font-semibold tracking-tight text-sidebar-foreground">NPA ECM</span>
         </Link>
 
         {/* Date & Time - Desktop */}
-        <div className="hidden md:flex items-center gap-3 text-xs text-sidebar-foreground/70">
+        <div className="hidden md:flex items-center gap-3 text-xs text-sidebar-foreground/75">
           <div className="flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5" />
             <span className="font-medium tabular-nums text-sidebar-foreground" suppressHydrationWarning>
@@ -167,7 +170,7 @@ export const TopBar = () => {
                 <div className="font-medium text-sidebar-foreground truncate">
                   {currentUser.name || 'User'}
                 </div>
-                <div className="flex items-center justify-end gap-1 text-sidebar-foreground/60">
+                <div className="flex items-center justify-end gap-1 text-sidebar-foreground/70">
                   <Shield className="h-3 w-3 flex-shrink-0" />
                   <span className="truncate">{getUserRoleDisplay()}</span>
                 </div>
@@ -187,7 +190,8 @@ export const TopBar = () => {
           ) : authenticated && currentUser ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-8 rounded-full p-0 hover:bg-sidebar-accent">
+                {/* 40px target to match the bell and theme controls; the avatar mark stays 32. */}
+                <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0 hover:bg-sidebar-accent">
                   <div className="h-8 w-8 rounded-full bg-gradient-to-br from-sidebar-primary to-sidebar-primary/70 flex items-center justify-center text-sidebar-primary-foreground font-medium text-xs ring-2 ring-sidebar-primary/30">
                     {getUserInitials()}
                   </div>

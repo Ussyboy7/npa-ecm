@@ -16,7 +16,7 @@ function DocumentsLegacyRedirect() {
   return (
     <div className="container mx-auto p-6">
       <div className="rounded-xl border border-border/60 py-12 text-center">
-        <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
+        <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary-text" />
         <p className="text-muted-foreground">Redirecting to Document Management…</p>
       </div>
     </div>
@@ -29,7 +29,7 @@ export default function DocumentsLegacyRedirectPage() {
       fallback={
         <div className="container mx-auto p-6">
           <div className="rounded-xl border border-border/60 py-12 text-center">
-            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary-text" />
             <p className="text-muted-foreground">Redirecting to Document Management…</p>
           </div>
         </div>

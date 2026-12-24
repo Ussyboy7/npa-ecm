@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 from accounts.models import User
 from audit.services import AuditService
+from organization.office_access import seat_holder_users
 from common.plain_text import to_plain_text
 from correspondence.archive_policy import archive_org_units
 from correspondence.models import (
@@ -4046,6 +4047,19 @@ class ParallelBranchService:
                 if principal:
                     minute.branch_originator = principal.user
                     minute.save(update_fields=["branch_originator"])
+                else:
+                    # A vacant office covered by an acting officer still has a
+                    # person to route the branch back to.
+                    from organization.acting_services import (
+                        get_active_appointment_for_office,
+                    )
+
+                    appointment = get_active_appointment_for_office(
+                        minute.to_office_id
+                    )
+                    if appointment and appointment.acting_user_id:
+                        minute.branch_originator = appointment.acting_user
+                        minute.save(update_fields=["branch_originator"])
 
     @classmethod
     def set_response_deadline(cls, minute, correspondence):
@@ -4343,16 +4357,12 @@ class ParallelBranchService:
             cls.set_branch_originator(minute)
             cls.set_response_deadline(minute, correspondence)
 
+            # Only the seats that can act for the office are told about the
+            # branch, matching who can open the record.
             notification_recipients = (
                 [recipient_user]
                 if recipient_user
-                else list(
-                    User.objects.filter(
-                        office_memberships__office=office,
-                        office_memberships__is_active=True,
-                        is_active=True,
-                    ).distinct()
-                )
+                else list(seat_holder_users([office.id]))
             )
             for notification_recipient in notification_recipients:
                 target_label = (
@@ -4414,6 +4424,27 @@ class ParallelBranchService:
             )
 
         return parallel_group, created_minutes
+
+    @classmethod
+    def can_supervise_branches(cls, user, correspondence) -> bool:
+        """Who may see and manage every branch.
+
+        The record's creator, a Super Admin, and the seat that owns or currently
+        holds the record. A branch recipient manages only their own branch.
+        """
+        if not user or not getattr(user, "is_authenticated", False):
+            return False
+        if getattr(user, "is_superuser", False):
+            return True
+        if correspondence.created_by_id == user.id:
+            return True
+
+        from organization.office_access import get_office_queue_office_ids
+
+        seats = set(get_office_queue_office_ids(user))
+        return bool(
+            seats & {correspondence.owning_office_id, correspondence.current_office_id} - {None}
+        )
 
     @classmethod
     def user_can_view_all_branches(cls, user, correspondence):

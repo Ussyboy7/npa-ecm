@@ -25,16 +25,7 @@ import Link from "next/link";
 import { unlinkDocumentFromCase } from "@/lib/api/cases";
 import { toast } from "@/components/ui/sonner";
 import { logError } from "@/lib/client-logger";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { detailType } from "@/lib/detail-type";
 import { FileStack, MessageSquare, Link2, Info, Pencil, FolderTree, Briefcase, Unlink } from "lucide-react";
@@ -283,7 +274,7 @@ export function DocumentSidebar({
               {caseLinks.length > 0 && (
                 <div className="space-y-1 min-w-0">
                   <p className="text-[13px] font-semibold tracking-tight px-0.5 flex items-center gap-1.5">
-                    <Briefcase className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <Briefcase className="h-3.5 w-3.5 text-primary-text shrink-0" />
                     Cases
                     <span className="text-[11px] font-normal text-muted-foreground tabular-nums">
                       {caseLinks.length}
@@ -298,7 +289,7 @@ export function DocumentSidebar({
                         >
                           <div className="flex items-start gap-2 min-w-0">
                             <div className="min-w-0 flex-1">
-                              <p className="text-[12px] font-semibold text-primary truncate">
+                              <p className="text-[12px] font-semibold text-primary-text truncate">
                                 {link.case.caseNumber}
                               </p>
                               <p
@@ -427,33 +418,23 @@ export function DocumentSidebar({
         </div>
       </ScrollArea>
 
-      <AlertDialog
+      <ConfirmDialog
         open={Boolean(caseToUnlink)}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setCaseToUnlink(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Unlink this case?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {caseToUnlink
-                ? `${caseToUnlink.case.caseNumber} will no longer reference this document. The case itself is not deleted.`
-                : ""}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => void unlinkCase()}
-              disabled={isUnlinking}
-            >
-              {isUnlinking ? "Unlinking…" : "Unlink"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Unlink this case?"
+        description={
+          caseToUnlink
+            ? `${caseToUnlink.case.caseNumber} will no longer reference this document. The case itself is not deleted.`
+            : "The case will no longer reference this document. The case itself is not deleted."
+        }
+        confirmLabel="Unlink"
+        busyLabel="Unlinking…"
+        tone="destructive"
+        loading={isUnlinking}
+        onConfirm={() => void unlinkCase()}
+      />
     </aside>
   );
 }

@@ -140,7 +140,7 @@ export const FileUploadZone = ({
         {file ? (
           <div className="flex items-center gap-4">
             <div className="p-3 rounded-lg bg-primary/10">
-              <FileIcon className="h-6 w-6 text-primary" aria-hidden="true" />
+              <FileIcon className="h-6 w-6 text-primary-text" aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-medium text-sm truncate" title={file.name}>
@@ -179,7 +179,7 @@ export const FileUploadZone = ({
                 <button
                   type="button"
                   onClick={() => document.getElementById("file-upload-input")?.click()}
-                  className="text-primary hover:underline"
+                  className="text-primary-text hover:underline"
                   disabled={disabled}
                 >
                   browse

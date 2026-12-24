@@ -133,7 +133,7 @@ export const FileUploadArea: React.FC<FileUploadAreaProps> = ({
               e.stopPropagation();
               fileInputRef.current?.click();
             }}
-            className="text-primary hover:underline"
+            className="text-primary-text hover:underline"
             disabled={disabled}
           >
             browse
@@ -201,7 +201,7 @@ export const FileUploadArea: React.FC<FileUploadAreaProps> = ({
                       <button
                         type="button"
                         onClick={() => handlePreview(file)}
-                        className="text-xs text-primary hover:underline flex items-center gap-1"
+                        className="text-xs text-primary-text hover:underline flex items-center gap-1"
                         disabled={disabled}
                       >
                         <Eye className="h-3 w-3" />
@@ -217,7 +217,7 @@ export const FileUploadArea: React.FC<FileUploadAreaProps> = ({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-muted-foreground hover:text-primary"
+                      className="h-8 w-8 text-muted-foreground hover:text-primary-text"
                       onClick={() => handlePreview(file)}
                       disabled={disabled}
                       title="Preview"

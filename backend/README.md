@@ -40,7 +40,7 @@ python manage.py migrate
 python manage.py seed_demo_data
 ```
 
-`seed_demo_data` imports staff accounts from the NPA nominal roll (`scripts/nominal_roll.xlsx`) and maps their roles and primary offices. The only shared login is the break-glass `superadmin` / `ChangeMe123!` created by `ensure_dev_login_users`; no mock staff accounts are seeded.
+`seed_demo_data` imports staff accounts from the NPA nominal roll (`scripts/nominal_roll.xlsx`) and maps their roles and primary offices. The only shared login is the break-glass `superadmin` / `ChangeMe123!` created by `ensure_dev_login_users`; no mock staff accounts are seeded. Pass `--with-demo-content` to add sample records, linked only to nominal-roll principals in explicitly declared offices; unmatched people and offices are left blank.
 
 ## Running the API
 

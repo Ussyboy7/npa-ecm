@@ -66,6 +66,7 @@ export interface ApiCorrespondence {
   workflow_template_details?: unknown;
   active_parallel_branches?: unknown;
   completed_parallel_branches?: unknown;
+  my_parallel_branch?: unknown;
   flow_type?: unknown;
   is_inward?: unknown;
   is_outward?: unknown;
@@ -121,6 +122,7 @@ export interface ApiMinute {
   is_recalled?: unknown;
   recalled_at?: unknown;
   recall_reason?: unknown;
+  recalled_by_name?: unknown;
   can_be_recalled?: unknown;
   purpose?: unknown;
   requires_response?: unknown;

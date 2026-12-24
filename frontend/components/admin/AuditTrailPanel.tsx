@@ -158,11 +158,11 @@ function AuditLogRow({ log }: { log: ActivityLog }) {
     ? 'text-destructive'
     : log.severity === 'warning'
       ? 'text-amber-600 dark:text-amber-400'
-      : 'text-primary';
+      : 'text-primary-text';
 
   return (
     <ListRowCard
-      density="compact"
+      density="dense"
       leading={
         <div className={cn(correspondenceQueueLeadingBoxClass, leadingBg)}>
           <ActionIcon className={cn(correspondenceQueueLeadingIconClass, leadingIcon)} />

@@ -141,7 +141,7 @@ describe('AdvancedSearch request state', () => {
     expect(searchMock).toHaveBeenCalledTimes(1);
 
     resolveSearch(emptyPage);
-    await waitFor(() => expect(screen.getByText(/Search Results/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Results' })).toBeTruthy());
 
     // An explicit re-submit after the response is not a duplicate.
     await user.keyboard('{Enter}');
@@ -179,14 +179,19 @@ describe('AdvancedSearch request state', () => {
     expect(searchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('does not auto-search a query picked from suggestions', async () => {
+  it('searches for a query picked from suggestions without repeating it on the typing pause', async () => {
     suggestionsMock.mockResolvedValue(['budget report']);
 
     const user = userEvent.setup();
     render(<AdvancedSearch context="all" />);
 
     await user.type(screen.getByLabelText('Search input'), 'budg');
+    // Tapping a suggestion is a request to search for it, not just to fill the field.
     await user.click(await screen.findByText('budget report'));
+
+    await waitFor(() =>
+      expect(searchMock.mock.calls.map((call) => call[0].query)).toContain('budget report'),
+    );
 
     const callsAfterClick = searchMock.mock.calls.length;
     await new Promise((resolve) => setTimeout(resolve, 450));

@@ -1,8 +1,4 @@
-"""Seed the NPA organisation structure and user accounts.
-
-User accounts come from the NPA nominal roll, never from mock seed data.
-Demo documents and correspondence are opt-in via ``--with-demo-content``.
-"""
+"""Seed the NPA organisation and staff from the nominal roll."""
 
 from __future__ import annotations
 
@@ -28,7 +24,6 @@ from correspondence.models import (
     CorrespondenceAttachment,
     CorrespondenceDistribution,
     CorrespondenceDocumentLink,
-    Delegation,
     DispatchRecord,
     Location,
     Minute,
@@ -51,25 +46,6 @@ from workflow.models import ApprovalTask, TaskAction, WorkflowStep, WorkflowTemp
 User = get_user_model()
 
 
-def parse_structure_data(content: str) -> dict:
-    """Parse organization_data.json, tolerating standalone section headers."""
-    import re
-
-    cleaned_lines = []
-    for line in content.split("\n"):
-        stripped = line.strip()
-        if re.match(r"^[A-Z][A-Z\s&()]+$", stripped) and not any(
-            char in stripped for char in ("{", "}", "[", "]", '"', ",", ":")
-        ):
-            continue
-        cleaned_lines.append(line)
-
-    cleaned_content = "\n".join(cleaned_lines)
-    if not cleaned_content.strip().startswith("{"):
-        cleaned_content = "{" + cleaned_content
-    return json.loads(cleaned_content)
-
-
 class Command(BaseCommand):
     help = "Seed the NPA organisation structure and user accounts from the nominal roll."
 
@@ -81,14 +57,9 @@ class Command(BaseCommand):
             help="Path to the NPA nominal-roll workbook used to seed user accounts.",
         )
         parser.add_argument(
-            "--skip-users",
-            action="store_true",
-            help="Skip importing the nominal roll (only seed organisation structure).",
-        )
-        parser.add_argument(
             "--with-demo-content",
             action="store_true",
-            help="Also seed sample documents, correspondence, cases, and support content.",
+            help="Also seed sample records using nominal-roll staff and declared offices.",
         )
 
     def handle(self, *args, **options):
@@ -101,53 +72,40 @@ class Command(BaseCommand):
             directorates, divisions, departments = self._ensure_organization_units(data)
             offices = self._ensure_offices(data, directorates, divisions, departments)
 
-            if options.get("skip_users"):
-                self.stdout.write(self.style.WARNING("Skipping nominal-roll import (--skip-users flag set)"))
-            else:
-                if not roll_path.exists():
-                    raise CommandError(
-                        f"Nominal roll not found: {roll_path}. "
-                        "Pass --nominal-roll or use --skip-users."
-                    )
-                self.stdout.write(self.style.MIGRATE_HEADING(f"Importing users from {roll_path.name}"))
-                call_command(
-                    "import_nominal_roll",
-                    str(roll_path),
-                    apply=True,
-                    stdout=self.stdout,
-                    stderr=self.stderr,
-                )
-                self.stdout.write(self.style.MIGRATE_HEADING("Mapping roles and primary offices"))
-                call_command(
-                    "assign_nominal_roll_roles",
-                    str(roll_path),
-                    out=Path(gettempdir()) / "nominal_roll-role-office-mapping.csv",
-                    apply=True,
-                    stdout=self.stdout,
-                    stderr=self.stderr,
-                )
-
-            users = {u.username: u for u in User.objects.filter(is_active=True)}
-            self.stdout.write(self.style.SUCCESS(f"Using {len(users)} active user accounts"))
+            if not roll_path.exists():
+                raise CommandError(f"Nominal roll not found: {roll_path}")
+            self.stdout.write(self.style.MIGRATE_HEADING(f"Importing users from {roll_path.name}"))
+            call_command(
+                "import_nominal_roll",
+                str(roll_path),
+                apply=True,
+                stdout=self.stdout,
+                stderr=self.stderr,
+            )
+            self.stdout.write(self.style.MIGRATE_HEADING("Mapping roles and primary offices"))
+            call_command(
+                "assign_nominal_roll_roles",
+                str(roll_path),
+                out=Path(gettempdir()) / "nominal_roll-role-office-mapping.csv",
+                apply=True,
+                stdout=self.stdout,
+                stderr=self.stderr,
+            )
 
             if options.get("with_demo_content"):
-                if not users:
-                    self.stdout.write(self.style.WARNING("Skipping demo content (no users available)"))
-                else:
-                    self._assign_org_leadership(data, directorates, divisions, departments, users)
-                    self._ensure_office_memberships(data, offices, users)
-                    self._ensure_leadership_office_memberships(directorates, divisions, departments)
-                    documents = self._ensure_documents(users, divisions, departments)
-                    correspondence_items = self._ensure_correspondence(users, divisions, departments, documents, offices)
-                    self._ensure_workflows(users, correspondence_items)
-                    self._ensure_support_content(users)
-                    self._ensure_analytics(users)
-                    self._ensure_physical_tracking(users, correspondence_items, documents)
-                    self._ensure_case_templates(users)
-                    self._ensure_project_cases(users, divisions, departments, offices)
-                    self._ensure_audit_case_aggregate()
-            else:
-                self.stdout.write(self.style.WARNING("Skipping demo content (--with-demo-content not set)"))
+                office_users = self._nominal_roll_office_users(offices)
+                users = self._demo_authors(office_users)
+                self._assign_org_leadership(data, directorates, divisions, departments, office_users)
+                documents = self._ensure_documents(users, divisions, departments)
+                correspondence_items = self._ensure_correspondence(
+                    users, divisions, departments, documents, offices
+                )
+                self._ensure_workflows(users, correspondence_items)
+                self._ensure_support_content(users)
+                self._ensure_analytics(users)
+                self._ensure_physical_tracking(users, correspondence_items, documents)
+                self._ensure_project_cases(users, divisions, departments, offices)
+                self._ensure_case_templates()
 
         # Templates and policies are application configuration, not sample data.
         self._ensure_drm_policies()
@@ -164,7 +122,7 @@ class Command(BaseCommand):
         if not data_path.exists():
             raise FileNotFoundError("Expected organization_data.json to seed organization structure")
         
-        return parse_structure_data(data_path.read_text())
+        return json.loads(data_path.read_text())
 
     def _ensure_organization_units(self, data: dict):
         directorate_map: dict[str, Directorate] = {}
@@ -198,31 +156,9 @@ class Command(BaseCommand):
 
         for department_data in data.get("DEPARTMENTS", []):
             division = division_map.get(department_data.get("divisionId"))
-            
-            # Handle departments directly under directorate (no division)
-            if not division and department_data.get("directorateId"):
-                directorate = directorate_map.get(department_data.get("directorateId"))
-                if directorate:
-                    # Create or get a placeholder division for direct-report departments
-                    placeholder_name = f"{directorate.name} - Direct Reports"
-                    placeholder_code = f"{directorate.code}_DIRECT"
-                    division, _ = Division.objects.get_or_create(
-                        code=placeholder_code,
-                        directorate=directorate,
-                        defaults={
-                            "name": placeholder_name,
-                            "is_active": True,
-                        },
-                    )
-                    # Add to division_map to avoid recreating for other departments
-                    placeholder_key = f"placeholder-{directorate.code}"
-                    if placeholder_key not in division_map:
-                        division_map[placeholder_key] = division
-                else:
-                    continue
-            elif not division:
+            if not division:
                 continue
-                
+
             department, _ = Department.objects.update_or_create(
                 code=department_data.get("code", ""),
                 division=division,
@@ -248,31 +184,6 @@ class Command(BaseCommand):
     ) -> dict[str, Office]:
         office_map: dict[str, Office] = {}
         pending_parent_links: list[tuple[Office, str]] = []
-        directorate_offices: dict[str, Office] = {}
-        division_offices: dict[str, Office] = {}
-        department_offices: dict[str, Office] = {}
-
-        def _remove_duplicate_office_suffix(name: str) -> str:
-            """Remove duplicate 'Office' suffix from office names.
-            
-            Examples:
-                "Managing Director Office" -> "Managing Director"
-                "Managing Director Office Office" -> "Managing Director Office"
-                "Finance Division" -> "Finance Division"
-            """
-            name = name.strip()
-            # Remove trailing "Office" if it exists
-            if name.endswith(" Office"):
-                name = name[:-7]  # Remove " Office" (7 characters)
-            return name
-
-        def register_office_mappings(office: Office):
-            if office.department_id:
-                department_offices[office.department_id] = office
-            elif office.division_id:
-                division_offices[office.division_id] = office
-            elif office.directorate_id:
-                directorate_offices[office.directorate_id] = office
 
         for office_data in data.get("OFFICES", []):
             code = office_data.get("code")
@@ -300,7 +211,7 @@ class Command(BaseCommand):
                 defaults=office_defaults,
             )
             office_map[office_data["id"]] = office
-            register_office_mappings(office)
+            office_map[code] = office
 
             parent_id = office_data.get("parentId")
             if parent_id:
@@ -312,613 +223,19 @@ class Command(BaseCommand):
                 office.parent = parent
                 office.save(update_fields=["parent"])
 
-        # Auto-generate offices for every directorate/division/department to ensure routing coverage
-        md_office = Office.objects.filter(office_type=Office.OfficeTier.MANAGING_DIRECTOR).first()
-
-        for directorate_id, directorate in directorates.items():
-            existing = directorate_offices.get(directorate.pk)
-            if existing:
-                continue
-            code = f"OFF_DIR_{directorate.code.upper()}"
-            base_name = _remove_duplicate_office_suffix(directorate.name)
-            defaults = {
-                "name": f"{base_name} Directorate Office",
-                "office_type": Office.OfficeTier.DIRECTORATE,
-                "directorate": directorate,
-                "description": f"Inbox for {directorate.name}",
-                "is_active": True,
-                "allow_external_intake": True,
-                "allow_lateral_routing": True,
-                "parent": md_office if md_office and directorate != md_office.directorate else None,
-            }
-            office, _ = Office.objects.get_or_create(code=code, defaults=defaults)
-            if defaults["parent"] and office.parent_id != defaults["parent"].id:
-                office.parent = defaults["parent"]
-                office.save(update_fields=["parent"])
-            register_office_mappings(office)
-
-        for division_id, division in divisions.items():
-            existing = division_offices.get(division.pk)
-            if existing:
-                continue
-            parent_office = directorate_offices.get(division.directorate_id) or Office.objects.filter(
-                directorate=division.directorate, division__isnull=True, department__isnull=True
-            ).first()
-            code = f"OFF_DIV_{division.code.upper()}"
-            base_name = _remove_duplicate_office_suffix(division.name)
-            defaults = {
-                "name": f"{base_name} Division Office",
-                "office_type": Office.OfficeTier.GENERAL_MANAGER,
-                "directorate": division.directorate,
-                "division": division,
-                "description": f"GM queue for {division.name}",
-                "is_active": True,
-                "allow_external_intake": True,
-                "allow_lateral_routing": True,
-                "parent": parent_office,
-            }
-            office, _ = Office.objects.get_or_create(code=code, defaults=defaults)
-            if defaults["parent"] and office.parent_id != defaults["parent"].id:
-                office.parent = defaults["parent"]
-                office.save(update_fields=["parent"])
-            register_office_mappings(office)
-
-        for department_id, department in departments.items():
-            existing = department_offices.get(department.pk)
-            if existing:
-                continue
-            parent_office = division_offices.get(department.division_id) or Office.objects.filter(
-                division=department.division, department__isnull=True
-            ).first()
-            code = f"OFF_DEPT_{department.code.upper()}"
-            base_name = _remove_duplicate_office_suffix(department.name)
-            defaults = {
-                "name": f"{base_name} Department Office",
-                "office_type": Office.OfficeTier.ASSISTANT_GENERAL_MANAGER,
-                "directorate": department.division.directorate if department.division else None,
-                "division": department.division,
-                "department": department,
-                "description": f"AGM queue for {department.name}",
-                "is_active": True,
-                "allow_external_intake": False,
-                "allow_lateral_routing": False,
-                "parent": parent_office,
-            }
-            office, _ = Office.objects.get_or_create(code=code, defaults=defaults)
-            if defaults["parent"] and office.parent_id != defaults["parent"].id:
-                office.parent = defaults["parent"]
-                office.save(update_fields=["parent"])
-            register_office_mappings(office)
-
         if office_map:
             self.stdout.write(self.style.SUCCESS(f"Ensured {len(office_map)} offices."))
         else:
             self.stdout.write(self.style.WARNING("No offices defined in organization_data.json"))
         return office_map
 
-    def _ensure_office_memberships(
-        self,
-        data: dict,
-        offices: dict[str, Office],
-        users: dict[str, User],
-    ) -> None:
-        created = 0
-        for entry in data.get("OFFICE_MEMBERSHIPS", []):
-            office = offices.get(entry.get("officeId"))
-            if not office:
-                continue
-            user = users.get(entry.get("userId")) or users.get((entry.get("userId") or "").replace("user-", ""))
-            if not user:
-                continue
-
-            defaults = {
-                "assignment_role": entry.get("assignmentRole", OfficeMembership.AssignmentRole.STAFF),
-                "is_primary": entry.get("isPrimary", False),
-                "can_register": entry.get("canRegister", False),
-                "can_route": entry.get("canRoute", True),
-                "can_approve": entry.get("canApprove", False),
-                "is_active": entry.get("isActive", True),
-            }
-
-            OfficeMembership.objects.update_or_create(
-                office=office,
-                user=user,
-                defaults=defaults,
-            )
-            created += 1
-
-        if created:
-            self.stdout.write(self.style.SUCCESS(f"Ensured {created} office memberships."))
-
-    def _ensure_leadership_office_memberships(
-        self,
-        directorates: dict[str, Directorate],
-        divisions: dict[str, Division],
-        departments: dict[str, Department],
-    ) -> None:
-        created = 0
-
-        def ensure_membership(office: Office | None, user, role: str):
-            nonlocal created
-            if not office or not user:
-                return
-            defaults = {
-                "assignment_role": role,
-                "is_primary": True,
-                "can_register": True,
-                "can_route": True,
-                "can_approve": True,
-                "is_active": True,
-            }
-            _, was_created = OfficeMembership.objects.update_or_create(
-                office=office,
-                user=user,
-                defaults=defaults,
-            )
-            if was_created:
-                created += 1
-
-        for directorate in directorates.values():
-            office = Office.objects.filter(
-                directorate=directorate, division__isnull=True, department__isnull=True
-            ).order_by("-created_at").first()
-            ensure_membership(office, directorate.executive_director, OfficeMembership.AssignmentRole.PRINCIPAL)
-
-        for division in divisions.values():
-            office = Office.objects.filter(division=division, department__isnull=True).order_by("-created_at").first()
-            ensure_membership(office, division.general_manager, OfficeMembership.AssignmentRole.PRINCIPAL)
-
-        for department in departments.values():
-            office = Office.objects.filter(department=department).order_by("-created_at").first()
-            ensure_membership(office, department.head_of_department, OfficeMembership.AssignmentRole.PRINCIPAL)
-
-        if created:
-            self.stdout.write(self.style.SUCCESS(f"Ensured {created} leadership office memberships."))
-
-    def _assign_org_leadership(
-        self,
-        data: dict,
-        directorates: dict[str, Directorate],
-        divisions: dict[str, Division],
-        departments: dict[str, Department],
-        users: dict[str, User],
-    ) -> None:
-        for directorate_data in data.get("DIRECTORATES", []):
-            exec_id = directorate_data.get("executiveDirectorId")
-            directorate = directorates.get(directorate_data["id"])
-            if directorate and exec_id:
-                exec_user = users.get(exec_id) or users.get(exec_id.replace("user-", ""))
-                if exec_user:
-                    directorate.executive_director = exec_user
-                    directorate.save(update_fields=["executive_director"])
-
-        for division_data in data.get("DIVISIONS", []):
-            gm_id = division_data.get("generalManagerId")
-            division = divisions.get(division_data["id"])
-            if division and gm_id:
-                gm_user = users.get(gm_id) or users.get(gm_id.replace("user-", ""))
-                if gm_user:
-                    division.general_manager = gm_user
-                    division.save(update_fields=["general_manager"])
-
-        for department_data in data.get("DEPARTMENTS", []):
-            hod_id = department_data.get("assistantGeneralManagerId")
-            department = departments.get(department_data["id"])
-            if department and hod_id:
-                hod_user = users.get(hod_id) or users.get(hod_id.replace("user-", ""))
-                if hod_user:
-                    department.head_of_department = hod_user
-                    department.save(update_fields=["head_of_department"])
-
-    def _ensure_documents(
-        self,
-        users: dict[str, User],
-        divisions: dict[str, Division],
-        departments: dict[str, Department],
-    ):
-        division = divisions.get("div-ict")
-        department = departments.get("dept-ict-software")
-
-        document, _ = Document.objects.update_or_create(
-            reference_number="NPA/ICT/2025/001",
-            defaults={
-                "title": "Enterprise ECM Rollout Plan",
-                "description": "High-level rollout plan for ECM implementation",
-                "document_type": Document.DocumentType.POLICY,
-                "status": Document.DocumentStatus.PUBLISHED,
-                "sensitivity": Document.Sensitivity.INTERNAL,
-                "author": users.get("gmict") or users.get("user-gm-ict"),
-                "division": division,
-                "department": department,
-                "tags": ["ecm", "strategy"],
-            },
-        )
-
-        DocumentVersion.objects.update_or_create(
-            document=document,
-            version_number=1,
-            defaults={
-                "file_name": "ecm-rollout-plan-v1.docx",
-                "file_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "file_size": 102400,
-                "content_html": "<h1>ECM Rollout Plan</h1><p>Initial roadmap.</p>",
-                "content_text": "ECM Rollout Plan - Initial roadmap.",
-                "summary": "Initial roadmap for the ECM rollout.",
-                "uploaded_by": users.get("gmict") or users.get("user-gm-ict"),
-            },
-        )
-
-        DocumentPermission.objects.update_or_create(
-            document=document,
-            access=DocumentPermission.AccessLevel.ADMIN,
-            defaults={},
-        )
-
-        if not DocumentAccessLog.objects.filter(
-            document=document,
-            user=users.get("md") or users.get("user-md"),
-            action=DocumentAccessLog.AccessAction.VIEW,
-        ).exists():
-            DocumentAccessLog.objects.create(
-                document=document,
-                user=users.get("md") or users.get("user-md"),
-                action=DocumentAccessLog.AccessAction.VIEW,
-                sensitivity=document.sensitivity,
-            )
-
-        self.stdout.write(self.style.SUCCESS("Documents and related records ensured."))
-        return {"primary": document}
-
-    def _ensure_correspondence(
-        self,
-        users: dict[str, User],
-        divisions: dict[str, Division],
-        departments: dict[str, Department],
-        documents,
-        offices: dict[str, Office],
-    ):
-        division = divisions.get("div-ict")
-        department = departments.get("dept-ict-software")
-        owning_office = offices.get("office-md")
-
-        correspondence, _ = Correspondence.objects.update_or_create(
-            reference_number="HQ/AGM/SA&DM/AD/001",
-            defaults={
-                "subject": "Request for ECM Implementation Update",
-                "body_html": "<p><strong>Update requested by Managing Director</strong></p><p>Please provide an update on the ECM rollout milestones.</p>",
-                "source": Correspondence.Source.INTERNAL,
-                "priority": Correspondence.Priority.HIGH,
-                "direction": Correspondence.Direction.UPWARD,
-                "status": Correspondence.Status.IN_PROGRESS,
-                "division": division,
-                "department": department,
-                "tags": ["ecm", "update"],
-                "created_by": users.get("gmict") or users.get("user-gm-ict"),
-                "current_approver": users.get("md") or users.get("user-md"),
-                "owning_office": owning_office,
-                "current_office": owning_office,
-                "received_date": date.today(),
-            },
-        )
-
-        CorrespondenceAttachment.objects.update_or_create(
-            correspondence=correspondence,
-            file_name="RolloutStatus.pdf",
-            defaults={
-                "file_type": "application/pdf",
-                "file_size": 204800,
-                "file_url": "",
-            },
-        )
-
-        CorrespondenceDistribution.objects.update_or_create(
-            correspondence=correspondence,
-            recipient_type=CorrespondenceDistribution.RecipientType.DIVISION,
-            division=division,
-            defaults={
-                "added_by": users.get("gmict") or users.get("user-gm-ict"),
-                "purpose": CorrespondenceDistribution.Purpose.ACTION,
-            },
-        )
-
-        CorrespondenceDocumentLink.objects.update_or_create(
-            correspondence=correspondence,
-            document=documents["primary"],
-            defaults={"notes": "Reference rollout plan"},
-        )
-
-        Minute.objects.update_or_create(
-            correspondence=correspondence,
-            user=users.get("md") or users.get("user-md"),
-            step_number=1,
-            defaults={
-                "minute_text": "Please escalate timeline issues to EDFA and revert in 48 hours.",
-                "action_type": Minute.ActionType.FORWARD,
-                "direction": Minute.Direction.DOWNWARD,
-                "grade_level": "EDCS",
-                "acted_by_secretary": False,
-                "acted_by_assistant": True,
-                "from_office": owning_office,
-            },
-        )
-
-        Delegation.objects.update_or_create(
-            principal=users.get("md") or users.get("user-md"),
-            assistant=users.get("pamd") or users.get("user-pa-md"),
-            defaults={
-                "can_approve": True,
-                "can_minute": True,
-                "can_forward": True,
-                "active": True,
-            },
-        )
-
-        edfa = users.get("edfa") or users.get("user-ed-fa")
-        edfa_office = offices.get("office-dir-edfa")
-        edfa_division = divisions.get("div-edfa-direct")
-        gm = users.get("gmict") or users.get("user-gm-ict")
-
-        if edfa:
-            edfa_correspondence, _ = Correspondence.objects.update_or_create(
-                reference_number="HQ/AGM/SA&DM/AD/002",
-                defaults={
-                    "subject": "FY2025 Capital Expenditure Review — Finance & Administration",
-                    "body_html": (
-                        "<div style='font-family: Georgia, serif; max-width: 720px; margin: 0 auto;'>"
-                        "<p style='text-align:right;color:#555;font-size:13px;'>Internal Memo</p>"
-                        "<h2 style='color:#1a3a5c;margin:12px 0 4px;'>FY2025 Capital Expenditure Review</h2>"
-                        "<p style='color:#666;margin:0 0 20px;'>Finance &amp; Administration Directorate</p>"
-                        "<p><strong>To:</strong> Executive Director, Finance &amp; Administration</p>"
-                        "<p><strong>From:</strong> General Manager, ICT</p>"
-                        "<p><strong>Subject:</strong> Capex allocation review ahead of board submission</p>"
-                        "<hr style='margin:20px 0;border:none;border-top:1px solid #ddd;'/>"
-                        "<p>Please review the proposed capital expenditure allocations for Q3–Q4 "
-                        "before submission to the Managing Director and the Board.</p>"
-                        "<p><strong>Highlights for review:</strong></p>"
-                        "<ul>"
-                        "<li>Network infrastructure refresh (Lagos Port Complex)</li>"
-                        "<li>Enterprise storage and backup capacity uplift</li>"
-                        "<li>Endpoint security licence renewals</li>"
-                        "</ul>"
-                        "<p>Kindly approve or return with comments so Finance can finalise the pack.</p>"
-                        "<p style='margin-top:28px;'>Respectfully,<br/><strong>General Manager, ICT</strong></p>"
-                        "</div>"
-                    ),
-                    "source": Correspondence.Source.INTERNAL,
-                    "priority": Correspondence.Priority.URGENT,
-                    "direction": Correspondence.Direction.UPWARD,
-                    "status": Correspondence.Status.IN_PROGRESS,
-                    "division": edfa_division,
-                    "department": department,
-                    "tags": ["capex", "finance", "approval"],
-                    "created_by": gm,
-                    "current_approver": edfa,
-                    "owning_office": edfa_office or owning_office,
-                    "current_office": edfa_office or owning_office,
-                    "received_date": date.today() - timedelta(days=5),
-                },
-            )
-
-            Minute.objects.update_or_create(
-                correspondence=edfa_correspondence,
-                user=gm,
-                step_number=1,
-                defaults={
-                    "minute_text": (
-                        "Please review and approve the capex allocation before board submission."
-                    ),
-                    "action_type": Minute.ActionType.FORWARD,
-                    "direction": Minute.Direction.UPWARD,
-                    "grade_level": "MSS1",
-                    "to_user": edfa,
-                    "purpose": "approval",
-                    "requires_response": True,
-                    "response_deadline": timezone.now() + timedelta(days=2),
-                    "from_office": offices.get("office-gm-ict") or owning_office,
-                },
-            )
-
-        self.stdout.write(self.style.SUCCESS("Correspondence records ensured."))
-        return {"primary": correspondence}
-
-    def _ensure_workflows(self, users: dict[str, User], correspondence_items):
-        """
-        Create workflow templates following NPA organizational hierarchy:
-        
-        📊 DIRECTORATE (4)
-           └─ 🏢 ED/MD Office (4)
-           └─ 📂 DIVISION (28)
-                └─ 👔 GM Office (28)
-                └─ 📄 DEPARTMENT (57)
-                     └─ 👤 AGM Office (57)
-                     └─ 👥 Officers & Staff
-        """
-        md_user = users.get("md") or users.get("user-md")
-        
-        # Keep a tight catalog: segment templates that are already covered by a
-        # full chain (directorate / executive / parallel / FYI) are omitted.
-        WORKFLOW_TEMPLATES = [
-            {
-                "slug": "upward-approval-full",
-                "name": "Standard Upward Approval (Full Chain)",
-                "description": "Full approval chain from Officer up to MD. Use for high-priority items requiring MD attention.",
-                "steps": [
-                    {"order": 1, "title": "AGM Review", "required_role": "Assistant General Manager", "required_grade_level": "MSS2"},
-                    {"order": 2, "title": "GM Approval", "required_role": "General Manager", "required_grade_level": "MSS1"},
-                    {"order": 3, "title": "ED Approval", "required_role": "Executive Director", "required_grade_level": "EDCS"},
-                    {"order": 4, "title": "MD Final Approval", "required_role": "Managing Director", "required_grade_level": "MDCS"},
-                ],
-            },
-            {
-                "slug": "departmental-approval",
-                "name": "Departmental Review (AGM → GM → MD)",
-                "description": "Departmental review chain. The GM reviews; the MD records the approval.",
-                "steps": [
-                    {"order": 1, "title": "AGM Review", "required_role": "Assistant General Manager", "required_grade_level": "MSS2"},
-                    {"order": 2, "title": "GM Review", "required_role": "General Manager", "required_grade_level": "MSS1"},
-                    {"order": 3, "title": "MD Approval", "required_role": "Managing Director", "required_grade_level": "MDCS"},
-                ],
-            },
-            {
-                "slug": "downward-assignment",
-                "name": "Downward Assignment (Full Chain)",
-                "description": "Assignment flow from MD down to AGM level.",
-                "steps": [
-                    {"order": 1, "title": "MD Assignment", "required_role": "Managing Director", "required_grade_level": "MDCS"},
-                    {"order": 2, "title": "ED Assignment", "required_role": "Executive Director", "required_grade_level": "EDCS"},
-                    {"order": 3, "title": "GM Assignment", "required_role": "General Manager", "required_grade_level": "MSS1"},
-                    {"order": 4, "title": "AGM Treatment", "required_role": "Assistant General Manager", "required_grade_level": "MSS2"},
-                ],
-            },
-            {
-                "slug": "urgent-md-action",
-                "name": "Urgent MD Action",
-                "description": "Direct to MD for immediate attention. Bypasses intermediate levels.",
-                "steps": [
-                    {"order": 1, "title": "MD Review & Action", "required_role": "Managing Director", "required_grade_level": "MDCS"},
-                ],
-            },
-            {
-                "slug": "md-directorate-approval",
-                "name": "MD Directorate Approval (AGM → GM → MD)",
-                "description": "For divisions under MD Directorate (ICT, Legal, Audit, etc.). Skips ED level since GM reports directly to MD.",
-                "steps": [
-                    {"order": 1, "title": "AGM Review", "required_role": "Assistant General Manager", "required_grade_level": "MSS2"},
-                    {"order": 2, "title": "GM Approval", "required_role": "General Manager", "required_grade_level": "MSS1"},
-                    {"order": 3, "title": "MD Approval", "required_role": "Managing Director", "required_grade_level": "MDCS"},
-                ],
-            },
-            {
-                "slug": "md-directorate-assignment",
-                "name": "MD Directorate Assignment (MD → GM → AGM)",
-                "description": "Downward assignment for MD Directorate. MD assigns directly to GM.",
-                "steps": [
-                    {"order": 1, "title": "MD Assignment", "required_role": "Managing Director", "required_grade_level": "MDCS"},
-                    {"order": 2, "title": "GM Assignment", "required_role": "General Manager", "required_grade_level": "MSS1"},
-                    {"order": 3, "title": "AGM Treatment", "required_role": "Assistant General Manager", "required_grade_level": "MSS2"},
-                ],
-            },
-        ]
-
-        RETIRED_WORKFLOW_SLUGS = (
-            "directorate-approval",
-            "executive-approval",
-            "parallel-review",
-            "for-information-only",
-        )
-        retired, _ = WorkflowTemplate.objects.filter(slug__in=RETIRED_WORKFLOW_SLUGS).delete()
-        if retired:
-            self.stdout.write(f"  Retired overlapping workflow templates ({retired} rows)")
-
-        # Create or update each workflow template
-        for wf_data in WORKFLOW_TEMPLATES:
-            template, created = WorkflowTemplate.objects.update_or_create(
-                slug=wf_data["slug"],
-                defaults={
-                    "name": wf_data["name"],
-                    "description": wf_data["description"],
-                    "applies_to": WorkflowTemplate.AppliesTo.CORRESPONDENCE,
-                    "is_active": True,
-                    "created_by": md_user,
-                },
-            )
-
-            # Create or update steps
-            for step_data in wf_data["steps"]:
-                WorkflowStep.objects.update_or_create(
-                    template=template,
-                    order=step_data["order"],
-                    defaults={
-                        "title": step_data["title"],
-                        "required_role": step_data.get("required_role", ""),
-                        "required_grade_level": step_data.get("required_grade_level", ""),
-                        "requires_all_assistants": step_data.get("requires_all_assistants", False),
-                    },
-                )
-
-            action = "Created" if created else "Updated"
-            self.stdout.write(f"  {action}: {wf_data['name']} ({len(wf_data['steps'])} steps)")
-
-        # Create a sample approval task using MD Directorate workflow
-        md_template = WorkflowTemplate.objects.filter(slug="md-directorate-approval").first()
-        if md_template and correspondence_items.get("primary"):
-            step1 = md_template.steps.first()
-            task, _ = ApprovalTask.objects.update_or_create(
-                template=md_template,
-                step=step1,
-                correspondence=correspondence_items["primary"],
-                assignee=md_user,
-                defaults={
-                    "status": ApprovalTask.Status.IN_PROGRESS,
-                    "remarks": "Sample task for demonstration",
-                },
-            )
-
-            TaskAction.objects.update_or_create(
-                task=task,
-                action=TaskAction.Action.ASSIGNED,
-                defaults={
-                    "actor": users.get("gmict") or users.get("user-gm-ict"),
-                    "notes": "Task created and assigned",
-                },
-            )
-
-        self.stdout.write(self.style.SUCCESS(f"Workflow templates ensured: {len(WORKFLOW_TEMPLATES)} templates"))
-
-    def _ensure_audit_case_aggregate(self):
-        """Seed audit workflow rules and backfill Cases(AUDIT) from FormSubmissions."""
-        self.stdout.write(self.style.MIGRATE_HEADING("Ensuring audit case aggregate (Case AUDIT + workflow rules)"))
-        try:
-            from correspondence.services.case_audit import ensure_audit_workflow_rules, backfill_audit_cases
-            ensure_audit_workflow_rules()
-            n = backfill_audit_cases()
-            self.stdout.write(self.style.SUCCESS(f"Audit aggregate ensured: {n} submissions linked to Cases(AUDIT)"))
-        except Exception as e:
-            self.stdout.write(self.style.WARNING(f"Audit aggregate seeding skipped/failed: {e}"))
-
-    def _ensure_support_content(self, users: dict[str, User]):
-        HelpGuide.objects.update_or_create(
-            slug="dms-overview",
-            defaults={
-                "title": "Understanding the Document Management Workspace",
-                "category": "dms",
-                "audience": "All Staff",
-                "summary": "Learn how to create, search, and collaborate on documents.",
-                "content": "## Creating Documents\nUse the New Document button...",
-                "tags": ["documents", "collaboration"],
-            },
-        )
-
-        FaqEntry.objects.update_or_create(
-            question="How do I request access to a sensitive document?",
-            defaults={
-                "answer": "Submit a support ticket with document reference.",
-                "category": "dms",
-                "order": 1,
-                "tags": ["access", "permissions"],
-            },
-        )
-
-        SupportTicket.objects.update_or_create(
-            subject="Can we enable dark mode for the ECM portal?",
-            created_by=users.get("gmict") or users.get("user-gm-ict"),
-            defaults={
-                "description": "Requesting dark theme availability across correspondence module.",
-                "priority": SupportTicket.Priority.MEDIUM,
-                "status": SupportTicket.Status.OPEN,
-                "assigned_to": users.get("pamd") or users.get("user-pa-md"),
-            },
-        )
-
-        self.stdout.write(self.style.SUCCESS("Support content ensured."))
-
-    def _ensure_analytics(self, users: dict[str, User]):
+    def _ensure_analytics(self, users: dict[str, User | None]):
         ReportSnapshot.objects.update_or_create(
             slug="dms-activity-summary",
             defaults={
                 "title": "DMS Activity Summary",
                 "description": "Snapshot of document activity for the last 30 days",
-                "generated_for": users.get("md") or users.get("user-md"),
+                "generated_for": users.get("md"),
                 "filters": {"range": "30d"},
                 "data": {
                     "documents_created": 18,
@@ -935,7 +252,396 @@ class Command(BaseCommand):
         )
 
         self.stdout.write(self.style.SUCCESS("Analytics data ensured."))
+    def _ensure_correspondence(
+        self,
+        users: dict[str, User | None],
+        divisions: dict[str, Division],
+        departments: dict[str, Department],
+        documents,
+        offices: dict[str, Office],
+    ):
+        division = divisions.get("div-ict")
+        department = departments.get("dept-ict-software")
+        owning_office = offices.get("OFF_MD")
+        gmict = users.get("gmict")
+        md = users.get("md")
 
+        correspondence, _ = Correspondence.objects.update_or_create(
+            reference_number="HQ/AGM/SA&DM/AD/001",
+            defaults={
+                "subject": "Request for ECM Implementation Update",
+                "body_html": "<p><strong>ECM implementation update</strong></p><p>Please provide an update on rollout milestones.</p>",
+                "source": Correspondence.Source.INTERNAL,
+                "priority": Correspondence.Priority.HIGH,
+                "direction": Correspondence.Direction.UPWARD,
+                "status": Correspondence.Status.IN_PROGRESS,
+                "division": division,
+                "department": department,
+                "tags": ["ecm", "update"],
+                "created_by": gmict,
+                "current_approver": md,
+                "owning_office": owning_office,
+                "current_office": owning_office,
+                "received_date": date.today(),
+            },
+        )
+        CorrespondenceAttachment.objects.update_or_create(
+            correspondence=correspondence,
+            file_name="RolloutStatus.pdf",
+            defaults={"file_type": "application/pdf", "file_size": 204800, "file_url": ""},
+        )
+        CorrespondenceDistribution.objects.update_or_create(
+            correspondence=correspondence,
+            recipient_type=CorrespondenceDistribution.RecipientType.DIVISION,
+            division=division,
+            defaults={
+                "added_by": gmict,
+                "purpose": CorrespondenceDistribution.Purpose.ACTION,
+            },
+        )
+        if documents.get("primary"):
+            CorrespondenceDocumentLink.objects.update_or_create(
+                correspondence=correspondence,
+                document=documents["primary"],
+                defaults={"notes": "Reference rollout plan"},
+            )
+        if md:
+            Minute.objects.update_or_create(
+                correspondence=correspondence,
+                user=md,
+                step_number=1,
+                defaults={
+                    "minute_text": "Please escalate timeline issues and revert in 48 hours.",
+                    "action_type": Minute.ActionType.FORWARD,
+                    "direction": Minute.Direction.DOWNWARD,
+                    "grade_level": "EDCS",
+                    "acted_by_secretary": False,
+                    "acted_by_assistant": False,
+                    "from_office": owning_office,
+                },
+            )
+
+        edfa = users.get("edfa")
+        ict_office = offices.get("OFF_DIV_ICT")
+        edfa_office = offices.get("OFF_DIR_EDFA")
+        edfa_correspondence, _ = Correspondence.objects.update_or_create(
+            reference_number="HQ/AGM/SA&DM/AD/002",
+            defaults={
+                "subject": "FY2025 Capital Expenditure Review — Finance & Administration",
+                "body_html": (
+                    "<div style='font-family: Georgia, serif; max-width: 720px; margin: 0 auto;'>"
+                    "<p style='text-align:right;color:#555;font-size:13px;'>Internal Memo</p>"
+                    "<h2 style='color:#1a3a5c;margin:12px 0 4px;'>FY2025 Capital Expenditure Review</h2>"
+                    "<p style='color:#666;margin:0 0 20px;'>Finance &amp; Administration Directorate</p>"
+                    "<p><strong>To:</strong> Executive Director, Finance &amp; Administration</p>"
+                    "<p><strong>From:</strong> General Manager, ICT</p>"
+                    "<p><strong>Subject:</strong> Capex allocation review ahead of board submission</p>"
+                    "<hr style='margin:20px 0;border:none;border-top:1px solid #ddd;'/>"
+                    "<p>Please review the proposed capital expenditure allocations for Q3–Q4 "
+                    "before submission to the Managing Director and the Board.</p>"
+                    "<p><strong>Highlights for review:</strong></p>"
+                    "<ul>"
+                    "<li>Network infrastructure refresh (Lagos Port Complex)</li>"
+                    "<li>Enterprise storage and backup capacity uplift</li>"
+                    "<li>Endpoint security licence renewals</li>"
+                    "</ul>"
+                    "<p>Kindly approve or return with comments so Finance can finalise the pack.</p>"
+                    "<p style='margin-top:28px;'>Respectfully,<br/><strong>General Manager, ICT</strong></p>"
+                    "</div>"
+                ),
+                "source": Correspondence.Source.INTERNAL,
+                "priority": Correspondence.Priority.URGENT,
+                "direction": Correspondence.Direction.UPWARD,
+                "status": Correspondence.Status.IN_PROGRESS,
+                "division": divisions.get("div-finance"),
+                "department": departments.get("dept-accounts"),
+                "tags": ["capex", "finance", "approval"],
+                "created_by": gmict,
+                "current_approver": edfa,
+                "owning_office": ict_office,
+                "current_office": edfa_office,
+                "received_date": date.today() - timedelta(days=5),
+            },
+        )
+        if gmict and edfa:
+            Minute.objects.update_or_create(
+                correspondence=edfa_correspondence,
+                user=gmict,
+                step_number=1,
+                defaults={
+                    "minute_text": "Please review and approve the capex allocation before board submission.",
+                    "action_type": Minute.ActionType.FORWARD,
+                    "direction": Minute.Direction.UPWARD,
+                    "grade_level": "MSS1",
+                    "to_user": edfa,
+                    "purpose": "approval",
+                    "requires_response": True,
+                    "response_deadline": timezone.now() + timedelta(days=2),
+                    "from_office": ict_office,
+                },
+            )
+
+        self.stdout.write(self.style.SUCCESS("Correspondence records ensured."))
+        return {"primary": correspondence}
+
+    def _ensure_documents(
+        self,
+        users: dict[str, User],
+        divisions: dict[str, Division],
+        departments: dict[str, Department],
+    ):
+        division = divisions.get("div-ict")
+        department = departments.get("dept-ict-software")
+        author = users.get("gmict")
+
+        document, _ = Document.objects.update_or_create(
+            reference_number="NPA/ICT/2025/001",
+            defaults={
+                "title": "Enterprise ECM Rollout Plan",
+                "description": "High-level rollout plan for ECM implementation",
+                "document_type": Document.DocumentType.POLICY,
+                "status": Document.DocumentStatus.PUBLISHED,
+                "sensitivity": Document.Sensitivity.INTERNAL,
+                "author": author,
+                "division": division,
+                "department": department,
+                "tags": ["ecm", "strategy"],
+            },
+        )
+
+        DocumentVersion.objects.update_or_create(
+            document=document,
+            version_number=1,
+            defaults={
+                "file_name": "ecm-rollout-plan-v1.docx",
+                "file_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "file_size": 102400,
+                "content_html": "<h1>ECM Rollout Plan</h1><p>Initial roadmap.</p>",
+                "content_text": "ECM Rollout Plan - Initial roadmap.",
+                "summary": "Initial roadmap for the ECM rollout.",
+                "uploaded_by": author,
+            },
+        )
+
+        DocumentPermission.objects.update_or_create(
+            document=document,
+            access=DocumentPermission.AccessLevel.ADMIN,
+            defaults={},
+        )
+
+        md_user = users.get("md")
+        if md_user and not DocumentAccessLog.objects.filter(
+            document=document,
+            user=md_user,
+            action=DocumentAccessLog.AccessAction.VIEW,
+        ).exists():
+            DocumentAccessLog.objects.create(
+                document=document,
+                user=md_user,
+                action=DocumentAccessLog.AccessAction.VIEW,
+                sensitivity=document.sensitivity,
+            )
+
+        self.stdout.write(self.style.SUCCESS("Documents and related records ensured."))
+        return {"primary": document}
+    def _ensure_physical_tracking(
+        self,
+        users: dict[str, User],
+        correspondence_items: dict,
+        documents: dict,
+    ):
+        md_user = users.get("md")
+        gmict_user = users.get("gmict")
+
+        loc1, _ = Location.objects.update_or_create(
+            building="NPA Headquarters",
+            floor="Ground Floor",
+            room="Registry",
+            defaults={
+                "description": "Main registry for active correspondence files",
+                "is_active": True,
+            },
+        )
+        loc2, _ = Location.objects.update_or_create(
+            building="NPA Headquarters",
+            floor="2nd Floor",
+            room="Archive Room 201",
+            defaults={
+                "description": "Archived correspondence and completed case files",
+                "is_active": True,
+            },
+        )
+        loc3, _ = Location.objects.update_or_create(
+            building="NPA Annex",
+            floor="1st Floor",
+            room="Executive Office 104",
+            defaults={
+                "description": "Active documents for executive review",
+                "is_active": True,
+            },
+        )
+        self.stdout.write(self.style.SUCCESS("3 Location records ensured."))
+
+        phys1, _ = PhysicalDocument.objects.update_or_create(
+            tracking_number="NPA/PHYS/2025/001",
+            defaults={
+                "barcode": "NPA-BAR-0001",
+                "correspondence": correspondence_items.get("primary"),
+                "location": loc1,
+                "status": PhysicalDocument.Status.FILED,
+                "description": "ECM Implementation Contract - Signed Original",
+                "notes": "Original signed copy of ECM rollout contract",
+            },
+        )
+        phys2, _ = PhysicalDocument.objects.update_or_create(
+            tracking_number="NPA/PHYS/2025/002",
+            defaults={
+                "barcode": "NPA-BAR-0002",
+                "correspondence": correspondence_items.get("primary"),
+                "location": loc2,
+                "status": PhysicalDocument.Status.FILED,
+                "description": "Rollout Status Report - ECM Q1 2025",
+                "notes": "Hard copy of quarterly progress report",
+            },
+        )
+        phys3, _ = PhysicalDocument.objects.update_or_create(
+            tracking_number="NPA/PHYS/2025/003",
+            defaults={
+                "barcode": "NPA-BAR-0003",
+                "location": loc1,
+                "status": PhysicalDocument.Status.CHECKED_OUT if md_user else PhysicalDocument.Status.FILED,
+                "description": "ICT Infrastructure Audit Report 2024",
+                "checked_out_to": md_user,
+                "checked_out_at": timezone.now() - timezone.timedelta(days=2) if md_user else None,
+                "expected_return_at": timezone.now() + timezone.timedelta(days=5) if md_user else None,
+                "notes": "Checked out for MD review",
+            },
+        )
+        phys4, _ = PhysicalDocument.objects.update_or_create(
+            tracking_number="NPA/PHYS/2025/004",
+            defaults={
+                "barcode": "NPA-BAR-0004",
+                "location": loc3,
+                "status": PhysicalDocument.Status.FILED,
+                "description": "Digital Transformation Taskforce Charter",
+                "notes": "Original charter signed by MD",
+            },
+        )
+        phys5, _ = PhysicalDocument.objects.update_or_create(
+            tracking_number="NPA/PHYS/2025/005",
+            defaults={
+                "barcode": "NPA-BAR-0005",
+                "location": loc3,
+                "status": PhysicalDocument.Status.CHECKED_OUT if gmict_user else PhysicalDocument.Status.FILED,
+                "description": "Procurement Approval - ICT Equipment",
+                "checked_out_to": gmict_user,
+                "checked_out_at": timezone.now() - timezone.timedelta(days=1) if gmict_user else None,
+                "notes": "Taken for procurement review meeting",
+            },
+        )
+        self.stdout.write(self.style.SUCCESS("5 PhysicalDocument records ensured."))
+
+        primary_corr = correspondence_items.get("primary")
+        if primary_corr:
+            dispatch, _ = DispatchRecord.objects.update_or_create(
+                correspondence=primary_corr,
+                tracking_number="TRACK-001",
+                defaults={
+                    "dispatch_mode": DispatchRecord.DispatchMode.EMAIL,
+                    "dispatched_date": timezone.now().date(),
+                    "dispatched_by": gmict_user,
+                    "recipient_name": "Managing Director",
+                    "notes": "Dispatched via email for ECM update request",
+                },
+            )
+            self.stdout.write(self.style.SUCCESS(f"DispatchRecord ensured: {dispatch.tracking_number}"))
+
+            if md_user:
+                dispatch.acknowledged_date = timezone.now().date()
+                dispatch.acknowledged_by = md_user
+                dispatch.save(update_fields=["acknowledged_date", "acknowledged_by"])
+                self.stdout.write(self.style.SUCCESS(f"DispatchRecord acknowledged: {dispatch.tracking_number}"))
+
+        foia1, _ = FOIARequest.objects.update_or_create(
+            request_number="FOIA/2025/001",
+            defaults={
+                "requester_name": "Chinedu Okeke",
+                "requester_email": "chinedu.okeke@example.com",
+                "requester_phone": "+234-802-555-0101",
+                "organization": "Transparency International Nigeria",
+                "description_of_documents": "Request for port concession agreements for Lagos Port Complex (2015-2025)",
+                "request_details": "Seeking copies of all concession agreements, amendments, and related correspondence.",
+                "format_preference": FOIARequest.FormatPreference.ELECTRONIC,
+                "status": FOIARequest.Status.SUBMITTED,
+                "received_date": timezone.now().date() - timezone.timedelta(days=5),
+                "assigned_to": gmict_user,
+            },
+        )
+
+        foia2, _ = FOIARequest.objects.update_or_create(
+            request_number="FOIA/2025/002",
+            defaults={
+                "requester_name": "Fatima Usman",
+                "requester_email": "fusman@legal-aid.ng",
+                "organization": "Legal Aid Council of Nigeria",
+                "description_of_documents": "Request for environmental impact assessments for port expansion projects (2020-2024)",
+                "request_details": "Requesting EIA reports for Tin Can Island and Onne port expansion projects.",
+                "format_preference": FOIARequest.FormatPreference.ELECTRONIC,
+                "status": FOIARequest.Status.IN_PROCESSING,
+                "received_date": timezone.now().date() - timezone.timedelta(days=3),
+                "assigned_to": gmict_user,
+                "acknowledged_date": timezone.now().date() - timezone.timedelta(days=2),
+            },
+        )
+
+        foia3, _ = FOIARequest.objects.update_or_create(
+            request_number="FOIA/2025/003",
+            defaults={
+                "requester_name": "Daily Trust Newspaper",
+                "requester_email": "editorial@dailytrust.ng",
+                "requester_phone": "+234-803-200-3000",
+                "organization": "Daily Trust Newspapers",
+                "description_of_documents": "Request for NPA annual budget performance reports (2023 and 2024)",
+                "request_details": "Requesting approved budget performance reports for FY2023 and FY2024.",
+                "format_preference": FOIARequest.FormatPreference.ELECTRONIC,
+                "status": FOIARequest.Status.RESPONDED,
+                "received_date": timezone.now().date() - timezone.timedelta(days=14),
+                "assigned_to": None,
+                "acknowledged_date": timezone.now().date() - timezone.timedelta(days=12),
+                "response_date": timezone.now().date() - timezone.timedelta(days=1),
+            },
+        )
+        self.stdout.write(self.style.SUCCESS("3 FOIARequest records ensured."))
+
+        if gmict_user:
+            FOIANote.objects.update_or_create(
+                foia_request=foia1,
+                user=gmict_user,
+                defaults={
+                    "note": "This request appears to cover a wide scope. Recommend seeking legal guidance on potential exemptions before releasing documents.",
+                    "is_internal": True,
+                },
+            )
+        FOIANote.objects.update_or_create(
+            foia_request=foia2,
+            user=None,
+            defaults={
+                "note": "Acknowledged and assigned to environmental compliance unit. Gather EIA reports from Engineering Division.",
+                "is_internal": True,
+            },
+        )
+
+        dms_doc = documents.get("primary")
+        if dms_doc:
+            FOIARequestDocument.objects.update_or_create(
+                foia_request=foia3,
+                document=dms_doc,
+                defaults={
+                    "is_response": True,
+                    "added_by": users.get("md"),
+                },
+            )
+            self.stdout.write(self.style.SUCCESS("1 FOIARequestDocument record ensured."))
     def _ensure_project_cases(
         self,
         users: dict[str, User],
@@ -966,46 +672,15 @@ class Command(BaseCommand):
         audit_form = deliveries_form
         payment_form = bills_form
 
-        # Get required divisions and offices
-        engineering_division = None
-        audit_division = None
-        finance_division = None
-        procurement_department = None
-
-        for div in divisions.values():
-            if "engineering" in div.name.lower() or "marine" in div.name.lower():
-                engineering_division = div
-            elif "audit" in div.name.lower():
-                audit_division = div
-            elif "finance" in div.name.lower():
-                finance_division = div
-
-        for dept in departments.values():
-            if "procurement" in dept.name.lower():
-                procurement_department = dept
-
-        # Use first available division/department if specific ones not found
-        if not engineering_division:
-            engineering_division = list(divisions.values())[0] if divisions else None
-        if not audit_division:
-            audit_division = list(divisions.values())[0] if divisions else None
-        if not finance_division:
-            finance_division = list(divisions.values())[0] if divisions else None
-        if not procurement_department:
-            procurement_department = list(departments.values())[0] if departments else None
-
-        # Get offices
-        engineering_office = offices.get("office-engineering") or Office.objects.filter(
-            division=engineering_division
-        ).first() if engineering_division else None
-        audit_office = offices.get("office-audit") or Office.objects.filter(
-            division=audit_division
-        ).first() if audit_division else None
-
-        # Get users
-        engineering_user = users.get("user-gm-engineering") or users.get("gmict") or list(users.values())[0]
-        audit_user = users.get("user-gm-audit") or list(users.values())[0]
-        finance_user = users.get("user-gm-finance") or list(users.values())[0]
+        engineering_division = divisions.get("div-engineering")
+        audit_division = divisions.get("div-audit")
+        finance_division = divisions.get("div-finance")
+        procurement_department = departments.get("dept-ports-eng")
+        engineering_office = offices.get("OFF_DIV_ENGINEERING")
+        audit_office = offices.get("OFF_DIV_AUDIT")
+        engineering_user = users.get("engineering_gm")
+        audit_user = users.get("audit_gm")
+        finance_user = users.get("finance_gm")
 
         # Case 1: Wharf Rehabilitation (Lagos Port) - from user's design
         case1, created1 = Case.objects.update_or_create(
@@ -1431,7 +1106,7 @@ class Command(BaseCommand):
                         "contractor_address": "Lagos, Nigeria",
                         "contract_sum": 2450000000,
                         "award_ref": "NPA/PROC/CON/021",
-                        "project_manager": engineering_user.get_full_name() or engineering_user.username,
+                        "project_manager": self._staff_name(engineering_user),
                         "audit_assignment": "Routine project monitoring for payment clearance",
                         "attach_boq": True,
                         "check_boq_extent": True,
@@ -1495,7 +1170,7 @@ class Command(BaseCommand):
                         I confirm that the above information is true and accurate.
                     </p>
                     <p style="margin-top: 30px;">
-                        <strong>Name:</strong> {engineering_user.get_full_name() or engineering_user.username}<br>
+                        <strong>Name:</strong> {self._staff_name(engineering_user)}<br>
                         <strong>Designation:</strong> General Manager, Engineering<br>
                         <strong>Date:</strong> May 18, 2025
                     </p>
@@ -1631,7 +1306,7 @@ class Command(BaseCommand):
                 
                 <div style="margin-top: 40px; padding: 25px; background: #f5f5f5; border: 1px solid #ddd;">
                     <h3 style="margin-top: 0;">APPROVALS</h3>
-                    <p><strong>Audit Officer:</strong> {audit_user.get_full_name() or audit_user.username}</p>
+                    <p><strong>Audit Officer:</strong> {self._staff_name(audit_user)}</p>
                     <p style="margin-top: 20px;"><strong>GM Audit Approval:</strong> Pending</p>
                 </div>
             </div>
@@ -1755,7 +1430,7 @@ class Command(BaseCommand):
                         "contractor_name": "RoadWorks Nigeria Ltd",
                         "contract_sum": 1800000000,
                         "award_ref": "NPA/PROC/CON/045",
-                        "project_manager": engineering_user.get_full_name() or engineering_user.username,
+                        "project_manager": self._staff_name(engineering_user),
                         "comments": "Final asphalt layer pending due to weather conditions.",
                         "observation": "Partial completion verified on site.",
                         "recommendation": "Hold final payment until asphalt layer is complete.",
@@ -1819,7 +1494,7 @@ class Command(BaseCommand):
                         I confirm that the above information is true and accurate.
                     </p>
                     <p style="margin-top: 30px;">
-                        <strong>Name:</strong> {engineering_user.get_full_name() or engineering_user.username}<br>
+                        <strong>Name:</strong> {self._staff_name(engineering_user)}<br>
                         <strong>Designation:</strong> General Manager, Engineering<br>
                         <strong>Date:</strong> May 20, 2025
                     </p>
@@ -1902,7 +1577,7 @@ class Command(BaseCommand):
                         "contractor_name": "XYZ Construction Ltd",
                         "contract_sum": 950000000,
                         "award_ref": "NPA/PROC/CON/088",
-                        "project_manager": engineering_user.get_full_name() or engineering_user.username,
+                        "project_manager": self._staff_name(engineering_user),
                         "attach_boq": True,
                         "check_boq_extent": True,
                         "review_unit_price": True,
@@ -2021,8 +1696,8 @@ class Command(BaseCommand):
                 
                 <div style="margin-top: 40px; padding: 25px; background: #f5f5f5; border: 1px solid #ddd;">
                     <h3 style="margin-top: 0;">APPROVALS</h3>
-                    <p><strong>Audit Officer:</strong> {audit_user.get_full_name() or audit_user.username}</p>
-                    <p><strong>GM Audit:</strong> {audit_user.get_full_name() or audit_user.username} ✓</p>
+                    <p><strong>Audit Officer:</strong> {self._staff_name(audit_user)}</p>
+                    <p><strong>GM Audit:</strong> {self._staff_name(audit_user)} ✓</p>
                 </div>
             </div>
             """
@@ -2085,206 +1760,269 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(f'Project cases ensured. Total cases: {total_cases}')
         )
+    def _ensure_support_content(self, users: dict[str, User | None]):
+        HelpGuide.objects.update_or_create(
+            slug="dms-overview",
+            defaults={
+                "title": "Understanding the Document Management Workspace",
+                "category": "dms",
+                "audience": "All Staff",
+                "summary": "Learn how to create, search, and collaborate on documents.",
+                "content": "## Creating Documents\nUse the New Document button...",
+                "tags": ["documents", "collaboration"],
+            },
+        )
 
-    def _ensure_physical_tracking(
-        self,
-        users: dict[str, User],
-        correspondence_items: dict,
-        documents: dict,
-    ):
-        md_user = users.get("md") or users.get("user-md")
-        gmict_user = users.get("gmict") or users.get("user-gm-ict")
-        pamd_user = users.get("pamd") or users.get("user-pa-md")
-        superadmin_user = users.get("superadmin")
+        FaqEntry.objects.update_or_create(
+            question="How do I request access to a sensitive document?",
+            defaults={
+                "answer": "Submit a support ticket with document reference.",
+                "category": "dms",
+                "order": 1,
+                "tags": ["access", "permissions"],
+            },
+        )
 
-        loc1, _ = Location.objects.update_or_create(
-            building="NPA Headquarters",
-            floor="Ground Floor",
-            room="Registry",
-            defaults={
-                "description": "Main registry for active correspondence files",
-                "is_active": True,
-            },
-        )
-        loc2, _ = Location.objects.update_or_create(
-            building="NPA Headquarters",
-            floor="2nd Floor",
-            room="Archive Room 201",
-            defaults={
-                "description": "Archived correspondence and completed case files",
-                "is_active": True,
-            },
-        )
-        loc3, _ = Location.objects.update_or_create(
-            building="NPA Annex",
-            floor="1st Floor",
-            room="Executive Office 104",
-            defaults={
-                "description": "Active documents for executive review",
-                "is_active": True,
-            },
-        )
-        self.stdout.write(self.style.SUCCESS("3 Location records ensured."))
-
-        phys1, _ = PhysicalDocument.objects.update_or_create(
-            tracking_number="NPA/PHYS/2025/001",
-            defaults={
-                "barcode": "NPA-BAR-0001",
-                "correspondence": correspondence_items.get("primary"),
-                "location": loc1,
-                "status": PhysicalDocument.Status.FILED,
-                "description": "ECM Implementation Contract - Signed Original",
-                "notes": "Original signed copy of ECM rollout contract",
-            },
-        )
-        phys2, _ = PhysicalDocument.objects.update_or_create(
-            tracking_number="NPA/PHYS/2025/002",
-            defaults={
-                "barcode": "NPA-BAR-0002",
-                "correspondence": correspondence_items.get("primary"),
-                "location": loc2,
-                "status": PhysicalDocument.Status.FILED,
-                "description": "Rollout Status Report - ECM Q1 2025",
-                "notes": "Hard copy of quarterly progress report",
-            },
-        )
-        phys3, _ = PhysicalDocument.objects.update_or_create(
-            tracking_number="NPA/PHYS/2025/003",
-            defaults={
-                "barcode": "NPA-BAR-0003",
-                "location": loc1,
-                "status": PhysicalDocument.Status.CHECKED_OUT,
-                "description": "ICT Infrastructure Audit Report 2024",
-                "checked_out_to": md_user,
-                "checked_out_at": timezone.now() - timezone.timedelta(days=2),
-                "expected_return_at": timezone.now() + timezone.timedelta(days=5),
-                "notes": "Checked out for MD review",
-            },
-        )
-        phys4, _ = PhysicalDocument.objects.update_or_create(
-            tracking_number="NPA/PHYS/2025/004",
-            defaults={
-                "barcode": "NPA-BAR-0004",
-                "location": loc3,
-                "status": PhysicalDocument.Status.FILED,
-                "description": "Digital Transformation Taskforce Charter",
-                "notes": "Original charter signed by MD",
-            },
-        )
-        phys5, _ = PhysicalDocument.objects.update_or_create(
-            tracking_number="NPA/PHYS/2025/005",
-            defaults={
-                "barcode": "NPA-BAR-0005",
-                "location": loc3,
-                "status": PhysicalDocument.Status.CHECKED_OUT,
-                "description": "Procurement Approval - ICT Equipment",
-                "checked_out_to": gmict_user,
-                "checked_out_at": timezone.now() - timezone.timedelta(days=1),
-                "notes": "Taken for procurement review meeting",
-            },
-        )
-        self.stdout.write(self.style.SUCCESS("5 PhysicalDocument records ensured."))
-
-        primary_corr = correspondence_items.get("primary")
-        if primary_corr:
-            dispatch, _ = DispatchRecord.objects.update_or_create(
-                correspondence=primary_corr,
-                tracking_number="TRACK-001",
+        support_author = users.get("gmict")
+        if support_author:
+            SupportTicket.objects.update_or_create(
+                subject="Can we enable dark mode for the ECM portal?",
+                created_by=support_author,
                 defaults={
-                    "dispatch_mode": DispatchRecord.DispatchMode.EMAIL,
-                    "dispatched_date": timezone.now().date(),
-                    "dispatched_by": gmict_user,
-                    "recipient_name": "Managing Director",
-                    "notes": "Dispatched via email for ECM update request",
+                    "description": "Requesting dark theme availability across correspondence module.",
+                    "priority": SupportTicket.Priority.MEDIUM,
+                    "status": SupportTicket.Status.OPEN,
+                    "assigned_to": None,
                 },
             )
-            self.stdout.write(self.style.SUCCESS(f"DispatchRecord ensured: {dispatch.tracking_number}"))
 
-            dispatch.acknowledged_date = timezone.now().date()
-            dispatch.acknowledged_by = md_user or superadmin_user
-            dispatch.save(update_fields=["acknowledged_date", "acknowledged_by"])
-            self.stdout.write(self.style.SUCCESS(f"DispatchRecord acknowledged: {dispatch.tracking_number}"))
+        self.stdout.write(self.style.SUCCESS("Support content ensured."))
+    def _ensure_workflows(self, users: dict[str, User], correspondence_items):
+        """
+        Create workflow templates following NPA organizational hierarchy:
 
-        foia1, _ = FOIARequest.objects.update_or_create(
-            request_number="FOIA/2025/001",
-            defaults={
-                "requester_name": "Chinedu Okeke",
-                "requester_email": "chinedu.okeke@example.com",
-                "requester_phone": "+234-802-555-0101",
-                "organization": "Transparency International Nigeria",
-                "description_of_documents": "Request for port concession agreements for Lagos Port Complex (2015-2025)",
-                "request_details": "Seeking copies of all concession agreements, amendments, and related correspondence.",
-                "format_preference": FOIARequest.FormatPreference.ELECTRONIC,
-                "status": FOIARequest.Status.SUBMITTED,
-                "received_date": timezone.now().date() - timezone.timedelta(days=5),
-                "assigned_to": gmict_user,
+        📊 DIRECTORATE (4)
+           └─ 🏢 ED/MD Office (4)
+           └─ 📂 DIVISION (28)
+                └─ 👔 GM Office (28)
+                └─ 📄 DEPARTMENT (57)
+                     └─ 👤 AGM Office (57)
+                     └─ 👥 Officers & Staff
+        """
+        md_user = users.get("md")
+
+        # Keep a tight catalog: segment templates that are already covered by a
+        # full chain (directorate / executive / parallel / FYI) are omitted.
+        WORKFLOW_TEMPLATES = [
+            {
+                "slug": "upward-approval-full",
+                "name": "Standard Upward Approval (Full Chain)",
+                "description": "Full approval chain from Officer up to MD. Use for high-priority items requiring MD attention.",
+                "steps": [
+                    {"order": 1, "title": "AGM Review", "required_role": "Assistant General Manager", "required_grade_level": "MSS2"},
+                    {"order": 2, "title": "GM Approval", "required_role": "General Manager", "required_grade_level": "MSS1"},
+                    {"order": 3, "title": "ED Approval", "required_role": "Executive Director", "required_grade_level": "EDCS"},
+                    {"order": 4, "title": "MD Final Approval", "required_role": "Managing Director", "required_grade_level": "MDCS"},
+                ],
             },
-        )
-
-        foia2, _ = FOIARequest.objects.update_or_create(
-            request_number="FOIA/2025/002",
-            defaults={
-                "requester_name": "Fatima Usman",
-                "requester_email": "fusman@legal-aid.ng",
-                "organization": "Legal Aid Council of Nigeria",
-                "description_of_documents": "Request for environmental impact assessments for port expansion projects (2020-2024)",
-                "request_details": "Requesting EIA reports for Tin Can Island and Onne port expansion projects.",
-                "format_preference": FOIARequest.FormatPreference.ELECTRONIC,
-                "status": FOIARequest.Status.IN_PROCESSING,
-                "received_date": timezone.now().date() - timezone.timedelta(days=3),
-                "assigned_to": superadmin_user or gmict_user,
-                "acknowledged_date": timezone.now().date() - timezone.timedelta(days=2),
+            {
+                "slug": "departmental-approval",
+                "name": "Departmental Review (AGM → GM → MD)",
+                "description": "Departmental review chain. The GM reviews; the MD records the approval.",
+                "steps": [
+                    {"order": 1, "title": "AGM Review", "required_role": "Assistant General Manager", "required_grade_level": "MSS2"},
+                    {"order": 2, "title": "GM Review", "required_role": "General Manager", "required_grade_level": "MSS1"},
+                    {"order": 3, "title": "MD Approval", "required_role": "Managing Director", "required_grade_level": "MDCS"},
+                ],
             },
-        )
-
-        foia3, _ = FOIARequest.objects.update_or_create(
-            request_number="FOIA/2025/003",
-            defaults={
-                "requester_name": "Daily Trust Newspaper",
-                "requester_email": "editorial@dailytrust.ng",
-                "requester_phone": "+234-803-200-3000",
-                "organization": "Daily Trust Newspapers",
-                "description_of_documents": "Request for NPA annual budget performance reports (2023 and 2024)",
-                "request_details": "Requesting approved budget performance reports for FY2023 and FY2024.",
-                "format_preference": FOIARequest.FormatPreference.ELECTRONIC,
-                "status": FOIARequest.Status.RESPONDED,
-                "received_date": timezone.now().date() - timezone.timedelta(days=14),
-                "assigned_to": pamd_user,
-                "acknowledged_date": timezone.now().date() - timezone.timedelta(days=12),
-                "response_date": timezone.now().date() - timezone.timedelta(days=1),
+            {
+                "slug": "downward-assignment",
+                "name": "Downward Assignment (Full Chain)",
+                "description": "Assignment flow from MD down to AGM level.",
+                "steps": [
+                    {"order": 1, "title": "MD Assignment", "required_role": "Managing Director", "required_grade_level": "MDCS"},
+                    {"order": 2, "title": "ED Assignment", "required_role": "Executive Director", "required_grade_level": "EDCS"},
+                    {"order": 3, "title": "GM Assignment", "required_role": "General Manager", "required_grade_level": "MSS1"},
+                    {"order": 4, "title": "AGM Treatment", "required_role": "Assistant General Manager", "required_grade_level": "MSS2"},
+                ],
             },
-        )
-        self.stdout.write(self.style.SUCCESS("3 FOIARequest records ensured."))
-
-        FOIANote.objects.update_or_create(
-            foia_request=foia1,
-            user=gmict_user,
-            defaults={
-                "note": "This request appears to cover a wide scope. Recommend seeking legal guidance on potential exemptions before releasing documents.",
-                "is_internal": True,
+            {
+                "slug": "urgent-md-action",
+                "name": "Urgent MD Action",
+                "description": "Direct to MD for immediate attention. Bypasses intermediate levels.",
+                "steps": [
+                    {"order": 1, "title": "MD Review & Action", "required_role": "Managing Director", "required_grade_level": "MDCS"},
+                ],
             },
-        )
-        FOIANote.objects.update_or_create(
-            foia_request=foia2,
-            user=pamd_user,
-            defaults={
-                "note": "Acknowledged and assigned to environmental compliance unit. Gather EIA reports from Engineering Division.",
-                "is_internal": True,
+            {
+                "slug": "md-directorate-approval",
+                "name": "MD Directorate Approval (AGM → GM → MD)",
+                "description": "For divisions under MD Directorate (ICT, Legal, Audit, etc.). Skips ED level since GM reports directly to MD.",
+                "steps": [
+                    {"order": 1, "title": "AGM Review", "required_role": "Assistant General Manager", "required_grade_level": "MSS2"},
+                    {"order": 2, "title": "GM Approval", "required_role": "General Manager", "required_grade_level": "MSS1"},
+                    {"order": 3, "title": "MD Approval", "required_role": "Managing Director", "required_grade_level": "MDCS"},
+                ],
             },
-        )
-        self.stdout.write(self.style.SUCCESS("2 FOIANote records ensured."))
+            {
+                "slug": "md-directorate-assignment",
+                "name": "MD Directorate Assignment (MD → GM → AGM)",
+                "description": "Downward assignment for MD Directorate. MD assigns directly to GM.",
+                "steps": [
+                    {"order": 1, "title": "MD Assignment", "required_role": "Managing Director", "required_grade_level": "MDCS"},
+                    {"order": 2, "title": "GM Assignment", "required_role": "General Manager", "required_grade_level": "MSS1"},
+                    {"order": 3, "title": "AGM Treatment", "required_role": "Assistant General Manager", "required_grade_level": "MSS2"},
+                ],
+            },
+        ]
 
-        dms_doc = documents.get("primary")
-        if dms_doc:
-            FOIARequestDocument.objects.update_or_create(
-                foia_request=foia3,
-                document=dms_doc,
+        RETIRED_WORKFLOW_SLUGS = (
+            "directorate-approval",
+            "executive-approval",
+            "parallel-review",
+            "for-information-only",
+        )
+        retired, _ = WorkflowTemplate.objects.filter(slug__in=RETIRED_WORKFLOW_SLUGS).delete()
+        if retired:
+            self.stdout.write(f"  Retired overlapping workflow templates ({retired} rows)")
+
+        # Create or update each workflow template
+        for wf_data in WORKFLOW_TEMPLATES:
+            template, created = WorkflowTemplate.objects.update_or_create(
+                slug=wf_data["slug"],
                 defaults={
-                    "is_response": True,
-                    "added_by": pamd_user,
+                    "name": wf_data["name"],
+                    "description": wf_data["description"],
+                    "applies_to": WorkflowTemplate.AppliesTo.CORRESPONDENCE,
+                    "is_active": True,
+                    "created_by": md_user,
                 },
             )
-            self.stdout.write(self.style.SUCCESS("1 FOIARequestDocument record ensured."))
+
+            # Create or update steps
+            for step_data in wf_data["steps"]:
+                WorkflowStep.objects.update_or_create(
+                    template=template,
+                    order=step_data["order"],
+                    defaults={
+                        "title": step_data["title"],
+                        "required_role": step_data.get("required_role", ""),
+                        "required_grade_level": step_data.get("required_grade_level", ""),
+                        "requires_all_assistants": step_data.get("requires_all_assistants", False),
+                    },
+                )
+
+            action = "Created" if created else "Updated"
+            self.stdout.write(f"  {action}: {wf_data['name']} ({len(wf_data['steps'])} steps)")
+
+        # Create a sample approval task using MD Directorate workflow
+        md_template = WorkflowTemplate.objects.filter(slug="md-directorate-approval").first()
+        if md_template and correspondence_items.get("primary") and md_user:
+            step1 = md_template.steps.first()
+            task, _ = ApprovalTask.objects.update_or_create(
+                template=md_template,
+                step=step1,
+                correspondence=correspondence_items["primary"],
+                assignee=md_user,
+                defaults={
+                    "status": ApprovalTask.Status.IN_PROGRESS,
+                    "remarks": "Sample task for demonstration",
+                },
+            )
+
+            TaskAction.objects.update_or_create(
+                task=task,
+                action=TaskAction.Action.ASSIGNED,
+                defaults={
+                    "actor": users.get("gmict"),
+                    "notes": "Task created and assigned",
+                },
+            )
+
+        self.stdout.write(self.style.SUCCESS(f"Workflow templates ensured: {len(WORKFLOW_TEMPLATES)} templates"))
+
+    @staticmethod
+    def _nominal_roll_office_users(offices: dict[str, Office]) -> dict[str, User]:
+        """Return real nominal-roll principals for offices declared in org data."""
+        users = {}
+        for code, office in offices.items():
+            if code != office.code:
+                continue
+            membership = (
+                OfficeMembership.objects.filter(
+                    office=office,
+                    is_active=True,
+                    assignment_role=OfficeMembership.AssignmentRole.PRINCIPAL,
+                    user__is_active=True,
+                    user__is_superuser=False,
+                    user__employee_id__isnull=False,
+                )
+                .exclude(user__employee_id="")
+                .select_related("user")
+                .order_by("user__username")
+                .first()
+            )
+            if membership:
+                users[code] = membership.user
+        return users
+
+    @staticmethod
+    def _staff_name(user: User | None) -> str:
+        return (user.get_full_name() or user.username) if user else ""
+
+    @staticmethod
+    def _demo_authors(office_users: dict[str, User]) -> dict[str, User | None]:
+        """Map sample roles only to real staff already assigned to named offices."""
+        return {
+            "md": office_users.get("OFF_MD"),
+            "edfa": office_users.get("OFF_DIR_EDFA"),
+            "gmict": office_users.get("OFF_DIV_ICT"),
+            "engineering_gm": office_users.get("OFF_DIV_ENGINEERING"),
+            "audit_gm": office_users.get("OFF_DIV_AUDIT"),
+            "finance_gm": office_users.get("OFF_DIV_FINANCE"),
+        }
+
+    def _assign_org_leadership(self, data, directorates, divisions, departments, office_users):
+        declared_offices = data.get("OFFICES", [])
+        def assign(unit_data, units, field, office_data):
+            unit = units.get(unit_data["id"])
+            if unit:
+                user = office_users.get(office_data["code"]) if office_data else None
+                setattr(unit, field, user)
+                unit.save(update_fields=[field])
+
+        for directorate_data in data.get("DIRECTORATES", []):
+            office_data = next(
+                (
+                    office for office in declared_offices
+                    if office.get("directorateId") == directorate_data["id"]
+                    and not office.get("divisionId")
+                    and not office.get("departmentId")
+                ),
+                None,
+            )
+            assign(directorate_data, directorates, "executive_director", office_data)
+
+        for division_data in data.get("DIVISIONS", []):
+            office_data = next(
+                (
+                    office for office in declared_offices
+                    if office.get("divisionId") == division_data["id"]
+                    and not office.get("departmentId")
+                ),
+                None,
+            )
+            assign(division_data, divisions, "general_manager", office_data)
+
+        for department_data in data.get("DEPARTMENTS", []):
+            office_data = next(
+                (
+                    office for office in declared_offices
+                    if office.get("departmentId") == department_data["id"]
+                ),
+                None,
+            )
+            assign(department_data, departments, "head_of_department", office_data)
 
     def _ensure_drm_policies(self):
         self.stdout.write(self.style.MIGRATE_HEADING("Ensuring DRM policies"))
@@ -2361,7 +2099,7 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(f"{len(policies_data)} DRM policies ensured."))
 
-    def _ensure_case_templates(self, users):
+    def _ensure_case_templates(self):
         """Seed default case templates."""
         self.stdout.write(self.style.MIGRATE_HEADING("Ensuring case templates"))
         templates = [
@@ -2666,10 +2404,6 @@ class Command(BaseCommand):
                 },
             },
         ]
-        try:
-            user = User.objects.filter(is_superuser=True).first()
-        except Exception:
-            user = None
         for data in templates:
             obj, created = CaseTemplate.objects.get_or_create(
                 slug=data["slug"],
@@ -2680,7 +2414,7 @@ class Command(BaseCommand):
                     "default_priority": data["default_priority"],
                     "structure": data["structure"],
                     "is_active": True,
-                    "created_by": user,
+                    "created_by": None,
                 },
             )
             self.stdout.write(f"  {'Created' if created else 'Already exists'}: {obj.name}")

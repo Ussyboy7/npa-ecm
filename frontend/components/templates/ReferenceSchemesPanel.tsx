@@ -23,17 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { LoadingState } from "@/components/shared/LoadingState";
 import { ListRowCard } from "@/components/shared/ListRowCard";
@@ -134,6 +124,7 @@ export function ReferenceSchemesPanel({
   const [editing, setEditing] = useState<ReferenceScheme | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [actionPortalTarget, setActionPortalTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -454,9 +445,9 @@ export function ReferenceSchemesPanel({
                     leading={
                       <div className={cn(correspondenceQueueLeadingBoxClass, "p-1.5", "bg-primary/10")}>
                         {scheme.scope_type === "directorate" ? (
-                          <Building2 className={cn(correspondenceQueueLeadingIconClass, "text-primary")} />
+                          <Building2 className={cn(correspondenceQueueLeadingIconClass, "text-primary-text")} />
                         ) : (
-                          <Network className={cn(correspondenceQueueLeadingIconClass, "text-primary")} />
+                          <Network className={cn(correspondenceQueueLeadingIconClass, "text-primary-text")} />
                         )}
                       </div>
                     }
@@ -754,31 +745,9 @@ export function ReferenceSchemesPanel({
           <DialogFooter className="items-center justify-between gap-2 sm:justify-between">
             <div>
               {editing ? (
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm" className="text-destructive">
-                      <Trash2 className="mr-1 h-4 w-4" /> Delete
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete this reference scheme?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Numbers already issued stay on their records. The counter for this unit
-                        will be removed.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={handleDelete}
-                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                      >
-                        Delete scheme
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDeleteConfirmOpen(true)}>
+                  <Trash2 className="mr-1 h-4 w-4" /> Delete
+                </Button>
               ) : null}
             </div>
             <div className="flex gap-2">
@@ -792,6 +761,16 @@ export function ReferenceSchemesPanel({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+        title="Delete this reference scheme?"
+        description="Numbers already issued stay on their records. The counter for this unit will be removed."
+        confirmLabel="Delete scheme"
+        tone="destructive"
+        preventClose
+        onConfirm={() => void handleDelete()}
+      />
     </div>
   );
 }

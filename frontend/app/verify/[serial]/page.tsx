@@ -87,7 +87,7 @@ export default function VerifyPage() {
               <div className="relative">
                 <div className="animate-spin h-16 w-16 border-4 border-primary/20 border-t-primary rounded-full" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <Shield className="h-6 w-6 text-primary" />
+                  <Shield className="h-6 w-6 text-primary-text" />
                 </div>
               </div>
               <div className="text-center space-y-2">

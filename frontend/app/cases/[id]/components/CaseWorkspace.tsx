@@ -104,7 +104,7 @@ export function CaseWorkspace({
                 "group relative w-1.5 flex-shrink-0 bg-transparent",
                 "hover:bg-primary/15 active:bg-primary/25",
                 "transition-colors motion-reduce:transition-none",
-                "outline-none focus-visible:bg-primary/20",
+                "focus-visible:bg-primary/20",
               )}
               aria-label="Resize case file and details panels"
             >

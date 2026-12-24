@@ -233,6 +233,7 @@ class MinuteSerializer(serializers.ModelSerializer):
 
     can_be_edited = serializers.SerializerMethodField()
     can_be_recalled = serializers.SerializerMethodField()
+    recalled_by_name = serializers.SerializerMethodField()
     is_dispatched = serializers.SerializerMethodField()
     is_acknowledged = serializers.SerializerMethodField()
     seal_data = serializers.SerializerMethodField()
@@ -312,6 +313,7 @@ class MinuteSerializer(serializers.ModelSerializer):
             "is_recalled",
             "recalled_at",
             "recall_reason",
+            "recalled_by_name",
             "can_be_recalled",
             # Per-minute dispatch/acknowledge lifecycle
             "is_dispatched",
@@ -391,6 +393,24 @@ class MinuteSerializer(serializers.ModelSerializer):
     def get_can_be_recalled(self, obj):
         """Check if minute can still be recalled."""
         return obj.can_be_recalled()
+
+    def get_recalled_by_name(self, obj):
+        """Who recalled this minute, read back from its recall audit entry."""
+        if not (obj.is_recalled or obj.recalled_at):
+            return None
+        from audit.models import ActivityLog
+
+        entry = (
+            ActivityLog.objects.filter(
+                action="minute_recalled", metadata__minute_id=str(obj.id)
+            )
+            .select_related("user")
+            .order_by("-timestamp")
+            .first()
+        )
+        if entry is None or entry.user is None:
+            return None
+        return entry.user.get_full_name() or entry.user.username
 
     def get_is_dispatched(self, obj):
         """Check if minute has been dispatched."""
@@ -500,6 +520,17 @@ class MinuteSerializer(serializers.ModelSerializer):
                 f"/api/v1/accounts/seal/signature-image/{seal.serial_number}/"
             )
         
+        revoked_at = seal.invalidated_at
+        revoked_reason = seal.invalidated_reason
+        if obj.is_recalled:
+            # A recall withdraws the approval even if an older row never had its
+            # seal invalidated, so the thread must never call it sealed.
+            revoked_at = revoked_at or obj.recalled_at
+            revoked_reason = revoked_reason or "Approval recalled"
+            is_valid = False
+        else:
+            is_valid = seal.is_valid
+
         return {
             "id": str(seal.id),
             "serial_number": seal.serial_number,
@@ -508,7 +539,9 @@ class MinuteSerializer(serializers.ModelSerializer):
             "office_name": seal.office_name,
             "office_title": seal.office_title,
             "sealed_at": seal.sealed_at.isoformat() if seal.sealed_at else None,
-            "is_valid": seal.is_valid,
+            "is_valid": is_valid,
+            "invalidated_at": revoked_at.isoformat() if revoked_at else None,
+            "invalidated_reason": revoked_reason,
             "seal_image_url": seal_image_url,
             "signature_image_url": signature_image_url,
         }
@@ -594,6 +627,7 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
     acting_original_approver_id = serializers.PrimaryKeyRelatedField(
         source="acting_original_approver", read_only=True
     )
+    acting_user_id = serializers.SerializerMethodField()
     acting_principal_name = serializers.SerializerMethodField()
     is_acting_seat = serializers.SerializerMethodField()
     parent_correspondence = serializers.SerializerMethodField()
@@ -646,6 +680,7 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
     is_external = serializers.SerializerMethodField()
     routing_metadata = serializers.SerializerMethodField()
     parallel_branches = serializers.SerializerMethodField()
+    my_parallel_branch = serializers.SerializerMethodField()
     related_responses = serializers.SerializerMethodField()
     can_take_initial_action = serializers.SerializerMethodField()
     is_read = serializers.BooleanField(read_only=True)
@@ -771,6 +806,7 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
             "can_take_initial_action",
             "acting_appointment_id",
             "acting_original_approver_id",
+            "acting_user_id",
             "acting_principal_name",
             "is_acting_seat",
             "linked_document_ids",
@@ -799,6 +835,7 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
             "active_parallel_branches",
             "completed_parallel_branches",
             "parallel_branches",
+            "my_parallel_branch",
             "related_responses",
             "parent_correspondence",
             "parent_correspondence_id",
@@ -825,6 +862,7 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
             "current_approver",
             "acting_appointment_id",
             "acting_original_approver_id",
+            "acting_user_id",
             "acting_principal_name",
             "is_acting_seat",
             "attachments",
@@ -882,6 +920,12 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
                 for step in template.steps.all()
             ],
         }
+
+    def get_acting_user_id(self, obj) -> str | None:
+        appointment = getattr(obj, "acting_appointment", None)
+        if not appointment:
+            return None
+        return str(appointment.acting_user_id)
 
     def get_acting_principal_name(self, obj) -> str:
         principal = getattr(obj, "acting_original_approver", None)
@@ -1173,7 +1217,71 @@ class CorrespondenceSerializer(serializers.ModelSerializer):
                     else None,
                 }
             )
-        return branches
+        return self._branches_for_viewer(obj, branches)
+
+    def _branches_for_viewer(self, obj, branches):
+        """Every branch for a supervisor; only the viewer's own branch otherwise.
+
+        The thread already hides sibling branch minutes from a branch recipient,
+        so the assignment panel must not list them either. A viewer with record
+        access but no branch (for example a CC) sees no assignment panel.
+        """
+        from organization.office_access import get_office_queue_office_ids
+        from correspondence.services import ParallelBranchService
+
+        user = getattr(self.context.get("request"), "user", None)
+        if not user or not getattr(user, "is_authenticated", False):
+            return []
+
+        supervises = ParallelBranchService.can_supervise_branches(user, obj)
+        if supervises:
+            visible = branches
+        else:
+            seat_ids = set(get_office_queue_office_ids(user))
+            visible = [
+                branch
+                for branch in branches
+                if (
+                    branch["target_kind"] == "user"
+                    and str(branch["target_id"]) == str(user.id)
+                )
+                or (
+                    branch["target_kind"] == "office"
+                    and branch["target_id"] in seat_ids
+                )
+            ]
+        for branch in visible:
+            branch["can_manage"] = supervises
+
+        cache = getattr(self, "_parallel_branch_cache", None)
+        if cache is None:
+            cache = self._parallel_branch_cache = {}
+        cache[obj.pk] = (supervises, visible)
+        return visible
+
+    def get_my_parallel_branch(self, obj):
+        """The open branch addressed to this viewer, so their turn can include it."""
+        view = self.context.get("view")
+        if getattr(view, "action", None) not in (
+            "retrieve",
+            "parallel_branches",
+            "list_parallel_branches",
+        ):
+            return None
+
+        cached = getattr(self, "_parallel_branch_cache", {}).get(obj.pk)
+        if cached is None:
+            self.get_parallel_branches(obj)
+            cached = getattr(self, "_parallel_branch_cache", {}).get(obj.pk)
+        if cached is None:
+            return None
+        supervises, branches = cached
+        if supervises:
+            return None
+        for branch in branches:
+            if branch["status"] in ("pending", "overdue"):
+                return branch
+        return None
 
 
 

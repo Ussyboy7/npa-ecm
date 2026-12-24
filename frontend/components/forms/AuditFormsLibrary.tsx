@@ -255,7 +255,7 @@ export function AuditFormsLibrary({
                     density="compact"
                     leading={
                       <div className={cn(correspondenceQueueLeadingBoxClass, "bg-primary/10")}>
-                        <FileText className={cn(correspondenceQueueLeadingIconClass, "text-primary")} />
+                        <FileText className={cn(correspondenceQueueLeadingIconClass, "text-primary-text")} />
                       </div>
                     }
                     actions={
@@ -309,7 +309,7 @@ export function AuditFormsLibrary({
                     href={`/audit/forms/${submission.id}`}
                     leading={
                       <div className={cn(correspondenceQueueLeadingBoxClass, "bg-primary/10")}>
-                        <ClipboardCheck className={cn(correspondenceQueueLeadingIconClass, "text-primary")} />
+                        <ClipboardCheck className={cn(correspondenceQueueLeadingIconClass, "text-primary-text")} />
                       </div>
                     }
                   >

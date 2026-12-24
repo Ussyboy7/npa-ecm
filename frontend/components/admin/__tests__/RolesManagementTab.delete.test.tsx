@@ -60,7 +60,7 @@ beforeEach(() => {
 const openDeleteConfirmation = async () => {
   render(<RolesManagementTab />);
   fireEvent.click(screen.getByRole("button", { name: "Delete role Assistant" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Delete Role" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete role" }));
 };
 
 describe("RolesManagementTab role deletion", () => {

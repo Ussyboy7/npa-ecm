@@ -34,7 +34,7 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ visibility }: AppSidebarProps) {
-  const { state, toggleSidebar } = useSidebar();
+  const { state, toggleSidebar, isMobile } = useSidebar();
   const pathname = usePathname();
   const { currentUser, hydrated } = useCurrentUser();
   const [mounted, setMounted] = useState(false);
@@ -115,17 +115,20 @@ export function AppSidebar({ visibility }: AppSidebarProps) {
             {!isCollapsed && (
               <div className="flex flex-col min-w-0">
                 <span className="text-sm font-bold tracking-tight text-sidebar-foreground truncate">NPA ECM</span>
-                <span className="text-[10px] text-sidebar-foreground/60 truncate">Content Management</span>
+                <span className="text-[10px] text-sidebar-foreground/70 truncate">Content Management</span>
               </div>
             )}
           </Link>
-          <Button variant="ghost" size="icon" onClick={toggleSidebar}
-            className={`text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground ${isCollapsed ? 'h-6 w-6' : 'h-7 w-7'}`}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-4 w-4" />}
-            <span className="sr-only">Toggle Sidebar</span>
-          </Button>
+          {/* Inside the mobile drawer the rail collapse control is meaningless. */}
+          {!isMobile && (
+            <Button variant="ghost" size="icon" onClick={toggleSidebar}
+              className={`text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground ${isCollapsed ? 'h-6 w-6' : 'h-7 w-7'}`}
+              title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-4 w-4" />}
+              <span className="sr-only">Toggle Sidebar</span>
+            </Button>
+          )}
         </div>
       </SidebarHeader>
 

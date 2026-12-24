@@ -761,7 +761,7 @@ export default function AdminPage() {
 
       {/* Online Users Modal */}
       <Dialog open={showOnlineModal} onOpenChange={setShowOnlineModal}>
-        <DialogContent className="max-w-md max-h-[80vh] flex flex-col">
+        <DialogContent size="sm" height="fill">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Users className="h-5 w-5 text-green-500" />

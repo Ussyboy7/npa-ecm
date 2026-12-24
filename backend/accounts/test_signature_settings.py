@@ -275,6 +275,7 @@ class SealSignatureSnapshotTests(APITestCase):
             username="snapshot-owner",
             email="snapshot-owner@example.com",
             password="testpass123",
+            grade_level="MDCS",
             system_role=approver_role,
         )
         upload = APIClient()
@@ -325,6 +326,7 @@ class SealApplicationTwoFactorTests(APITestCase):
             username="seal-2fa-owner",
             email="seal-2fa-owner@example.com",
             password="testpass123",
+            grade_level="MDCS",
             system_role=approver_role,
         )
         self.client = APIClient()

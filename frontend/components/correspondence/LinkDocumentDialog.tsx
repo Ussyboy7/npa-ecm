@@ -175,7 +175,7 @@ export const LinkDocumentDialog = ({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-11 px-2 text-xs font-medium text-primary hover:bg-primary/5 hover:text-primary sm:h-8"
+                  className="h-11 px-2 text-xs font-medium text-primary-text hover:bg-primary/5 hover:text-primary-text sm:h-8"
                   onClick={retryLoad}
                   disabled={loading}
                 >
@@ -266,7 +266,7 @@ export const LinkDocumentDialog = ({
                           <span className="capitalize">{doc.documentType}</span>
                           <span aria-hidden="true">·</span>
                           <span className="capitalize">{doc.status}</span>
-                          {isRecommended && <span className="text-primary">Suggested</span>}
+                          {isRecommended && <span className="text-primary-text">Suggested</span>}
                         </span>
                         <span
                           className="mt-1 break-words text-[14px] font-medium leading-snug line-clamp-2"

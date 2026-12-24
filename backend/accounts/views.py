@@ -33,6 +33,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from audit.services import AuditService
 from organization.permissions_catalog import role_has_privileged_permissions
+from .handover import deactivation_blockers, release_deactivated_references
 from .login_mfa import (
     create_mfa_challenge,
     get_or_create_login_security,
@@ -148,6 +149,24 @@ class UserViewSet(viewsets.ModelViewSet):
         from organization.permission_utils import require_permission
 
         require_permission(self.request.user, "can_manage_users")
+
+    def _ensure_no_open_work(self, targets):
+        """Refuse to deactivate accounts that still hold queue items or seats."""
+        blocked = {}
+        for target in targets:
+            reasons = deactivation_blockers(target)
+            if reasons:
+                blocked[target.username] = reasons
+        if blocked:
+            raise ValidationError(
+                {
+                    "detail": (
+                        "Hand over open work before deactivating these accounts. "
+                        "Use the handover command or reassign the listed items."
+                    ),
+                    "users": blocked,
+                }
+            )
 
     def _ensure_super_admin(self):
         if not self.request.user.is_superuser:
@@ -379,10 +398,26 @@ class UserViewSet(viewsets.ModelViewSet):
                 )
         if target.is_superuser and not serializer.validated_data.get("is_active", target.is_active):
             self._ensure_active_superuser_remains([target])
+        if serializer.validated_data.get("is_active") is False and target.is_active:
+            self._ensure_no_open_work([target])
         serializer.save()
+        from audit.models import ActivityLog
+        if serializer.validated_data.get("is_active") is False:
+            released = release_deactivated_references(target)
+            if any(released.values()):
+                AuditService.log_user_activity(
+                    user=self.request.user,
+                    action=ActivityLog.ActionType.USER_UPDATED,
+                    target_user=target,
+                    request=self.request,
+                    description=(
+                        f"Released seats and leadership links for "
+                        f"{target.username} on deactivation"
+                    ),
+                    metadata=released,
+                )
         
         # Audit log
-        from audit.models import ActivityLog
         AuditService.log_user_activity(
             user=self.request.user,
             action=ActivityLog.ActionType.USER_UPDATED,
@@ -437,7 +472,10 @@ class UserViewSet(viewsets.ModelViewSet):
         targets = list(User.objects.filter(id__in=user_ids, is_active=True))
         self._ensure_can_manage_targets(targets)
         self._ensure_active_superuser_remains(targets)
+        self._ensure_no_open_work(targets)
         updated_count = User.objects.filter(pk__in=[user.pk for user in targets]).update(is_active=False)
+        for target in targets:
+            release_deactivated_references(target)
         
         # Audit log
         from audit.models import ActivityLog
@@ -528,7 +566,10 @@ class UserViewSet(viewsets.ModelViewSet):
         targets = list(User.objects.filter(id__in=user_ids, is_active=True))
         self._ensure_can_manage_targets(targets)
         self._ensure_active_superuser_remains(targets)
+        self._ensure_no_open_work(targets)
         updated_count = User.objects.filter(pk__in=[user.pk for user in targets]).update(is_active=False)
+        for target in targets:
+            release_deactivated_references(target)
         
         # Audit log
         from audit.models import ActivityLog
@@ -1501,13 +1542,6 @@ class SealVerificationView(APIView):
                 response_data["invalidated_at"] = seal.invalidated_at.isoformat() if seal.invalidated_at else None
                 response_data["invalidated_reason"] = seal.invalidated_reason
             
-            if seal.document:
-                response_data["document_title"] = seal.document.title
-                response_data["document_id"] = str(seal.document.id)
-            if seal.correspondence:
-                response_data["correspondence_subject"] = seal.correspondence.subject
-                response_data["correspondence_id"] = str(seal.correspondence.id)
-
             from correspondence.models import ApprovalSnapshot
 
             snapshot = (

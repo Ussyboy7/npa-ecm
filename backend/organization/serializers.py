@@ -203,6 +203,38 @@ class OfficeMembershipSerializer(serializers.ModelSerializer):
     user_name = serializers.CharField(source="user.get_full_name", read_only=True)
     user_username = serializers.CharField(source="user.username", read_only=True)
 
+    def validate(self, attrs):
+        """A vacancy appointment holds the seat until it is ended.
+
+        Filling the principal seat while an acting officer covers a vacant
+        office would give the office two holders at once, so the seat must be
+        filled deliberately after that appointment ends.
+        """
+        from .acting_services import active_vacancy_appointment_for_office
+
+        role = attrs.get(
+            "assignment_role", getattr(self.instance, "assignment_role", None)
+        )
+        is_active = attrs.get("is_active", getattr(self.instance, "is_active", True))
+        office = attrs.get("office", getattr(self.instance, "office", None))
+        if role == OfficeMembership.AssignmentRole.PRINCIPAL and is_active and office:
+            vacancy = active_vacancy_appointment_for_office(office)
+            if vacancy:
+                acting_name = (
+                    vacancy.acting_user.get_full_name()
+                    or vacancy.acting_user.username
+                )
+                raise serializers.ValidationError(
+                    {
+                        "office": (
+                            f"{office.name} is covered by an acting appointment for "
+                            f"its vacant seat ({acting_name}). End that appointment "
+                            "before filling the seat."
+                        )
+                    }
+                )
+        return attrs
+
     class Meta:
         model = OfficeMembership
         fields = [

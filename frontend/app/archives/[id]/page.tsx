@@ -348,7 +348,7 @@ const ArchiveRecordContent = () => {
 
               <div className="mt-3 flex items-start gap-3">
                 <div className="mt-0.5 rounded-xl border border-primary/15 bg-background p-2 shadow-sm">
-                  <Archive className="h-5 w-5 text-primary/80" />
+                  <Archive className="h-5 w-5 text-primary-text/80" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -432,7 +432,7 @@ const ArchiveRecordContent = () => {
                       key={attachment.id || index}
                       className="flex items-center gap-2 px-3 py-2.5"
                     >
-                      <FileText className="h-4 w-4 flex-shrink-0 text-primary/80" />
+                      <FileText className="h-4 w-4 flex-shrink-0 text-primary-text/80" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[12px] font-medium" title={attachment.fileName || "Attachment"}>
                           {attachment.fileName || "Attachment"}
@@ -458,7 +458,7 @@ const ArchiveRecordContent = () => {
 
                   {hasCompletionPackage ? (
                     <div className="flex items-center gap-2 px-3 py-2.5">
-                      <Package className="h-4 w-4 flex-shrink-0 text-primary/80" />
+                      <Package className="h-4 w-4 flex-shrink-0 text-primary-text/80" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[12px] font-medium">Completion package</p>
                         <p className="text-[10px] text-muted-foreground">

@@ -116,6 +116,8 @@ export type Correspondence = {
   departmentName?: string;
   directorateId?: string;
   currentApproverId?: string;
+  /** The open parallel branch addressed to the signed-in user, if any. */
+  myParallelBranch?: ParallelBranch | null;
   canTakeInitialAction?: boolean;
   createdById?: string;
   direction: 'upward' | 'downward' | 'lateral';
@@ -124,6 +126,8 @@ export type Correspondence = {
   isActingSeat?: boolean;
   actingAppointmentId?: string;
   actingOriginalApproverId?: string;
+  /** The officer holding the seat while the acting appointment runs. */
+  actingUserId?: string;
   actingPrincipalName?: string;
   owningOfficeId?: string;
   owningOfficeName?: string;
@@ -214,6 +218,8 @@ export type ParallelBranch = {
   completedAction: string | null;
   deadline: string | null;
   branchOriginatorId: string | null;
+  /** Owner/supervising seat and Super Admin may remind or force-complete. */
+  canManage: boolean;
 };
 
 export type MinuteSignaturePayload = {
@@ -265,6 +271,8 @@ export type Minute = {
   isRecalled?: boolean;
   recalledAt?: string;
   recallReason?: string;
+  /** Actor from the recall audit entry; recall is sender-only, so fall back to the author. */
+  recalledByName?: string;
   canBeRecalled?: boolean;
   // Per-minute dispatch/acknowledge lifecycle
   isDispatched?: boolean;
@@ -312,6 +320,8 @@ export type Minute = {
     officeTitle: string;
     sealedAt: string;
     isValid: boolean;
+    invalidatedAt?: string | null;
+    invalidatedReason?: string | null;
   };
 };
 

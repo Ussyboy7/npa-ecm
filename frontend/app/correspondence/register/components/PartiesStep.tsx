@@ -74,9 +74,9 @@ function PartiesStepComponent({
       <div className="grid gap-4 sm:grid-cols-2">
         {flowType === 'inward' ? (
           <>
-            <div className="space-y-2 sm:col-span-2">
+            <div className="space-y-1.5">
               <Label htmlFor="senderOrganization">
-                Sender Organization/Private Entity <span className="text-destructive">*</span>
+                Sender organization <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="senderOrganization"
@@ -98,13 +98,13 @@ function PartiesStepComponent({
                 </p>
               )}
             </div>
-            <div className="space-y-2 sm:col-span-2">
+            <div className="space-y-1.5">
               <Label htmlFor="senderName">
-                Status of the Sender
+                Sender name or designation
               </Label>
               <Input
                 id="senderName"
-                placeholder="Enter sender's name or designation"
+                placeholder="e.g. Director, Human Resources"
                 value={formData.senderName}
                 onChange={(e) => {
                   onFormDataChange({ senderName: e.target.value });
@@ -156,7 +156,7 @@ function PartiesStepComponent({
           <>
             <div className="space-y-2 sm:col-span-2">
               <Label>Originating Office</Label>
-              <div className="p-3 rounded-lg bg-muted/50 border">
+              <div className="rounded-lg border border-border/60 bg-muted/30 px-2.5 py-2 text-xs">
                 <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   <span className="font-medium">
@@ -236,10 +236,10 @@ function PartiesStepComponent({
           <Separator />
           <div className="space-y-3">
             <div>
-              <Label className="text-base">
+              <Label className="text-sm font-medium">
                 Correspondence Source <span className="text-destructive">*</span>
               </Label>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Choose whether this correspondence is staying inside NPA or going to an external organization.
               </p>
             </div>
@@ -275,10 +275,10 @@ function PartiesStepComponent({
           <Separator />
           <div className="space-y-4">
             <div>
-              <Label className="text-base">
+              <Label className="text-sm font-medium">
                 Outward distribution list <span className="text-destructive">*</span>
               </Label>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Select the NPA directorates, divisions, or departments that should receive a copy.
               </p>
             </div>
@@ -350,13 +350,13 @@ function PartiesStepComponent({
         </>
       )}
 
-      <div className="flex justify-between pt-4">
+      <div className="-mx-4 -mb-4 mt-5 flex items-center justify-between border-t border-border/60 px-4 py-2.5 sm:-mx-5 sm:-mb-5 sm:px-5">
         <Button type="button" variant="ghost" size="sm" onClick={onPrev}>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back
         </Button>
         <Button type="button" size="compact" onClick={onNext}>
-          Next: Documents
+          Continue
           <ArrowRight className="h-4 w-4 ml-2" />
         </Button>
       </div>

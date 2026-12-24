@@ -5,16 +5,8 @@ import { logError } from "@/lib/client-logger";
 import { getPermissionProfile, hasRolePermission } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -43,6 +35,7 @@ import { AcknowledgeButton } from "@/components/correspondence/DispatchModal";
 import { apiFetch } from "@/lib/api-client";
 import { toast } from "@/components/ui/sonner";
 import { returnCorrespondenceToPrincipal } from "@/lib/api/acting-appointments";
+import type { ParallelBranch } from "@/lib/npa-structure";
 import type { Correspondence, Minute, User, OfficeMembership } from "@/lib/npa-structure";
 import { corrType } from "../correspondence-type";
 
@@ -55,6 +48,8 @@ interface ActionsPanelProps {
   isCompleted?: boolean;
   isCurrentUserTurn?: boolean;
   isForInformationOnly?: boolean;
+  /** The open branch addressed to this viewer, when the turn comes from it. */
+  parallelAssignment?: ParallelBranch | null;
   distributionPurpose?: 'information' | 'action' | null;
   distributionEntryId?: string | null;
   turnRestrictedDisabled?: boolean;
@@ -88,6 +83,7 @@ export function ActionsPanel({
   isCompleted = false,
   isCurrentUserTurn = false,
   isForInformationOnly = false,
+  parallelAssignment = null,
   distributionPurpose = null,
   turnRestrictedDisabled = false,
   hasCompletionPackage,
@@ -247,6 +243,11 @@ export function ActionsPanel({
     setMarkedAsRead(initialMarkedAsRead);
   }, [initialMarkedAsRead]);
 
+  // A vacant seat has no principal to return to, so the same action releases
+  // the item to the office tray. Either way the acting officer may do it.
+  const returnDestination = correspondence?.actingPrincipalName
+    ? ` ${correspondence.actingPrincipalName}`
+    : " office";
   const canReturnToPrincipal = Boolean(
     correspondence?.isActingSeat &&
       !isCompleted &&
@@ -256,7 +257,8 @@ export function ActionsPanel({
         hasRolePermission(activeUser, "can_manage_org_structure") ||
         hasRolePermission(activeUser, "can_manage_users") ||
         String(activeUser.id) === String(correspondence.currentApproverId) ||
-        String(activeUser.id) === String(correspondence.actingOriginalApproverId)
+        String(activeUser.id) === String(correspondence.actingOriginalApproverId) ||
+        String(activeUser.id) === String(correspondence.actingUserId)
       )
   );
 
@@ -264,8 +266,13 @@ export function ActionsPanel({
     if (!correspondence?.id) return;
     setReturning(true);
     try {
-      await returnCorrespondenceToPrincipal(correspondence.id, "Manual return to principal");
-      toast({ title: "Returned to principal" });
+      await returnCorrespondenceToPrincipal(
+        correspondence.id,
+        correspondence.actingPrincipalName
+          ? "Manual return to principal"
+          : "Manual release to the office tray",
+      );
+      toast({ title: `Returned to${returnDestination}` });
       await _onSyncFromApi?.();
     } catch (err) {
       logError("Failed to return to principal", err);
@@ -277,7 +284,7 @@ export function ActionsPanel({
     } finally {
       setReturning(false);
     }
-  }, [correspondence?.id, _onSyncFromApi]);
+  }, [correspondence?.id, correspondence?.actingPrincipalName, returnDestination, _onSyncFromApi]);
 
   const handleMarkRead = useCallback(async () => {
     if (!distributionEntryId) return;
@@ -658,35 +665,19 @@ export function ActionsPanel({
             <Undo2 className="h-3.5 w-3.5 mr-1.5" />
             {isRecalling ? "Recalling…" : "Recall delegation"}
           </Button>
-          <AlertDialog
+          <ConfirmDialog
             open={recallOpen}
             onOpenChange={(open) => !isRecalling && setRecallOpen(open)}
-          >
-            <AlertDialogContent size="sm">
-              <AlertDialogHeader>
-                <AlertDialogTitle>Recall this delegation?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {
-                    String(activeDelegation.assistantName ?? "") || "The assistant"
-                  }{" "}
-                  loses access to this correspondence immediately. The record stays with you.
-                  You can delegate it again later.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel disabled={isRecalling}>Keep delegation</AlertDialogCancel>
-                <AlertDialogAction
-                  disabled={isRecalling}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    void handleRecallDelegation();
-                  }}
-                >
-                  {isRecalling ? "Recalling…" : "Recall delegation"}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            title="Recall this delegation?"
+            description={`${String(activeDelegation.assistantName ?? "") || "The assistant"} loses access to this correspondence immediately. The record stays with you, and you can delegate it again later.`}
+            confirmLabel="Recall delegation"
+            cancelLabel="Keep delegation"
+            busyLabel="Recalling…"
+            tone="destructive"
+            loading={isRecalling}
+            preventClose
+            onConfirm={() => void handleRecallDelegation()}
+          />
         </>
       )}
     </div>
@@ -705,11 +696,7 @@ export function ActionsPanel({
           disabled={returning || turnRestrictedDisabled}
         >
           <Undo2 className="h-4 w-4 mr-2 opacity-70" />
-          {returning
-            ? "Returning…"
-            : correspondence?.actingPrincipalName
-              ? `Return to ${correspondence.actingPrincipalName}`
-              : "Return to principal"}
+          {returning ? "Returning…" : `Return to${returnDestination}`}
         </Button>
       )}
       {showComplete && (
@@ -839,46 +826,36 @@ export function ActionsPanel({
                 <Archive className="h-4 w-4 mr-2" />
                 Archive
               </Button>
-              <AlertDialog open={archiveOpen} onOpenChange={(open) => !isArchiving && setArchiveOpen(open)}>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>File this correspondence</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Choose the level this record belongs to. You can only file at a level you are
-                      authorised for and within your organisation scope.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium" htmlFor={`archive-level-${correspondence.id}`}>
-                      Archive level
-                    </label>
-                    <Select value={archiveLevel} onValueChange={setArchiveLevel} disabled={isArchiving}>
-                      <SelectTrigger id={`archive-level-${correspondence.id}`}>
-                        <SelectValue placeholder="Select a level" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {archiveLevels.map((level) => (
-                          <SelectItem key={level} value={level} className="capitalize">
-                            {level}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel disabled={isArchiving}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      disabled={isArchiving || !archiveLevel}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        void handleArchive();
-                      }}
-                    >
-                      {isArchiving ? "Archiving…" : "Archive"}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+              <ConfirmDialog
+                open={archiveOpen}
+                onOpenChange={(open) => !isArchiving && setArchiveOpen(open)}
+                title="File this correspondence"
+                description="Choose the level this record belongs to. You can only file at a level you are authorised for and within your organisation scope."
+                confirmLabel="Archive"
+                busyLabel="Archiving…"
+                loading={isArchiving}
+                confirmDisabled={!archiveLevel}
+                preventClose
+                onConfirm={() => void handleArchive()}
+              >
+                <div className="space-y-2">
+                  <label className="text-[13px] font-medium" htmlFor={`archive-level-${correspondence.id}`}>
+                    Archive level
+                  </label>
+                  <Select value={archiveLevel} onValueChange={setArchiveLevel} disabled={isArchiving}>
+                    <SelectTrigger id={`archive-level-${correspondence.id}`}>
+                      <SelectValue placeholder="Select a level" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {archiveLevels.map((level) => (
+                        <SelectItem key={level} value={level} className="capitalize">
+                          {level}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </ConfirmDialog>
             </>
           )}
 
@@ -888,34 +865,31 @@ export function ActionsPanel({
                 <Undo2 className="h-4 w-4 mr-2" />
                 Return to records
               </Button>
-              <AlertDialog open={unarchiveOpen} onOpenChange={(open) => !isUnarchiving && setUnarchiveOpen(open)}>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Return this record to records?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This restores the status the record had before archiving, clears its active filing level, and records your reason in the audit trail.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium" htmlFor={`unarchive-reason-${correspondence.id}`}>Reason *</label>
-                    <Textarea
-                      id={`unarchive-reason-${correspondence.id}`}
-                      value={unarchiveReason}
-                      onChange={(event) => setUnarchiveReason(event.target.value)}
-                      placeholder="Why should this record return to records?"
-                      rows={3}
-                      maxLength={2000}
-                      disabled={isUnarchiving}
-                    />
-                  </div>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel disabled={isUnarchiving}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction disabled={isUnarchiving || !unarchiveReason.trim()} onClick={(event) => { event.preventDefault(); void handleUnarchive(); }}>
-                      {isUnarchiving ? "Returning…" : "Return to records"}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+              <ConfirmDialog
+                open={unarchiveOpen}
+                onOpenChange={(open) => !isUnarchiving && setUnarchiveOpen(open)}
+                title="Return this record to records?"
+                description="This restores the status the record had before archiving, clears its active filing level, and records your reason in the audit trail."
+                confirmLabel="Return to records"
+                busyLabel="Returning…"
+                loading={isUnarchiving}
+                confirmDisabled={!unarchiveReason.trim()}
+                preventClose
+                onConfirm={() => void handleUnarchive()}
+              >
+                <div className="space-y-2">
+                  <label className="text-[13px] font-medium" htmlFor={`unarchive-reason-${correspondence.id}`}>Reason *</label>
+                  <Textarea
+                    id={`unarchive-reason-${correspondence.id}`}
+                    value={unarchiveReason}
+                    onChange={(event) => setUnarchiveReason(event.target.value)}
+                    placeholder="Why should this record return to records?"
+                    rows={3}
+                    maxLength={2000}
+                    disabled={isUnarchiving}
+                  />
+                </div>
+              </ConfirmDialog>
             </>
           )}
 
@@ -925,22 +899,18 @@ export function ActionsPanel({
                 <FolderTree className="h-4 w-4 mr-2" />
                 Change filing level
               </Button>
-              <AlertDialog
-                open={refileOpen}
-                onOpenChange={(open) => !isRefiling && setRefileOpen(open)}
-              >
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Re-file this record</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Move this same record to another filing level. The change is recorded in the
-                      audit trail with your reason; no duplicate record is created.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
+              <Dialog open={refileOpen} onOpenChange={(open) => !isRefiling && setRefileOpen(open)}>
+                <DialogContent size="md">
+                  <DialogHeader>
+                    <DialogTitle>Re-file this record</DialogTitle>
+                    <DialogDescription>
+                      Move this same record to another filing level. The change is recorded in the audit trail with your reason; no duplicate record is created.
+                    </DialogDescription>
+                  </DialogHeader>
                   <div className="space-y-3">
                     <div className="space-y-2">
                       <label
-                        className="text-sm font-medium"
+                        className="text-[13px] font-medium"
                         htmlFor={`refile-level-${correspondence.id}`}
                       >
                         New archive level
@@ -964,7 +934,7 @@ export function ActionsPanel({
                     </div>
                     <div className="space-y-2">
                       <label
-                        className="text-sm font-medium"
+                        className="text-[13px] font-medium"
                         htmlFor={`refile-reason-${correspondence.id}`}
                       >
                         Reason *
@@ -980,20 +950,16 @@ export function ActionsPanel({
                       />
                     </div>
                   </div>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel disabled={isRefiling}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      disabled={isRefiling || !refileLevel || !refileReason.trim()}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        void handleRefile();
-                      }}
-                    >
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setRefileOpen(false)} disabled={isRefiling}>
+                      Cancel
+                    </Button>
+                    <Button onClick={() => void handleRefile()} disabled={isRefiling || !refileLevel || !refileReason.trim()}>
                       {isRefiling ? "Re-filing…" : "Re-file"}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </>
           )}
         </div>
@@ -1010,17 +976,21 @@ export function ActionsPanel({
               <p
                 className={cn(
                   compact ? corrType.itemTitle : "text-sm font-medium",
-                  "text-primary flex items-center gap-2",
+                  "text-primary-text flex items-center gap-2",
                 )}
               >
                 <span
                   className="h-4 w-4 shrink-0 rounded-full bg-primary motion-safe:animate-pulse"
                   aria-hidden="true"
                 />
-                Your turn
+                {parallelAssignment ? "Your office's assignment" : "Your turn"}
               </p>
               <p className={cn(corrType.caption, "mt-0.5")}>
-                Choose an action below, or hand this on.
+                {parallelAssignment
+                  ? correspondence.currentOfficeName
+                    ? `Complete it with the actions below. The main record stays with ${correspondence.currentOfficeName}.`
+                    : "Complete it with the actions below."
+                  : "Choose an action below, or hand this on."}
               </p>
             </div>
           ) : !isForInformationOnly ? (

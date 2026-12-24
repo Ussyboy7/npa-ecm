@@ -23,6 +23,13 @@ User = get_user_model()
 logger = logging.getLogger(__name__)
 
 
+def _seat_label(principal) -> str:
+    """How a seat reads in messages: the absent holder, or the vacant seat."""
+    if principal is None:
+        return "the vacant seat"
+    return principal.get_full_name() or principal.username
+
+
 def get_active_appointment_for_office(office) -> Optional[ActingAppointment]:
     if office is None:
         return None
@@ -37,6 +44,21 @@ def get_active_appointment_for_office(office) -> Optional[ActingAppointment]:
         .filter(Q(ends_at__isnull=True) | Q(ends_at__gte=now))
         .select_related("acting_user", "principal", "office")
         .order_by("-starts_at")
+        .first()
+    )
+
+
+def active_vacancy_appointment_for_office(office) -> Optional[ActingAppointment]:
+    """The live acting appointment covering an office that has no principal."""
+    if office is None:
+        return None
+    return (
+        ActingAppointment.objects.filter(
+            office=getattr(office, "id", office),
+            is_active=True,
+            principal__isnull=True,
+        )
+        .select_related("acting_user")
         .first()
     )
 
@@ -131,16 +153,21 @@ def eligible_acting_candidates(office: Office, exclude_user=None):
 
 
 def _open_seat_items_queryset(principal, office: Office):
+    """Open items the seat holds.
+
+    With a seated principal, only that principal's items count. A vacant seat
+    has no approver to filter on, so it is the items sitting in the office tray.
+    """
     from correspondence.models import Correspondence
 
-    return Correspondence.objects.filter(
-        is_deleted=False,
-        current_approver=principal,
-    ).filter(
-        Q(current_office=office) | Q(owning_office=office)
-    ).exclude(
-        status=Correspondence.Status.COMPLETED,
-    )
+    qs = Correspondence.objects.filter(is_deleted=False)
+    if principal is None:
+        qs = qs.filter(current_office=office)
+    else:
+        qs = qs.filter(current_approver=principal).filter(
+            Q(current_office=office) | Q(owning_office=office)
+        )
+    return qs.exclude(status=Correspondence.Status.COMPLETED)
 
 
 def _ensure_acting_membership(office: Office, acting_user, starts_at, ends_at) -> OfficeMembership:
@@ -233,14 +260,21 @@ def apply_acting_markers_if_needed(correspondence, recipient_user, office=None) 
 def appoint_acting(
     *,
     office: Office,
-    principal,
+    principal=None,
     acting_user,
     appointed_by,
     starts_at: Optional[datetime] = None,
     ends_at: Optional[datetime] = None,
     reason: str = "",
 ) -> ActingAppointment:
-    if principal.id == acting_user.id:
+    """Appoint a named officer to act for an office seat.
+
+    ``principal`` is the absent seat holder. Leave it empty to appoint for a
+    vacant office: that is allowed only while nobody holds the principal seat,
+    so a vacancy is filled by an explicit, audited appointment rather than by
+    whichever manager happens to be nearby.
+    """
+    if principal is not None and principal.id == acting_user.id:
         raise ValidationError({"acting_user": "Acting officer cannot be the same as the principal."})
 
     if not user_can_manage_acting(appointed_by, office=office, principal=principal):
@@ -253,8 +287,29 @@ def appoint_acting(
             {"acting_user": "Acting officer must be an active member of this office or its department/division/directorate hierarchy."}
         )
 
-    # Principal must hold an active principal seat in the target office
-    if not OfficeMembership.objects.filter(  # type: ignore[attr-defined]
+    seated_principal = (
+        OfficeMembership.objects.filter(
+            office=office,
+            assignment_role=OfficeMembership.AssignmentRole.PRINCIPAL,
+            is_active=True,
+        )
+        .select_related("user")
+        .first()
+    )
+    if principal is None:
+        if seated_principal:
+            holder = seated_principal.user
+            raise ValidationError(
+                {
+                    "principal": (
+                        f"{office.name} has a seated principal "
+                        f"({holder.get_full_name() or holder.username}). Name them "
+                        "as the absent principal, or end the seat before "
+                        "appointing for a vacancy."
+                    )
+                }
+            )
+    elif not OfficeMembership.objects.filter(  # type: ignore[attr-defined]
         office=office, user=principal, assignment_role=OfficeMembership.AssignmentRole.PRINCIPAL, is_active=True
     ).exists():
         raise ValidationError({"principal": "Principal must be the active head of this office."})
@@ -307,12 +362,12 @@ def appoint_acting(
         module="organization",
         description=(
             f"Appointed {acting_user.get_full_name() or acting_user.username} "
-            f"as acting for {principal.get_full_name() or principal.username} "
+            f"as acting for {_seat_label(principal)} "
             f"at {office.name} ({transferred} items transferred)"
         ),
         metadata={
             "office_id": str(office.id),
-            "principal_id": str(principal.id),
+            "principal_id": str(principal.id) if principal else None,
             "acting_user_id": str(acting_user.id),
             "items_transferred": transferred,
             "starts_at": starts.isoformat(),
@@ -322,7 +377,7 @@ def appoint_acting(
     )
 
     office_name = office.name
-    principal_name = principal.get_full_name() or principal.username
+    principal_name = _seat_label(principal)
     acting_name = acting_user.get_full_name() or acting_user.username
     end_label = ends_at.strftime("%d %b %Y") if ends_at else "further notice"
 
@@ -342,7 +397,7 @@ def appoint_acting(
         action_url="/correspondence/inbox",
         action_required=True,
     )
-    if principal.id != appointed_by.id:
+    if principal is not None and principal.id != appointed_by.id:
         NotificationService.create_notification(
             recipient=principal,
             title=f"Acting officer appointed — {office_name}",
@@ -423,11 +478,12 @@ def end_acting(
         module="organization",
         description=(
             f"Ended acting appointment for {appointment.office.name}: "
-            f"{reclaimed} open item(s) returned to principal"
+            f"{reclaimed} open item(s) returned to "
+            f"{'the office' if appointment.principal_id is None else 'principal'}"
         ),
         metadata={
             "office_id": str(appointment.office_id),
-            "principal_id": str(appointment.principal_id),
+            "principal_id": str(appointment.principal_id) if appointment.principal_id else None,
             "acting_user_id": str(appointment.acting_user_id),
             "items_reclaimed": reclaimed,
             "reason": reason,
@@ -435,15 +491,18 @@ def end_acting(
     )
 
     office_name = appointment.office.name
-    principal_name = appointment.principal.get_full_name() or appointment.principal.username
+    principal_name = _seat_label(appointment.principal)
     acting_name = appointment.acting_user.get_full_name() or appointment.acting_user.username
+    destination = (
+        "the principal" if appointment.principal_id else "the office inbox"
+    )
 
     NotificationService.create_notification(
         recipient=appointment.acting_user,
         title=f"Acting appointment ended — {office_name}",
         message=(
             f"Your acting appointment for {principal_name} at {office_name} has ended. "
-            f"{reclaimed} remaining open item(s) were returned to the principal."
+            f"{reclaimed} remaining open item(s) were returned to {destination}."
         ),
         notification_type=Notification.NotificationType.SYSTEM,
         priority=Notification.Priority.NORMAL,
@@ -453,28 +512,29 @@ def end_acting(
         related_object_id=str(appointment.id),
         action_url="/inbox",
     )
-    NotificationService.create_notification(
-        recipient=appointment.principal,
-        title=f"Seat returned — {office_name}",
-        message=(
-            f"Acting appointment for {acting_name} at {office_name} has ended. "
-            f"{reclaimed} open item(s) are available in the office inbox again."
-        ),
-        notification_type=Notification.NotificationType.SYSTEM,
-        priority=Notification.Priority.HIGH,
-        sender=ended_by,
-        module="organization",
-        related_object_type="ActingAppointment",
-        related_object_id=str(appointment.id),
-        action_url="/correspondence/inbox",
-        action_required=True,
-    )
+    if appointment.principal_id:
+        NotificationService.create_notification(
+            recipient=appointment.principal,
+            title=f"Seat returned — {office_name}",
+            message=(
+                f"Acting appointment for {acting_name} at {office_name} has ended. "
+                f"{reclaimed} open item(s) are available in the office inbox again."
+            ),
+            notification_type=Notification.NotificationType.SYSTEM,
+            priority=Notification.Priority.HIGH,
+            sender=ended_by,
+            module="organization",
+            related_object_type="ActingAppointment",
+            related_object_id=str(appointment.id),
+            action_url="/correspondence/inbox",
+            action_required=True,
+        )
 
     logger.info(
         "Acting appointment %s ended: reclaimed %s items to %s",
         appointment.id,
         reclaimed,
-        principal_name,
+        destination,
     )
     return appointment
 
@@ -586,7 +646,14 @@ def create_acting_request(
             .first()
         )
         if not principal_membership:
-            raise ValidationError({"principal": "No active principal found for this office."})
+            raise ValidationError(
+                {
+                    "principal": (
+                        "This office has no seated principal. Ask an administrator "
+                        "to appoint an acting officer for the vacant seat."
+                    )
+                }
+            )
         principal = principal_membership.user
 
     if suggested_acting_user is not None:
@@ -716,7 +783,7 @@ def mark_acting_requests_fulfilled(appointment: ActingAppointment, resolved_by=N
             message=(
                 f"{appointment.acting_user.get_full_name() or appointment.acting_user.username} "
                 f"was appointed acting for "
-                f"{appointment.principal.get_full_name() or appointment.principal.username}."
+                f"{_seat_label(appointment.principal)}."
             ),
             notification_type=Notification.NotificationType.SYSTEM,
             priority=Notification.Priority.NORMAL,
@@ -730,7 +797,12 @@ def mark_acting_requests_fulfilled(appointment: ActingAppointment, resolved_by=N
 
 
 def return_item_to_principal(correspondence, *, returned_by, reason: str = "") -> dict:
-    """Manually return a single acting-seat item to the original principal."""
+    """Return one acting-seat item: to its principal, or to the office tray.
+
+    A seat covered by an acting appointment for a vacancy has no principal to
+    return to, so the same action releases the item from the appointment and
+    leaves it in the office tray.
+    """
     from correspondence.models import Correspondence
 
     if correspondence.status == Correspondence.Status.COMPLETED:
@@ -745,7 +817,24 @@ def return_item_to_principal(correspondence, *, returned_by, reason: str = "") -
 
     principal = original or (appointment.principal if appointment else None)
     if principal is None:
-        raise ValidationError({"detail": "Original principal could not be determined."})
+        can_release = (
+            user_can_resolve_acting_requests(returned_by)
+            or (appointment and returned_by.id == appointment.acting_user_id)
+            or (
+                appointment
+                and user_can_manage_acting(returned_by, office=appointment.office)
+            )
+        )
+        if not can_release:
+            raise PermissionDenied(
+                "You do not have permission to release this item to the office tray."
+            )
+        return _release_to_office_tray(
+            correspondence,
+            returned_by=returned_by,
+            appointment=appointment,
+            reason=reason,
+        )
 
     can_return = (
         user_can_resolve_acting_requests(returned_by)
@@ -807,6 +896,43 @@ def return_item_to_principal(correspondence, *, returned_by, reason: str = "") -
     return {
         "id": str(correspondence.id),
         "current_approver_id": str(principal.id),
+        "returned": True,
+    }
+
+
+def _release_to_office_tray(correspondence, *, returned_by, appointment, reason) -> dict:
+    """Detach one item from a vacancy appointment and leave it in the tray."""
+    previous_approver_id = correspondence.current_approver_id
+    update_fields = ["acting_appointment", "acting_original_approver", "updated_at"]
+    correspondence.acting_appointment = None
+    correspondence.acting_original_approver = None
+    if appointment and previous_approver_id == appointment.acting_user_id:
+        correspondence.current_approver = None
+        update_fields.append("current_approver")
+    correspondence.save(update_fields=update_fields)
+
+    AuditService.log_activity(
+        user=returned_by,
+        action="correspondence_routed",
+        object_type="Correspondence",
+        object_id=str(correspondence.id),
+        object_repr=correspondence.reference_number or str(correspondence.id),
+        module="correspondence",
+        description="Released acting-seat item back to the office tray",
+        metadata={
+            "reason": reason,
+            "previous_approver": str(previous_approver_id) if previous_approver_id else None,
+            "appointment_id": str(appointment.id) if appointment else None,
+        },
+    )
+
+    return {
+        "id": str(correspondence.id),
+        "current_approver_id": (
+            str(correspondence.current_approver_id)
+            if correspondence.current_approver_id
+            else None
+        ),
         "returned": True,
     }
 

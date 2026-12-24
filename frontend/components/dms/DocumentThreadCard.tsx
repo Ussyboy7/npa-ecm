@@ -185,7 +185,7 @@ export const DocumentThreadCard = ({ documentId, parentDocumentId }: DocumentThr
     <div className="space-y-2 min-w-0">
       <div className="flex items-center justify-between gap-2 px-0.5">
         <p className="text-[13px] font-semibold tracking-tight flex items-center gap-1.5">
-          <FileText className="h-3.5 w-3.5 text-primary" />
+          <FileText className="h-3.5 w-3.5 text-primary-text" />
           Thread
         </p>
         <Button
