@@ -36,14 +36,18 @@ class SealAuthorizationTests(TestCase):
             name="Seal Authorization Approver",
             permissions={"can_approve": True},
         )
+        # Departmental approvals are recorded by the MD. These tests cover
+        # turn ownership and 2FA, so both actors hold MD authority.
         self.approver = User.objects.create_user(
             username="seal-authorization-approver",
             password="testpass123",
+            grade_level="MDCS",
             system_role=self.role,
         )
         self.outsider = User.objects.create_user(
             username="seal-authorization-outsider",
             password="testpass123",
+            grade_level="MDCS",
             system_role=self.role,
         )
 

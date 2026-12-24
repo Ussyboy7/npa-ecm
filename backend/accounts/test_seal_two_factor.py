@@ -37,6 +37,7 @@ class SealTwoFactorPolicyTests(APITestCase):
         self.user = User.objects.create_user(
             username="seal-two-factor-user",
             password="testpass123",
+            grade_level="MDCS",
             system_role=role,
         )
         self.signature = make_signature(self.user)
