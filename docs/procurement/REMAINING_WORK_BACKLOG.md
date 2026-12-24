@@ -173,6 +173,8 @@ These run in parallel with software delivery (Sections 2–4 of the BOQ).
 
 Rollout documentation: `docs/rollout/NATIONAL_ROLLOUT_RUNBOOK.md`, `TRAINING_CURRICULUM.md`, `HELPDESK_OPERATIONS.md`.
 
+Change-management documentation: `docs/change-management/README.md`.
+
 ---
 
 ## 8. Priority summary
