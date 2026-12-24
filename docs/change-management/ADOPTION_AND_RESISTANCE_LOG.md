@@ -4,6 +4,8 @@
 **Raised by:** Division champions, registry leads, helpdesk lead, trainers  
 **Review:** Weekly in hypercare; otherwise at the weekly progress meeting
 
+People return to paper when the new path feels slower or less safe. Log that, not only the complaint.
+
 Log workarounds that keep paper or local spreadsheets as the real record after cutover. Helpdesk tickets stay in `/admin/helpdesk`; copy only the adoption pattern here.
 
 ## Impact

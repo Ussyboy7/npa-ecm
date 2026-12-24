@@ -23,7 +23,7 @@ Describe the current agreed position and the proposed change.
 
 ### Why
 
-Business reason, risk if refused, and whether the change is required for go-live.
+Start with the work that suffers if we refuse. Then the business reason, and whether the change is required for go-live.
 
 ### Impact
 

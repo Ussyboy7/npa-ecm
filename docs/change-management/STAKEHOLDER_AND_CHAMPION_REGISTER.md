@@ -4,6 +4,8 @@
 **Update cadence:** Before each go-live wave, then monthly  
 **Status key:** Named · Acting · Vacant
 
+A champion is not a messenger for the software. A champion is the person who keeps a division or port from slipping back to a side register.
+
 Fill names before Phase A. Leave a row vacant only with a dated recovery action.
 
 ## 1. Steering and programme
@@ -50,11 +52,14 @@ Add one block per port in the current wave.
 
 ## 5. Champion duties
 
+Why this role exists: people change when someone they trust walks the new path with them.
+
 - Confirm staff lists for training and chase absences.
 - Attend the local readiness check before cutover.
 - Coach officers on inbox, minute, and register during hypercare.
 - Raise resistance or workaround items on the adoption log within one working day.
 - Escalate blocked cutover issues to the Change Management Officer.
+- Repeat the Why when a side register reappears: one paper, one home.
 
 ## 6. Readiness check (per location)
 

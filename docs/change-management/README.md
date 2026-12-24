@@ -4,7 +4,11 @@
 **BOQ:** Section 4 — Training, Change Management & Documentation (₦25M)  
 **Related:** `docs/rollout/` · `docs/procurement/PROJECT_PROPOSAL_AND_COST_BREAKDOWN.md` · `docs/evaluation/`
 
-These papers cover **organisational change**: getting HQ, registries, and ports from paper and legacy logs onto ECM. Software deploy steps stay in the rollout runbook. Training modules stay in the curriculum.
+These papers cover **organisational change**: getting HQ, registries, and ports from paper and legacy logs onto ECM.
+
+NPA keeps the ports moving. A file nobody can find slows that work. ECM gives every official paper one home. These documents are how we take people with us.
+
+Software deploy steps stay in the rollout runbook. Training modules stay in the curriculum. Staff messages start with Why, then How, then What.
 
 ## How to use this pack
 

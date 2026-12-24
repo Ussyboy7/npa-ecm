@@ -8,11 +8,15 @@
 
 ---
 
-## 1. Purpose
+## 1. Why, how, what
 
-Move NPA correspondence, approvals, records, and document handling from paper files and local logs onto ECM, without losing registry control or executive accountability.
+**Why.** NPA exists to keep Nigeria's ports moving. A correspondence that cannot be found, an approval that waits on a missing file, or a port that cannot see HQ, slows trade and weakens accountability.
 
-This plan covers people, process, and communication. It does not replace deploy, training, or helpdesk runbooks.
+**How.** Give every official paper one register, one inbox, one approval path, and one history. Keep registry control. Keep the MD as the final departmental approver. Train each role. Stand with staff for 30 days after cutover.
+
+**What.** Move correspondence, approvals, records, and document handling from paper files and local logs onto ECM.
+
+This plan covers people, process, and communication. It does not replace deploy, training, or helpdesk runbooks. Staff messages follow `COMMUNICATIONS_PLAN.md`: Why, then How, then What.
 
 ## 2. Scope
 
@@ -61,7 +65,7 @@ Aligned with `docs/rollout/NATIONAL_ROLLOUT_RUNBOOK.md`.
 
 | Step | Change action | Evidence |
 |------|---------------|----------|
-| A1 | Steering committee issues the executive mandate | Signed circular |
+| A1 | Steering committee issues the executive mandate, Why first | Signed circular |
 | A2 | Confirm division champions and registry leads | Completed register |
 | A3 | Brief executives on dashboard, approval, and seal | Track A attendance |
 | A4 | Train registry and officers; complete foundation assessments | 80% checklist |
@@ -73,7 +77,7 @@ Aligned with `docs/rollout/NATIONAL_ROLLOUT_RUNBOOK.md`.
 
 | Step | Change action | Evidence |
 |------|---------------|----------|
-| B1 | Port sensitisation with port manager and registry | Attendance list |
+| B1 | Port sensitisation: why the port cannot wait on a travelling file | Attendance list |
 | B2 | Train-the-trainer: two registry leads per port | Trainer sign-off |
 | B3 | Parallel run: legacy log + ECM register | Sample QA |
 | B4 | Cutover sign-off and port hypercare | Exit checklist |
